@@ -51,12 +51,28 @@ button.ghost{background:transparent;color:var(--ink);border-color:var(--line);mi
 button.danger{background:var(--down);border-color:var(--down);color:#fff;min-height:36px;font-size:14px;padding:4px 10px}
 .msg{font-size:14px;min-height:20px;margin-top:8px}
 .empty{padding:28px 16px;text-align:center;border:1px dashed var(--line);border-radius:10px;color:var(--mute)}
+.live{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:14px;padding-block:8px;border-bottom:1px solid var(--line);background:var(--panel)}
+.live .wrap{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;width:100%}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mute);display:inline-block;margin-right:6px}
+.dot.on{background:var(--up);box-shadow:0 0 0 0 var(--up);animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--up) 60%,transparent)}100%{box-shadow:0 0 0 8px transparent}}
+@media(prefers-reduced-motion:reduce){.dot.on{animation:none}}
+.live select{min-height:36px;width:auto;font-size:14px;padding:4px 8px}
+.live .q{white-space:nowrap;font-variant-numeric:tabular-nums}
+.live .note{flex-basis:100%;font-size:13px;color:var(--mute)}
 footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
 svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.hn{display:none}}
 </style>
 
 <nav class="band"><div class="wrap"><a href="#voo">VOO</a><a href="#nvda">NVDA</a><a href="#history">History</a><span class="fresh" id="fresh">Loading…</span></div></nav>
+<div class="live band" id="liveBar"><div class="wrap">
+  <b><span class="dot" id="liveDot"></span><span id="liveState">Live prices</span></b>
+  <span class="q" id="liveNVDA"></span><span class="q" id="liveVOO"></span>
+  <label style="display:flex;gap:6px;align-items:center;color:var(--ink)">Update<select id="liveEvery"><option value="0">Only when I tap</option><option value="60000">Every 1 min</option><option value="300000" selected>Every 5 min</option><option value="900000">Every 15 min</option></select></label>
+  <button class="ghost" id="liveRefresh" type="button">Refresh</button>
+  <span class="note" id="liveNote"></span>
+</div></div>
 
 <main>
 <section class="band" id="voo"><div class="wrap">
@@ -113,7 +129,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
 </div></section>
 </main>
 
-<footer class="band"><div class="wrap">Read-only view of the bot's scans plus your own trade log. It has no brokerage connection and cannot place orders. Not financial advice: short-term index moves are close to random.</div></footer>
+<footer class="band"><div class="wrap">Shows the bot's daily scans, live quotes from your Alpha Vantage connector while this page is open, and your own trade log. It has no brokerage connection and cannot place orders. Not financial advice: short-term index moves are close to random.</div></footer>
 
 <script>
 {
@@ -127,6 +143,14 @@ const cls = v => v > 0 ? 'up' : v < 0 ? 'down' : '';
 const stat = (label, value, c) => `<div class="stat"><b class="${c || ''}">${esc(value)}</b><span>${esc(label)}</span></div>`;
 
 let snap = null, trades = [], runs = [], db = null, pendingDelete = null;
+const AV = 'Alpha Vantage MCP Server', SYMS = ['NVDA', 'VOO'];
+let mcp = null, live = {}, liveMsg = '', liveStopped = false, unwatch = [], wasOpen = null;
+const livePx = t => live[t] && num(live[t].price) !== null ? live[t] : null;
+function withLive(series, t) {
+  const L = livePx(t);
+  if (!series || !L || !L.day || !series.length || L.day <= series[series.length - 1].d) return series;
+  return [...series, {d: L.day, c: L.price}];
+}
 try { $('tDate').value = new Date().toISOString().slice(0, 10); } catch (e) {}
 
 /* ---------- charts ---------- */
@@ -187,19 +211,20 @@ function position(list) {
 function renderVoo() {
   if (!snap || !snap.etf) return;
   const e = snap.etf, p = e.prediction || {}, q = e.quote || {};
-  $('vooSub').textContent = `${e.ticker} · last close ${q.as_of || ''}`;
+  $('vooSub').textContent = livePx(e.ticker) ? `${e.ticker} · live price · bot scan from close of ${q.as_of || ''}` : `${e.ticker} · last close ${q.as_of || ''}`;
   const trendWord = {Uptrend: 'is in an uptrend', Downtrend: 'is in a downtrend', Sideways: 'is moving sideways'}[p.trend] || 'trend unknown';
-  $('vooHead').textContent = `${e.ticker} ${trendWord} at ${usd(q.close)}`;
+  const LV = livePx(e.ticker), vPx = LV ? LV.price : q.close, vChg = LV ? LV.chg : q.change_1d;
+  $('vooHead').textContent = `${e.ticker} ${trendWord} at ${usd(vPx)}`;
   $('signal').textContent = p.signal || '–';
   $('prob').textContent = pct(p.prob_up);
   const ind = p.indicators || {};
   $('vooStats').innerHTML = [
-    stat('Day change', pct(q.change_1d, true), cls(q.change_1d)),
+    stat(LV ? 'Day change (live)' : 'Day change', pct(vChg, true), cls(vChg)),
     stat('From 52-week high', pct(ind['From 52w high'], true), cls(ind['From 52w high'])),
     stat('RSI (14)', num(ind['RSI 14']) === null ? '–' : ind['RSI 14'].toFixed(0)),
     stat('Volatility (ann.)', pct(ind['20d volatility (ann.)'])),
   ].join('');
-  lineChart($('vooFig'), e.series, {keys: ['c', 's50', 's200'], label: `${e.ticker} one-year price with 50 and 200-day averages`, legend: 'Price · 50-day (green) · 200-day (red dashed)'});
+  lineChart($('vooFig'), withLive(e.series, e.ticker), {keys: ['c', 's50', 's200'], label: `${e.ticker} one-year price with 50 and 200-day averages`, legend: 'Price · 50-day (green) · 200-day (red dashed)'});
   const sc = num(p.trend_score) ?? 0;
   $('score').textContent = (sc > 0 ? '+' : '') + sc;
   $('meter').innerHTML = Array.from({length: 10}, (_, i) => {
@@ -219,16 +244,17 @@ function renderVoo() {
 }
 
 function renderNvda() {
-  const st = snap && snap.stock, q = (st && st.quote) || {}, price = num(q.close);
-  const ticker = (st && st.ticker) || 'NVDA';
+  const st = snap && snap.stock, q = (st && st.quote) || {};
+  const ticker = (st && st.ticker) || 'NVDA', LN = livePx(ticker);
+  const price = LN ? LN.price : num(q.close), dayChg = LN ? LN.chg : q.change_1d;
   const pos = position(trades);
   $('nvdaHead').textContent = `${ticker} position`;
   if (pos.error) { $('posStats').innerHTML = `<p class="down">${esc(pos.error)} Delete or fix that trade below.</p>`; }
   else {
     const value = price !== null ? pos.shares * price : null, unreal = value !== null ? value - pos.basis : null;
     $('posStats').innerHTML = [
-      stat(`${ticker} last close`, usd(price)),
-      stat('Day change', pct(q.change_1d, true), cls(q.change_1d)),
+      stat(LN ? `${ticker} live` : `${ticker} last close`, usd(price)),
+      stat('Day change', pct(dayChg, true), cls(dayChg)),
       stat('Shares held', +pos.shares.toFixed(4)),
       stat('Average cost', pos.shares ? usd(pos.basis / pos.shares) : '–'),
       stat('Market value', usd(value)),
@@ -239,7 +265,7 @@ function renderNvda() {
       : `<tr><td colspan="4" class="mute">No open shares.</td></tr>`;
   }
   if (st) {
-    lineChart($('nvdaFig'), st.series, {keys: ['c'], label: `${ticker} one-year price with your trades`, legend: 'Price · ▲ your buys · ▼ your sells', marks: trades.map(t => ({date: t.date, price: t.price, side: t.side}))});
+    lineChart($('nvdaFig'), withLive(st.series, ticker), {keys: ['c'], label: `${ticker} one-year price with your trades`, legend: 'Price · ▲ your buys · ▼ your sells', marks: trades.map(t => ({date: t.date, price: t.price, side: t.side}))});
     $('nvdaTrend').textContent = `Bot's read on ${ticker}: ${st.trend} (score ${st.trend_score > 0 ? '+' : ''}${st.trend_score} of ±5), RSI ${st.rsi}. ` + (st.reasons || []).map(r => String(r).slice(2)).join('; ') + '.';
   }
   const sorted = [...trades].sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : (b.created || 0) - (a.created || 0));
@@ -286,6 +312,79 @@ $('trades').addEventListener('click', async ev => {
     try { await db.collection('trades').doc(id).delete(); } catch (e) { $('tMsg').className = 'msg down'; $('tMsg').textContent = 'Could not remove that trade.'; }
   }
 });
+
+/* ---------- live prices (Alpha Vantage connector, only while the page is open) ---------- */
+function marketOpen() {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23'}).formatToParts(new Date());
+    const g = t => (parts.find(x => x.type === t) || {}).value;
+    const mins = (+g('hour') % 24) * 60 + +g('minute');
+    return !['Sat', 'Sun'].includes(g('weekday')) && mins >= 570 && mins < 960;
+  } catch (e) { return true; }
+}
+function every() { let v = 300000; try { const s = localStorage.getItem('liveEvery'); if (s !== null) v = +s; } catch (e) {} return [0, 60000, 300000, 900000].includes(v) ? v : 300000; }
+try { $('liveEvery').value = String(every()); } catch (e) {}
+function parseQuote(res) {
+  let p = res && res.payload;
+  if (typeof p === 'string') { try { p = JSON.parse(p); } catch (e) {} }
+  if (p && typeof p === 'object') {
+    const g = p['Global Quote'];
+    if (g && num(parseFloat(g['05. price'])) !== null) return {price: parseFloat(g['05. price']), chg: parseFloat(g['10. change percent']) / 100, day: String(g['07. latest trading day'] || ''), at: (res.cache && res.cache.storedAt) || Date.now()};
+    const info = p.Information || p.Note || p['Error Message'];
+    if (info) return {limit: String(info)};
+  }
+  return null;
+}
+function take(sym, res) {
+  const q = parseQuote(res);
+  if (!q) return;
+  if (q.limit) { stopLive(); liveStopped = true; liveMsg = /premium|limit|rate|frequency/i.test(q.limit) ? 'Alpha Vantage lookup limit reached for now, so live updates are paused. They resume tomorrow, or sooner on a paid plan.' : 'Alpha Vantage: ' + q.limit.slice(0, 160); }
+  else { live[sym] = q; liveMsg = ''; }
+  renderLive(); renderVoo(); renderNvda();
+}
+function onLiveError(e) {
+  const c = e && e.code;
+  const deny = {needs_reauth: 'Reconnect Alpha Vantage in claude.ai → Settings → Connectors to see live prices.', server_not_connected: 'Add the Alpha Vantage connector in claude.ai → Settings → Connectors to see live prices.', selection_required: 'Choose which Alpha Vantage connection to use when Claude asks, then tap Refresh.', not_in_manifest: 'Live prices are turned off for this page. Tap Refresh to allow them.', approval_required: 'Live prices need your OK. Tap Refresh to allow them.', blocked_by_policy: 'Your organization blocks this connector, so only the daily scan is shown.', not_granted: 'Live prices are not available in this view.', capability_disabled: 'Live prices are not available in this view.'};
+  if (deny[c]) { live = {}; liveMsg = deny[c]; stopLive(); }
+  else if (c === 'server_unavailable' || c === 'rate_limited') liveMsg = 'Alpha Vantage is not responding right now; showing the last prices received.';
+  else liveMsg = 'Live prices are unavailable right now; showing the daily scan.';
+  renderLive(); renderVoo(); renderNvda();
+  return !!deny[c];
+}
+function stopLive() { unwatch.forEach(u => { try { u(); } catch (e) {} }); unwatch = []; }
+async function startLive(force) {
+  stopLive();
+  if (!mcp) return;
+  const iv = every(), open = marketOpen(); wasOpen = open;
+  const stale = force ? 0 : (open && iv ? Math.max(iv - 5000, 30000) : 1800000);
+  const cache = force ? {refresh: true, staleTime: 0, gcTime: 3600000} : {staleTime: stale, gcTime: Math.max(stale, 3600000)};
+  liveStopped = false;
+  for (const s of SYMS) {
+    try { take(s, await mcp.callTool(AV, 'GLOBAL_QUOTE', {symbol: s, datatype: 'json'}, {cache})); }
+    catch (e) { if (onLiveError(e)) return; }
+    if (liveStopped) return;
+  }
+  if (open && iv) SYMS.forEach(s => unwatch.push(mcp.watchTool(AV, 'GLOBAL_QUOTE', {symbol: s, datatype: 'json'}, ev => {
+    if (ev.type === 'data') take(s, ev.result); else onLiveError(ev.error);
+  }, {cache: {staleTime: stale, gcTime: Math.max(stale, 3600000)}, refetchInterval: iv})));
+  renderLive();
+}
+function renderLive() {
+  const open = marketOpen(), polling = unwatch.length > 0, any = SYMS.some(livePx);
+  $('liveDot').className = 'dot' + (polling && any ? ' on' : '');
+  $('liveState').textContent = !mcp ? 'Daily scan only' : polling && any ? 'Live' : any ? (open ? 'Live (paused)' : 'Market closed') : 'Live prices';
+  SYMS.forEach(s => { const L = livePx(s); $('live' + s).innerHTML = L ? `${esc(s)} <b>${usd(L.price)}</b> <span class="${cls(L.chg)}">${pct(L.chg, true)}</span>` : ''; });
+  const t = SYMS.map(livePx).filter(Boolean).map(L => L.at).sort().pop();
+  const when = t ? new Date(t).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'}) : '';
+  $('liveNote').textContent = liveMsg || (!mcp ? 'Connect Alpha Vantage to see live prices here.' : any ? `Updated ${when}. Quotes may be delayed up to 15 minutes on Alpha Vantage's standard plans. Each refresh uses 2 of your daily lookups.` + (open ? '' : ' Market is closed; showing the last trade.') : 'Loading live prices…');
+  $('liveRefresh').hidden = !mcp;
+  $('liveEvery').parentElement.hidden = !mcp;
+}
+$('liveRefresh').addEventListener('click', () => { liveMsg = ''; startLive(true); });
+$('liveEvery').addEventListener('change', ev => { try { localStorage.setItem('liveEvery', ev.target.value); } catch (e) {} startLive(false); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && mcp && !liveStopped && wasOpen !== marketOpen()) startLive(false); });
+renderLive();
+(async () => { mcp = await claude.use('mcp'); renderLive(); if (mcp) startLive(false); })();
 
 /* ---------- data ---------- */
 renderVoo(); renderNvda(); renderRuns();
