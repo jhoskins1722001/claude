@@ -46,6 +46,13 @@ jobs:
           python -m stockbot snapshot
           SITE_URL=https://olympus-stockbot.netlify.app python scripts/build_site.py
 
+      # Sends the new site straight to Netlify (skipped until the NETLIFY_AUTH_TOKEN secret is added).
+      - name: Deploy to Netlify
+        if: steps.gate.outputs.run == 'true'
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+        run: bash scripts/deploy_netlify.sh
+
       - name: Publish
         if: steps.gate.outputs.run == 'true'
         run: |
@@ -54,6 +61,6 @@ jobs:
           git add site
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -q -m "Refresh market data"
-          git pull -q --rebase origin claude/serene-mccarthy-yvn0aa
+          git pull -q --rebase -X theirs origin claude/serene-mccarthy-yvn0aa
           git push -q origin HEAD:claude/serene-mccarthy-yvn0aa
 
