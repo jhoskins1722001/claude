@@ -56,3 +56,4 @@ jobs:
           git commit -q -m "Refresh market data"
           git pull -q --rebase origin claude/serene-mccarthy-yvn0aa
           git push -q origin HEAD:claude/serene-mccarthy-yvn0aa
+
