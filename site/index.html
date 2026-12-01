@@ -260,6 +260,40 @@ details.nums[open] summary::after{content:"−"}
 .qgrid div span{color:var(--mute)}
 .qgrid div b{font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:420px){.qgrid{grid-template-columns:minmax(0,1fr)}}
+/* Today: status headline + heavy hitters */
+.status-card{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:14px 16px;border-radius:18px;background:#0b0e12;color:#eef1f4;text-decoration:none;margin-bottom:14px}
+.status-card .orb{width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#ffe0a8,#c98a00 55%,#3a2a00);box-shadow:0 0 18px rgb(255 214 140 / .45)}
+.status-card small{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#9aa6b1}
+.status-card b{display:block;font-size:15px;line-height:1.35;font-weight:600}
+.status-card .go{color:#9aa6b1;font-size:22px}
+.hitters{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);margin-top:14px}
+@media(min-width:720px){.hitters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.hit{border-radius:18px;padding:14px 14px 6px;border:1px solid var(--line)}
+.hit.bull{background:color-mix(in srgb,var(--up) 7%,var(--bg))}
+.hit.bear{background:color-mix(in srgb,var(--down) 7%,var(--bg))}
+.hit h3{display:flex;align-items:center;gap:8px;margin:0 0 2px}
+.hit h3 .tag{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;color:#fff;font-size:14px}
+.hit.bull .tag{background:var(--up)}.hit.bear .tag{background:var(--down)}
+.hit a{display:grid;grid-template-columns:minmax(0,1fr) 64px auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none}
+.hit a:first-of-type{border-top:0}
+.hit .t{font-weight:800}
+.hit .sub{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hit .mini{height:26px}
+.hit .big{font-weight:800;font-size:18px;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+/* Bot tab: status report */
+.report h4{margin:16px 0 6px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.report h4:first-of-type{margin-top:6px}
+.report .hl{font-size:18px;font-weight:700;line-height:1.35;margin:4px 0 2px}
+.report ul{list-style:none;margin:0;padding:0}
+.report li{display:grid;grid-template-columns:12px 1fr;gap:10px;padding:7px 0;font-size:15px;align-items:baseline}
+.report li i{width:9px;height:9px;border-radius:50%;background:var(--mute);transform:translateY(-1px)}
+.report li i.up{background:var(--up)}.report li i.down{background:var(--down)}
+.pat{padding:9px 0;border-top:1px solid var(--line)}
+.pat:first-of-type{border-top:0}
+.pat b{font-size:15px}
+.pat p{margin:2px 0 6px;font-size:13px;color:var(--mute)}
+.pat .chips{gap:6px}
+.pat .chip{min-height:30px;padding:2px 10px;text-decoration:none;display:inline-flex;align-items:center}
 .erow{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 8px;border-bottom:1px solid var(--line)}
 .rm{width:32px;height:32px;min-height:32px;border-radius:50%;padding:0;border:0;background:var(--down);color:#fff;font-size:22px;line-height:1;display:grid;place-items:center}
 .restore{margin-top:14px}
@@ -366,6 +400,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
     </ul>
     <button type="button" class="press" id="introOk">Got it</button>
   </div>
+  <a class="status-card press" href="#bot" id="statusCard" hidden><span class="orb"></span><span><small>Bot's status report <span id="statusTime"></span></small><b id="statusHead"></b></span><span class="go">›</span></a>
   <p class="mute small" id="todaySub">Loading the bot's latest scan…</p>
   <div class="cards">
     <a class="card press rp" href="#voo">
@@ -380,6 +415,10 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
       <div class="chg" id="cPfUn" style="margin-top:4px"></div>
       <div class="mute small" id="cPfNote" style="margin-top:4px"></div>
     </a>
+  </div>
+  <div class="hitters">
+    <div class="hit bull"><h3><span class="tag">▲</span>Hot streak</h3><p class="mute small" style="margin:0 0 4px">Biggest gainers over the past month</p><div id="hitBull"></div></div>
+    <div class="hit bear"><h3><span class="tag">▼</span>Cold streak</h3><p class="mute small" style="margin:0 0 4px">Biggest losers over the past month</p><div id="hitBear"></div></div>
   </div>
   <div class="cards" style="margin-top:14px">
     <div class="panel">
@@ -429,10 +468,11 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   </div>
   <div class="cols">
     <div class="panel">
-      <div class="row"><h3 style="margin:0">Today's briefing</h3><span class="mute small" id="briefTime"></span></div>
-      <div class="signalbar" id="sigBar"></div>
+      <div class="row"><h3 style="margin:0">Status report</h3><span class="mute small" id="briefTime"></span></div>
+      <div class="report" id="report"></div>
+      <div class="signalbar" id="sigBar" style="margin-top:14px"></div>
       <p class="small mute" id="sigTxt" style="margin:0 0 6px"></p>
-      <ol class="brief" id="brief"></ol>
+      <ol class="brief" id="brief" hidden></ol>
     </div>
     <div class="panel">
       <h3>Under the hood</h3>
@@ -550,7 +590,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <div class="stats" id="sStats" hidden></div>
 </section>
 
-<footer>Site updated Dec 1, 1:49 PM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
+<footer>Site updated Dec 1, 1:54 PM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
 </div></main>
 
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
@@ -590,7 +630,7 @@ const TICK_RE = /^[A-Z][A-Z0-9\-]{0,9}$/;
 const normTick = v => String(v || '').trim().toUpperCase().replace(/^\$/, '').replace(/\./g, '-');
 const DEFAULT_WATCH = {VOO: 'Vanguard S&P 500 ETF', QQQ: 'Invesco QQQ (Nasdaq-100)', NVDA: 'NVIDIA', AAPL: 'Apple', MSFT: 'Microsoft', AMZN: 'Amazon', GOOGL: 'Alphabet', META: 'Meta Platforms', TSLA: 'Tesla', AVGO: 'Broadcom', AMD: 'AMD', NFLX: 'Netflix', JPM: 'JPMorgan Chase', 'BRK-B': 'Berkshire Hathaway', COST: 'Costco', PLTR: 'Palantir'};
 
-let weekDoc = null, minuteDoc = null, editMode = false;
+let weekDoc = null, minuteDoc = null, reportDoc = null, editMode = false;
 let dataError = false;
 let snap = null, watchDoc = null, trades = [], runs = [], db = null, uid = null, tradesReady = false;
 let prefs = {added: [], removed: []}, sortMode = 'list', view = 'today', currentStock = null, removeArmed = false, pendingDelete = null, side = 'BUY', rangeMode = '3M';
@@ -960,7 +1000,28 @@ const priceRight = i => `${i.price === null ? '<span class="mute">–</span>' : 
 function flashRows(ul) {
   ul.querySelectorAll('.pr[data-t]').forEach(el => { const k = el.dataset.t, v = parseFloat(el.dataset.v), old = lastRowPx[k]; if (num(old) !== null && num(v) !== null && Math.abs(v - old) >= 0.005 && !reduceMotion) el.classList.add(v > old ? 'tick-up' : 'tick-down'); if (num(v) !== null) lastRowPx[k] = v; });
 }
+// Past-month bull and bear runs: 1-month return plus the current up/down-day streak.
+function monthRun(t) {
+  const i = info(t), c = i.it && Array.isArray(i.it.c) ? i.it.c.filter(v => num(v) !== null) : null;
+  if (!c || c.length < 23) return null;
+  const last = num(i.price) ?? c[c.length - 1], start = c[c.length - 22];
+  let streak = 0, sign = 0;
+  for (let k = c.length - 1; k > 0; k--) { const d = Math.sign(c[k] - c[k - 1]); if (!d || (sign && d !== sign)) break; sign = d; streak++; }
+  return {t, i, ret: last / start - 1, streak: streak * sign, spark: c.slice(-22)};
+}
+function hitterRows(list) {
+  return list.length ? list.map(r => `<a class="press" href="#s/${encodeURIComponent(r.t)}"><span><span class="t">${esc(r.t)}</span><div class="sub">${esc(Math.abs(r.streak) >= 2 ? `${Math.abs(r.streak)} ${r.streak > 0 ? 'up' : 'down'} days in a row` : (r.i.name || ''))}</div></span><span class="mini">${sparkSVG(r.spark, r.t + '-m')}</span><span class="big ${cls(r.ret)}">${esc(pct(r.ret, true))}</span></a>`).join('')
+    : '<p class="mute small" style="padding:8px 0">Nothing here this month.</p>';
+}
+function renderHitters() {
+  const runs = myList().map(monthRun).filter(Boolean);
+  const bulls = runs.filter(r => r.ret > 0).sort((a, b) => b.ret - a.ret).slice(0, 3);
+  const bears = runs.filter(r => r.ret < 0).sort((a, b) => a.ret - b.ret).slice(0, 3);
+  $('hitBull').innerHTML = hitterRows(bulls); $('hitBear').innerHTML = hitterRows(bears);
+}
 function renderToday() {
+  renderHitters();
+  if (reportDoc && reportDoc.headline) { $('statusCard').hidden = false; $('statusHead').textContent = reportDoc.headline; $('statusTime').textContent = reportDoc.live ? '· live' : ''; } else $('statusCard').hidden = true;
   try { $('intro').hidden = localStorage.getItem('introDone') === '1'; } catch (e) { $('intro').hidden = false; }
   if (!snap) $('todaySub').textContent = dataError ? 'Couldn\'t load the bot\'s data. Check your connection and reopen the link.' : 'Loading the bot\'s latest scan…';
   else { const t = new Date(snap.generated_at); $('todaySub').textContent = `Bot scan from the ${snap.etf.quote.as_of} close` + (isNaN(t) ? '' : `, run ${t.toLocaleString(undefined, {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})}`); }
@@ -1324,8 +1385,21 @@ function buildBrief() {
 }
 function nextBrief() { if (!briefLines.length) return; briefIdx = (briefIdx + 1) % briefLines.length; markBrief(); }
 function markBrief() { $('brief').querySelectorAll('li').forEach((li, i) => li.classList.toggle('on', i <= briefIdx)); }
+const toneDot = t => `<i class="${t === 'up' ? 'up' : t === 'down' ? 'down' : ''}"></i>`;
+function renderReport() {
+  const r = reportDoc;
+  if (!r || !Array.isArray(r.sections)) { $('report').innerHTML = '<p class="mute small">The bot writes its status report each time it runs.</p>'; return; }
+  let h = `<p class="hl">${esc(r.headline)}</p>`;
+  r.sections.forEach(sec => {
+    h += `<h4>${esc(sec.title)}</h4>`;
+    if (Array.isArray(sec.items)) h += `<ul>${sec.items.map(it => `<li>${toneDot(it.tone)}<span>${esc(it.text)}</span></li>`).join('')}</ul>`;
+    if (Array.isArray(sec.patterns)) h += sec.patterns.map(p => `<div class="pat"><b class="trend ${p.tone === 'up' ? 'up' : p.tone === 'down' ? 'down' : 'mid'}" style="font-size:15px">${esc(p.label)}</b><p>${esc(p.why)}</p><div class="chips">${(p.tickers || []).map(t => `<a class="chip press" href="#s/${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</div></div>`).join('');
+  });
+  $('report').innerHTML = h;
+}
 function renderBot() {
   buildCore();
+  renderReport();
   const b = buildBrief(), key = b.L.join('|');
   if (key !== briefLines.join('|')) {
     briefLines = b.L; briefIdx = reduceMotion ? briefLines.length - 1 : 0;
@@ -1338,7 +1412,8 @@ function renderBot() {
   $('sigBar').innerHTML = `<i style="width:${b.up / tot * 100}%;background:var(--up)"></i><i style="width:${b.fl / tot * 100}%;background:var(--mute)"></i><i style="width:${b.dn / tot * 100}%;background:var(--down)"></i>`;
   $('sigTxt').textContent = `${b.up} signals up · ${b.fl} flat · ${b.dn} down`;
   const t = snap && new Date(snap.generated_at);
-  $('briefTime').textContent = t && !isNaN(t) ? 'Scanned ' + t.toLocaleString(undefined, {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : '';
+  const rt = reportDoc && new Date(reportDoc.generated_at), tt = rt && !isNaN(rt) ? rt : t;
+  $('briefTime').textContent = tt && !isNaN(tt) ? 'Written ' + tt.toLocaleString(undefined, {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : '';
   const ins2 = networkInputs();
   $('coreProb').textContent = snap && snap.etf && num(snap.etf.prediction.prob_up) !== null ? Math.round(snap.etf.prediction.prob_up * 100) + '%' : '–';
   $('lobes').innerHTML = LOBES.map((L, j) => { const v = ins2.map(x => x.sig[j]), u = v.filter(x => x > 0).length, d = v.filter(x => x < 0).length, n = v.length || 1;
@@ -1639,7 +1714,8 @@ applyRoute();
 // While the market is open the page re-checks every 5 minutes, so new data shows up without a reload.
 async function loadBotData() {
   const get = async f => { const r = await fetch('data/' + f + '?t=' + Math.floor(Date.now() / 60000), {cache: 'no-cache'}); if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); };
-  const [L, W, K, R, M] = await Promise.allSettled([get('latest.json'), get('watch.json'), get('week.json'), get('runs.json'), get('minute.json')]);
+  const [L, W, K, R, M, P] = await Promise.allSettled([get('latest.json'), get('watch.json'), get('week.json'), get('runs.json'), get('minute.json'), get('report.json')]);
+  if (P.status === 'fulfilled' && P.value && P.value.headline) reportDoc = P.value;
   if (L.status === 'fulfilled' && L.value && L.value.etf) { snap = L.value; dataError = false; } else if (!snap) dataError = true;
   if (W.status === 'fulfilled' && W.value && Array.isArray(W.value.items)) watchDoc = W.value;
   if (K.status === 'fulfilled' && K.value && K.value.items) weekDoc = K.value;

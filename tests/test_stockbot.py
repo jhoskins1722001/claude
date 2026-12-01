@@ -126,3 +126,21 @@ def test_build_week():
     df = pd.DataFrame({"Open": 1.0, "High": 2.0, "Low": 0.5, "Close": 1.5, "Volume": 1.0}, index=idx)
     w = snapshot.build_week({"abc": df, "one": df.iloc[:1]})
     assert list(w["items"]) == ["ABC"] and w["items"]["ABC"]["t"][0] == "2026-11-24 09:30"
+
+
+def test_status_report_patterns_and_memory():
+    from stockbot import report, snapshot
+    up = synthetic_prices(n=400, drift=0.002, seed=3)
+    down = synthetic_prices(n=400, drift=-0.002, seed=4)
+    assert report.classify(up)["pattern"] in {"near_high", "strong_up", "pullback"}
+    assert report.classify(down)["pattern"] in {"downtrend", "bounce", "sideways"}
+    snap = snapshot.build("VOO", up, "NVDA", down, backtest=False)
+    watch = snapshot.build_watch({"VOO": up, "DDD": down})
+    prior = report.memory_entry({"date": "2000-01-01", "signal": "BEARISH"}, watch)
+    prior["stocks"]["DDD"]["s"] = 5  # pretend it was rising last time
+    r = report.build(snap, watch, {"VOO": up, "DDD": down}, {}, [prior])
+    titles = [s["title"] for s in r["sections"]]
+    assert "Trend patterns" in titles and any(t.startswith("What changed") for t in titles)
+    changed = next(s for s in r["sections"] if s["title"].startswith("What changed"))
+    assert any("DDD flipped from Rising" in i["text"] for i in changed["items"])
+    assert r["headline"].endswith(".")

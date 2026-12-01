@@ -82,16 +82,11 @@ def cmd_snapshot(a) -> int:
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / "latest.json").write_text(snapshot.dumps(snap))
-    run = snapshot.run_summary(snap)
-    (out / "run.json").write_text(snapshot.dumps(run))
     history_path = out / "runs.json"
     try:
         history = json.loads(history_path.read_text()) if history_path.exists() else []
     except ValueError:
         history = []
-    history = [r for r in history if r.get("date") != run["date"]] + [run]
-    history.sort(key=lambda r: r["date"], reverse=True)
-    history_path.write_text(snapshot.dumps(history[:250]))
 
     tickers = [t.strip().upper() for t in a.watch.split(",") if t.strip()]
     tickers += [t.strip().upper() for t in (a.extra or "").split(",") if t.strip() and t.strip().upper() not in tickers]
@@ -124,12 +119,27 @@ def cmd_snapshot(a) -> int:
         except data.DataError:
             pass
     (out / "minute.json").write_text(snapshot.dumps(snapshot.build_minutes(minutes)))
+
+    # The bot's memory (one entry per market day) and its status report.
+    from stockbot import report
+
+    run = report.memory_entry(snapshot.run_summary(snap), watch)
+    (out / "run.json").write_text(snapshot.dumps(run))
+    history.sort(key=lambda r: r.get("date", ""), reverse=True)
+    daily = dict(histories)
+    daily.setdefault(a.etf.upper(), etf_df)
+    status = report.build(snap, watch, daily, minutes, history, snapshot.DEFAULT_WATCH)
+    (out / "report.json").write_text(snapshot.dumps(status))
+    history = [r for r in history if r.get("date") != run["date"]] + [run]
+    history.sort(key=lambda r: r["date"], reverse=True)
+    history_path.write_text(snapshot.dumps(history[:120]))
     p = snap["etf"]["prediction"]
     print(f"{snap['etf']['ticker']} {p['signal']} ({p['trend']}, P(up 20d)={p['prob_up']:.1%}) | "
           f"{snap['stock']['ticker']} ${snap['stock']['quote']['close']:,.2f} {snap['stock']['trend']}")
     print(f"watchlist: {len(watch['items'])} scanned" + (f", not found: {', '.join(failed)}" if failed else ""))
     print(f"hourly 5-day bars: {len(hourly)} stocks · 5-minute bars: {len(minutes)} stocks")
-    print(f"wrote latest.json, run.json, watch.json, week.json and minute.json to {out} (market date {snap['etf']['quote']['as_of']})")
+    print(f"report: {status['headline']}")
+    print(f"wrote latest.json, run.json, runs.json, watch.json, week.json, minute.json and report.json to {out} (market date {snap['etf']['quote']['as_of']})")
     return 0
 
 
