@@ -169,3 +169,9 @@ def build_week(hourly: dict) -> dict:
             "v": [int(v) if v == v else 0 for v in df["Volume"]],
         }
     return {"generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "items": items}
+
+
+def build_minutes(bars: dict) -> dict:
+    """5-minute bars for the latest session, for the chart's Min view."""
+    out = build_week(bars)
+    return out

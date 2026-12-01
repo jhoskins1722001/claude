@@ -71,6 +71,23 @@ def fetch_hourly(ticker: str, days: int = 5) -> pd.DataFrame:
     return _normalize(df)
 
 
+def fetch_minutes(ticker: str, interval: str = "5m") -> pd.DataFrame:
+    """5-minute bars for the most recent trading session (US Eastern wall-clock times)."""
+    try:
+        import yfinance as yf
+    except ImportError as exc:  # pragma: no cover
+        raise DataError("yfinance is not installed: pip install -r requirements.txt") from exc
+    try:
+        df = yf.download(ticker, period="5d", interval=interval, auto_adjust=True, progress=False)
+    except Exception as exc:
+        raise DataError(f"could not download minute bars for {ticker}: {exc}") from exc
+    if df is None or df.empty:
+        raise DataError(f"no minute data for {ticker}")
+    df = _normalize(df)
+    last_day = df.index[-1].date()
+    return df[[d.date() == last_day for d in df.index]]
+
+
 def completed_sessions(df: pd.DataFrame, now: "datetime | None" = None) -> pd.DataFrame:
     """Drop today's row while the US session is still running, so scans only use finished days."""
     from datetime import datetime
