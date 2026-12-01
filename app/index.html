@@ -8,7 +8,25 @@
    COLOUR the brand's black and white, yellow slab for verdicts, green/red for moves
    TYPE system sans, heavy tabular figures; the brand wordmark in the header
    LAYOUT phone: app bar, one screen at a time, bottom tabs (Today, Stocks, My trades, History); laptop: tabs under the bar */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1216);--ink:light-dark(#101418,#eef1f4);--mute:light-dark(#5b6670,#9aa6b1);--line:light-dark(#e3e6e9,#262d34);--panel:light-dark(#f5f6f7,#161c22);--hover:light-dark(#eceef0,#1d242b);--slab:#ffd84a;--slabInk:#101418;--up:light-dark(#0a7d43,#3ecf8e);--down:light-dark(#c4321e,#ff7a66);--mass:light-dark(#dfe7ee,#1f2c37);--accent:light-dark(#101418,#eef1f4);--ease:cubic-bezier(.2,.8,.2,1)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#06080c);--ink:light-dark(#101418,#e9eef4);--mute:light-dark(#5b6670,#8794a3);--line:light-dark(#e3e6e9,#18202a);--panel:light-dark(#f5f6f7,#0c1118);--hover:light-dark(#eceef0,#131a23);--slab:#ffd84a;--slabInk:#101418;--up:light-dark(#0a7d43,#36d399);--down:light-dark(#c4321e,#ff6b6b);--mass:light-dark(#dfe7ee,#121b26);--accent:light-dark(#101418,#ffd27a);--gold:light-dark(#9a6b00,#ffd27a);--ease:cubic-bezier(.2,.8,.2,1)}
+:root[data-theme=dark] body{background:radial-gradient(900px 520px at 50% -180px,rgb(255 210 122 / .09),transparent 70%),radial-gradient(700px 500px at 110% 30%,rgb(54 211 153 / .04),transparent 70%),var(--bg);background-attachment:fixed}
+:root[data-theme=dark] header,:root[data-theme=dark] nav.tabs{background:rgb(6 8 12 / .86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-color:rgb(255 255 255 / .06)}
+:root[data-theme=dark] .panel,:root[data-theme=dark] .card,:root[data-theme=dark] .hit{background:linear-gradient(180deg,rgb(255 255 255 / .035),rgb(255 255 255 / .012));border-color:rgb(255 255 255 / .07)}
+:root[data-theme=dark] .px,:root[data-theme=dark] .verdict{text-shadow:0 0 22px rgb(255 210 122 / .12)}
+:root[data-theme=dark] nav.tabs a[aria-current=page]{color:var(--gold)}
+:root[data-theme=dark] nav.tabs .ind{background:var(--gold);box-shadow:0 0 12px rgb(255 210 122 / .6)}
+:root[data-theme=dark] .range button[aria-pressed=true],:root[data-theme=dark] .chip[aria-pressed=true]{background:var(--gold);color:#0b0d10;border-color:var(--gold)}
+:root[data-theme=dark] .fab,:root[data-theme=dark] #addForm button,:root[data-theme=dark] #tradeForm button[type=submit],:root[data-theme=dark] #setDone{background:var(--gold);color:#0b0d10;border-color:var(--gold);box-shadow:0 0 18px rgb(255 210 122 / .25)}
+:root[data-theme=dark] .status-card{border:1px solid rgb(255 210 122 / .18);background:linear-gradient(120deg,rgb(255 210 122 / .07),rgb(255 255 255 / .02))}
+:root[data-theme=dark] .hit.bull{background:linear-gradient(180deg,rgb(54 211 153 / .08),rgb(54 211 153 / .02))}
+:root[data-theme=dark] .hit.bear{background:linear-gradient(180deg,rgb(255 107 107 / .08),rgb(255 107 107 / .02))}
+/* less words: helper sentences (.x) hide when Explanations is off; short versions (.s) show instead */
+body.lean .x{display:none!important}
+body:not(.lean) .s{display:none!important}
+html.noanim .tick-up,html.noanim .tick-down{animation:none!important}
+.setrow{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px;border-top:1px solid var(--line)}
+.setrow:first-of-type{border-top:0}
+.setrow small{display:block;font-size:12px;color:var(--mute);font-weight:400}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{background:var(--bg)}
@@ -402,6 +420,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
 <header class="pad"><div class="wrap">
   <a class="brandmark" href="#today" aria-label="Olympus Acquisitions Stockbot home"><img class="em" src="brand/emblem.png" alt=""><span><img class="wm" src="brand/wordmark.png" alt="Olympus Acquisitions"><span class="sub">Stockbot</span></span></a>
   <span class="status"><span class="dot" id="liveDot"></span><span id="liveState">Loading</span></span>
+  <button class="icon press" id="setBtn" type="button" aria-label="Settings" style="border:0;background:transparent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   <button class="icon press rp" id="liveRefresh" type="button" aria-label="Refresh prices" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg></button>
 </div></header>
 
@@ -427,7 +446,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
     <button type="button" class="press" id="introOk">Got it</button>
   </div>
   <a class="status-card press" href="#bot" id="statusCard" hidden><span class="orb"></span><span><small>Bot's status report <span id="statusTime"></span></small><b id="statusHead"></b></span><span class="go">›</span></a>
-  <p class="mute small" id="todaySub">Loading the bot's latest scan…</p>
+  <p class="mute small x" id="todaySub">Loading the bot's latest scan…</p>
   <div class="cards">
     <a class="card press rp" href="#voo">
       <div class="top"><div><div class="tick">VOO</div><div class="mute small">The 500 biggest US companies</div></div><span class="trend" id="cVooSig" style="font-size:15px">…</span></div>
@@ -436,15 +455,15 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
       <div class="mute small" id="cVooNote"></div>
     </a>
     <a class="card press rp" href="#trades">
-      <div class="top"><div><div class="tick">My portfolio</div><div class="mute small" id="cPfSub">Your trades, private to you</div></div><span class="slab quiet" id="cPfCount">…</span></div>
+      <div class="top"><div><div class="tick">My portfolio</div><div class="mute small x" id="cPfSub">Your trades, private to you</div></div><span class="slab quiet" id="cPfCount">…</span></div>
       <div class="row" style="margin-top:14px"><span><span class="px" id="cPfVal"><span class="skel"></span></span> <span class="delta" id="cPfD"></span></span></div>
       <div class="chg" id="cPfUn" style="margin-top:4px"></div>
       <div class="mute small" id="cPfNote" style="margin-top:4px"></div>
     </a>
   </div>
   <div class="hitters">
-    <div class="hit bull"><h3><span class="tag">▲</span>Hot streak</h3><p class="mute small" style="margin:0 0 4px">Biggest gainers over the past month</p><div id="hitBull"></div></div>
-    <div class="hit bear"><h3><span class="tag">▼</span>Cold streak</h3><p class="mute small" style="margin:0 0 4px">Biggest losers over the past month</p><div id="hitBear"></div></div>
+    <div class="hit bull"><h3><span class="tag">▲</span>Hot streak</h3><p class="mute small x" style="margin:0 0 4px">Biggest gainers over the past month</p><p class="mute small s" style="margin:0 0 4px">Past month</p><div id="hitBull"></div></div>
+    <div class="hit bear"><h3><span class="tag">▼</span>Cold streak</h3><p class="mute small x" style="margin:0 0 4px">Biggest losers over the past month</p><p class="mute small s" style="margin:0 0 4px">Past month</p><div id="hitBear"></div></div>
   </div>
   <div class="cards" style="margin-top:14px">
     <div class="panel">
@@ -455,7 +474,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
       <div class="row"><h3 style="margin:0">Prices <span class="tier" id="tierBadge" hidden></span></h3>
         <label id="everyWrap" style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px" hidden>Update <select id="liveEvery" style="width:auto;min-height:38px;font-size:14px"><option value="0">Only when I tap ↻</option><option value="15000">Every 15 sec</option><option value="30000">Every 30 sec</option><option value="60000" selected>Every 1 min</option><option value="300000">Every 5 min</option></select></label>
       </div>
-      <p class="small mute" id="liveNote" style="margin:8px 0 0">Checking for live prices…</p>
+      <p class="small mute x" id="liveNote" style="margin:8px 0 0">Checking for live prices…</p>
       <button class="ghost press" id="recheckTier" type="button" style="margin-top:8px" hidden>I upgraded. Check my plan again</button>
     </div>
   </div>
@@ -470,11 +489,11 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <p id="addMsg" class="small mute" style="min-height:20px"></p>
   <ul class="list two" id="wl"></ul>
   <div class="restore" id="restore" hidden></div>
-  <p class="small mute" id="stocksFoot" style="margin-top:10px"></p>
+  <p class="small mute x" id="stocksFoot" style="margin-top:10px"></p>
 </section>
 
 <section class="view" id="v-trades" hidden>
-  <p class="mute small" id="saveWhere">Private to you. Nobody else who opens this link can see your trades.</p>
+  <p class="mute small x" id="saveWhere">Private to you. Nobody else who opens this link can see your trades.</p>
   <h1>My trades</h1>
   <div class="stats" id="pfStats"></div>
   <button class="fab press rp" id="openSheet" type="button">+ Record a trade</button>
@@ -502,21 +521,21 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
     </div>
     <div class="panel" id="cardPanel" hidden>
       <h3>The bot's report card</h3>
-      <p class="small" id="cardLead" style="margin:0 0 6px"></p>
+      <p class="small x" id="cardLead" style="margin:0 0 6px"></p>
       <div class="calib" id="calib"></div>
-      <p class="small mute" id="cardNote" style="margin:10px 0 0"></p>
+      <p class="small mute x" id="cardNote" style="margin:10px 0 0"></p>
     </div>
     <div class="panel">
       <h3>Under the hood</h3>
       <div class="infra" id="infra"></div>
-      <p class="small mute" style="margin:12px 0 0">Every signal comes from real closing prices. The bot can be wrong; it is a guide, not advice.</p>
+      <p class="small mute x" style="margin:12px 0 0">Every signal comes from real closing prices. The bot can be wrong; it is a guide, not advice.</p>
     </div>
   </div>
 </section>
 
 <section class="view" id="v-history" hidden>
   <h1>Daily reports</h1>
-  <p class="mute small" style="margin-top:-4px">The bot keeps one report per trading day. Tap a day to read it.</p>
+  <p class="mute small x" style="margin-top:-4px">The bot keeps one report per trading day. Tap a day to read it.</p>
   <ul class="daylist" id="dayList"></ul>
   <h2 style="margin-top:26px">VOO signal history</h2>
   <div class="scroll"><table><thead><tr><th>Date</th><th>Bot's call on VOO</th><th>Trend</th><th class="n">P(up 20d)</th><th class="n">VOO</th><th class="n hn">NVDA</th></tr></thead><tbody id="runs"></tbody></table></div>
@@ -534,13 +553,13 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <div class="cols">
     <div>
       <div class="panel readcard">
-        <div class="rc-top"><div class="gauge" id="vooGauge"></div><div><div class="mute small">The bot's read</div><div class="verdict" id="vooVerdict">…</div><p class="small" id="vooPlain" style="margin:0"></p></div></div>
+        <div class="rc-top"><div class="gauge" id="vooGauge"></div><div><div class="mute small">The bot's read</div><div class="verdict" id="vooVerdict">…</div><p class="small x" id="vooPlain" style="margin:0"></p></div></div>
         <div class="odds"><div class="dots" id="vooDots" aria-hidden="true"></div><p class="small" id="vooOdds" style="margin:0"></p></div>
-        <p class="small mute" id="vooCaveat" style="margin:0"></p>
+        <p class="small mute x" id="vooCaveat" style="margin:0"></p>
       </div>
       <div class="figbar"><span class="mute small" id="vooFigNote"></span><span class="range tf" data-range role="group" aria-label="Time frame"><button type="button" data-r="MIN" aria-pressed="false">1D</button><button type="button" data-r="5D" aria-pressed="false">5D</button><button type="button" data-r="1M" aria-pressed="false">1M</button><button type="button" data-r="3M" aria-pressed="true">3M</button><button type="button" data-r="1Y" aria-pressed="false">1Y</button><button type="button" data-r="5Y" aria-pressed="false">5Y</button><button type="button" data-r="10Y" aria-pressed="false">10Y</button><button type="button" data-r="20Y" aria-pressed="false">20Y</button></span></div>
       <div class="fig" id="vooFig"></div>
-      <div class="stylebar"><span class="range" data-style role="group" aria-label="Chart style"><button type="button" data-s="line" aria-pressed="true">Line</button><button type="button" data-s="candle" aria-pressed="false">Candles</button></span><span class="mute small" id="vooKey"></span></div>
+      <div class="stylebar"><span class="range" data-style role="group" aria-label="Chart style"><button type="button" data-s="line" aria-pressed="true">Line</button><button type="button" data-s="candle" aria-pressed="false">Candles</button></span><span class="mute small x" id="vooKey"></span></div>
       <div class="stats" id="vooStats"></div>
       <div class="panel spx" id="spxPanel" hidden>
         <div class="spx-top"><h3 style="margin:0">S&amp;P 500 analysis</h3><span class="mute small" id="spxAsOf"></span></div>
@@ -561,7 +580,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
         <ul class="checks" id="checks"></ul>
         <h3 style="margin-top:16px">Outlook by horizon</h3>
         <div class="scroll"><table><thead><tr><th>Horizon</th><th class="n">P(up)</th><th class="n">Model hit rate</th><th class="n">“Always up”</th></tr></thead><tbody id="horizons"></tbody></table></div>
-        <p class="small mute" style="margin-top:8px" id="edgeNote"></p>
+        <p class="small mute x" style="margin-top:8px" id="edgeNote"></p>
       </details>
     </div>
   </div>
@@ -593,7 +612,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
           <div class="readline"><b id="sRead">–</b><span id="sReadDate"></span></div>
           <div class="fig" id="sFig"></div>
           <div class="figbar" style="margin-top:8px"><span class="range tf" data-range role="group" aria-label="Time frame"><button type="button" data-r="MIN" aria-pressed="false">1D</button><button type="button" data-r="5D" aria-pressed="false">5D</button><button type="button" data-r="1M" aria-pressed="false">1M</button><button type="button" data-r="3M" aria-pressed="true">3M</button><button type="button" data-r="1Y" aria-pressed="false">1Y</button><button type="button" data-r="5Y" aria-pressed="false">5Y</button><button type="button" data-r="10Y" aria-pressed="false">10Y</button><button type="button" data-r="20Y" aria-pressed="false">20Y</button></span><span class="range" data-style role="group" aria-label="Chart style"><button type="button" data-s="line" aria-pressed="true">Line</button><button type="button" data-s="candle" aria-pressed="false">Candles</button></span></div>
-          <p class="mute small" style="margin:8px 0 0"><span id="sFigNote"></span><span id="sKey" hidden></span></p>
+          <p class="mute small x" style="margin:8px 0 0"><span id="sFigNote"></span><span id="sKey" hidden></span></p>
         </div>
         <div class="panel" id="sPos" hidden style="margin-bottom:14px">
           <div class="row"><h3 style="margin:0" id="sPosTitle">Your position</h3><button class="ghost press" id="sTrade" type="button">+ Record a trade</button></div>
@@ -610,7 +629,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <div id="paneRead" hidden>
     <div class="cols">
       <div class="panel readcard">
-        <div class="rc-top"><div class="gauge" id="sGauge"></div><div><div class="mute small">The bot's read</div><div class="verdict" id="sVerdict">…</div><p class="small" id="sPlain" style="margin:0"></p></div></div>
+        <div class="rc-top"><div class="gauge" id="sGauge"></div><div><div class="mute small">The bot's read</div><div class="verdict" id="sVerdict">…</div><p class="small x" id="sPlain" style="margin:0"></p></div></div>
       </div>
       <div class="panel">
         <h3>Why the bot thinks this</h3>
@@ -626,7 +645,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
           <button class="ghost press" id="sTrade2" type="button">+ Record a trade</button>
           <button class="ghost press" id="sRemove" type="button">Remove from list</button>
         </div>
-        <p class="small mute" id="sNote" style="margin:8px 0 0"></p>
+        <p class="small mute x" id="sNote" style="margin:8px 0 0"></p>
       </div>
     </div>
     <div class="cols" id="sEvidence"></div>
@@ -639,6 +658,18 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
 
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
 <div class="scrim" id="sheetScrim"></div>
+<div class="scrim" id="setScrim"></div>
+<div class="sheet" id="setSheet" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+  <div class="grab"></div>
+  <div style="max-width:560px;margin:0 auto">
+    <h2 id="setTitle" style="margin:0 0 6px">Settings</h2>
+    <label class="sw setrow"><span>Explanations<small>Helper sentences under the numbers</small></span><input type="checkbox" role="switch" id="setExplain"><i></i></label>
+    <label class="sw setrow"><span>Price animations<small>Roll and flash when prices change</small></span><input type="checkbox" role="switch" id="setAnim" checked><i></i></label>
+    <div class="setrow"><span>Theme</span><span class="range" role="group" aria-label="Theme"><button type="button" data-theme-opt="dark">Dark</button><button type="button" data-theme-opt="light">Light</button><button type="button" data-theme-opt="auto">Auto</button></span></div>
+    <div class="setrow"><span>Welcome tips</span><button class="ghost press" type="button" id="setTips">Show again</button></div>
+    <button type="button" class="press" id="setDone" style="width:100%;margin-top:14px">Done</button>
+  </div>
+</div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
   <div class="grab"></div>
   <form id="tradeForm" autocomplete="off">
@@ -690,7 +721,7 @@ function setPx(id, v, badgeId) {
   const el = $(id); if (!el) return;
   if (num(v) === null) { el.textContent = '–'; el._v = null; return; }
   const old = el._v; el._v = v;
-  if (num(old) === null || reduceMotion || Math.abs(v - old) < 0.005) { if (num(old) === null || el.querySelector('.skel') || !el.textContent || el.textContent === '–') el.textContent = usd(v); return; }
+  if (num(old) === null || reduceMotion || !prefsUI.anim || Math.abs(v - old) < 0.005) { if (num(old) === null || el.querySelector('.skel') || !el.textContent || el.textContent === '–') el.textContent = usd(v); return; }
   const up = v > old, t0 = performance.now(), dur = 600;
   cancelAnimationFrame(el._raf);
   const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = usd(old + (v - old) * e); if (k < 1) el._raf = requestAnimationFrame(step); };
@@ -1174,7 +1205,7 @@ function renderVoo() {
   $('vooPlain').textContent = p.signal === 'BULLISH' ? 'The price trend and the bot\'s model both point up.' : p.signal === 'BEARISH' ? 'The price trend and the bot\'s model both point down.' : moodLine(sc) + ' The bot would wait for a clearer picture.';
   const n = num(p.prob_up) === null ? 0 : Math.round(p.prob_up * 20);
   $('vooDots').innerHTML = dotsHtml(n);
-  $('vooOdds').innerHTML = num(p.prob_up) === null ? '' : `In past setups like today's, VOO was higher a month later about <b>${n} in 20</b> times.`;
+  $('vooOdds').innerHTML = num(p.prob_up) === null ? '' : `<span class="x">In past setups like today's, VOO was higher a month later about <b>${n} in 20</b> times.</span><span class="s"><b style="font-size:22px">${n} in 20</b><br>higher in a month</span>`;
   const base = b && num(b.baseline_accuracy) !== null ? Math.round(b.baseline_accuracy * 20) : null;
   $('vooCaveat').textContent = b && num(b.accuracy) !== null && b.accuracy - b.baseline_accuracy <= 0.01
     ? `Heads-up: VOO rises in most months anyway (about ${base} in 20), and the bot doesn't beat that simple rule. Treat this like a weather forecast, not a promise.`
@@ -1239,32 +1270,32 @@ function evidenceHtml(t) {
   if (o && num(o.p_up) !== null) {
     const p = num(o.p_up_learned) ?? o.p_up, n20 = Math.round(p * 20);
     h += `<div class="panel ev"><h3>Odds for the next month <small>${esc(o.n)} past cases</small></h3>
-      <div class="odds" style="border-top:0;padding-top:0"><div class="dots" aria-hidden="true">${dotsHtml(n20)}</div><p class="small" style="margin:0">Right now ${esc(t)} is in a <b>${esc(o.name.toLowerCase())}</b>. In <b>${esc(o.n)}</b> past days like this, it was higher a month later <b>${esc(pct(o.p_up_raw))}</b> of the time. After checking its own track record, the bot puts it at about <b>${n20} in 20</b>.</p></div>
-      <p class="small mute" style="margin:10px 0 0">Typical result a month later (middle 80% of past cases):</p>${rangeBarHtml(o.p10, o.median, o.p90)}
-      <p class="small mute" style="margin:8px 0 0">For comparison, ${esc(t)} was higher a month later ${esc(pct(o.base_up))} of all days.</p></div>`;
+      <div class="odds" style="border-top:0;padding-top:0"><div class="dots" aria-hidden="true">${dotsHtml(n20)}</div><p class="small s" style="margin:0"><b style="font-size:22px">${n20} in 20</b><br>higher in a month · ${esc(o.name)}</p><p class="small x" style="margin:0">Right now ${esc(t)} is in a <b>${esc(o.name.toLowerCase())}</b>. In <b>${esc(o.n)}</b> past days like this, it was higher a month later <b>${esc(pct(o.p_up_raw))}</b> of the time. After checking its own track record, the bot puts it at about <b>${n20} in 20</b>.</p></div>
+      <p class="small mute" style="margin:10px 0 0">Typical result a month later<span class="x"> (middle 80% of past cases)</span>:</p>${rangeBarHtml(o.p10, o.median, o.p90)}
+      <p class="small mute x" style="margin:8px 0 0">For comparison, ${esc(t)} was higher a month later ${esc(pct(o.base_up))} of all days.</p></div>`;
   }
   if (L) {
     h += `<div class="panel ev"><h3>Long-term record <small>past ${esc(L.years)} years</small></h3>
-      <p class="lead"><b class="trend ${L.rating === 'Strong record' ? 'up' : L.rating === 'Weak record' ? 'down' : 'mid'}" style="font-size:15px">${esc(L.rating)}.</b> Buying on a random day and holding a year made money <b>${esc(pct(L.win_1y))}</b> of the time.</p>
+      <p class="lead"><b class="trend ${L.rating === 'Strong record' ? 'up' : L.rating === 'Weak record' ? 'down' : 'mid'}" style="font-size:15px">${esc(L.rating)}.</b> <span class="x">Buying on a random day and holding a year made money <b>${esc(pct(L.win_1y))}</b> of the time.</span><span class="s">1-year holds won <b>${esc(pct(L.win_1y))}</b></span></p>
       <div class="tiles"><div><span>Typical 1-year return</span><b class="${cls(L.median_1y)}">${esc(sg(L.median_1y))}</b></div><div><span>Growth per year</span><b class="${cls(L.cagr)}">${esc(L.cagr === null ? '–' : sg(L.cagr))}</b></div><div><span>Worst drop</span><b class="down">${esc(sg(L.max_drawdown))}</b></div><div><span>Bumpiness (yearly)</span><b>${esc(pct(L.vol))}</b></div></div>
-      <p class="small mute" style="margin:0">Bad years happen: in the worst 10% of 1-year holds it returned ${esc(sg(L.p10_1y))} or less. Past results do not guarantee future returns.</p></div>`;
+      <p class="small mute x" style="margin:0">Bad years happen: in the worst 10% of 1-year holds it returned ${esc(sg(L.p10_1y))} or less. Past results do not guarantee future returns.</p></div>`;
   }
   if (S) {
     h += S.setup ? `<div class="panel ev"><h3>Swing trade setup <small>${esc(S.window_days)}-day window</small></h3>
-      <p class="lead"><b>${esc(S.name)}.</b> ${esc(S.why)}</p>
+      <p class="lead"><b>${esc(S.name)}.</b> <span class="x">${esc(S.why)}</span></p>
       <div class="tiles"><div><span>Entry around</span><b>${esc(usd(S.entry))}</b></div><div><span>Stop-loss</span><b class="down">${esc(usd(S.stop))}</b></div><div><span>Target</span><b class="up">${esc(usd(S.target))}</b></div><div><span>Reward : risk</span><b>${esc(S.risk_reward)} : 1</b></div></div>
-      <p class="small" style="margin:0">${S.past_cases ? `In ${esc(t)}'s past, this setup hit the target before the stop <b>${esc(pct(S.hit_rate))}</b> of the time (${esc(S.past_cases)} cases, about ${esc(S.avg_days)} days each).` : 'Not enough past cases of this setup to measure it.'}</p>
-      <p class="small mute" style="margin:6px 0 0">Stop is 2× the stock's average daily range below entry; target is 3× above.</p></div>`
-      : `<div class="panel ev"><h3>Swing trade setup</h3><p class="small" style="margin:0">No clean swing setup today. The bot looks for three: a <b>pullback in an uptrend</b>, a <b>breakout</b> above the past month's high, and an <b>oversold bounce</b>.</p></div>`;
+      <p class="small" style="margin:0">${S.past_cases ? `<span class="x">In ${esc(t)}'s past, this setup hit the target before the stop <b>${esc(pct(S.hit_rate))}</b> of the time (${esc(S.past_cases)} cases, about ${esc(S.avg_days)} days each).</span><span class="s">Hit target first <b>${esc(pct(S.hit_rate))}</b> · ${esc(S.past_cases)} past cases</span>` : 'Not enough past cases to measure.'}</p>
+      <p class="small mute x" style="margin:6px 0 0">Stop is 2× the stock's average daily range below entry; target is 3× above.</p></div>`
+      : `<div class="panel ev"><h3>Swing trade setup</h3><p class="small s" style="margin:0">No setup today</p><p class="small x" style="margin:0">No clean swing setup today. The bot looks for three: a <b>pullback in an uptrend</b>, a <b>breakout</b> above the past month's high, and an <b>oversold bounce</b>.</p></div>`;
   }
   if (O) {
     const pr = {cheap: 'cheap: options expect smaller moves than this stock usually makes', expensive: 'expensive: options expect bigger moves than this stock usually makes', fair: 'about fair compared with how much this stock usually moves'}[O.pricing] || '';
     const pc = num(O.put_call_oi) === null ? '' : O.put_call_oi > 1.2 ? 'More open puts than calls: traders are hedging or betting on a drop.' : O.put_call_oi < 0.7 ? 'Many more open calls than puts: traders lean bullish.' : 'Puts and calls are fairly balanced.';
     h += `<div class="panel ev"><h3>Options market <small>expires ${esc(new Date(O.expiration + 'T12:00:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric'}))}</small></h3>
-      <p class="lead">Options are pricing a move of about <b>±${esc(usd(O.expected_move))}</b> (±${esc(pct(O.move_pct))}) by then, roughly <b>${esc(usd(O.low))} to ${esc(usd(O.high))}</b> about two-thirds of the time.</p>
+      <p class="lead x">Options are pricing a move of about <b>±${esc(usd(O.expected_move))}</b> (±${esc(pct(O.move_pct))}) by then, roughly <b>${esc(usd(O.low))} to ${esc(usd(O.high))}</b> about two-thirds of the time.</p><p class="lead s">Expected move <b>±${esc(usd(O.expected_move))}</b> (±${esc(pct(O.move_pct))}) · <b>${esc(usd(O.low))}–${esc(usd(O.high))}</b></p>
       <div class="tiles"><div><span>Implied volatility</span><b>${esc(pct(O.iv))}</b></div><div><span>Usual movement (1 yr)</span><b>${esc(pct(O.realized_vol))}</b></div><div><span>Put / call ratio</span><b>${esc(O.put_call_oi ?? '–')}</b></div></div>
-      <p class="small" style="margin:0">${pr ? 'Options look ' + esc(pr) + '. ' : ''}${esc(pc)}</p>
-      <p class="small mute" style="margin:6px 0 0">This reads the options market; it is not a trade recommendation.</p></div>`;
+      <p class="small x" style="margin:0">${pr ? 'Options look ' + esc(pr) + '. ' : ''}${esc(pc)}</p><p class="small s" style="margin:0">Options look <b>${esc(O.pricing || '–')}</b></p>
+      <p class="small mute x" style="margin:6px 0 0">This reads the options market; it is not a trade recommendation.</p></div>`;
   }
   return h;
 }
@@ -1274,7 +1305,7 @@ function renderCard() {
   if (!T || !T.n) return;
   $('cardLead').innerHTML = `The bot replayed the past year (<b>${esc(T.n)}</b> calls on your stocks), using only data it would have had at the time, then checked what happened a month later. It was right <b>${esc(pct(T.hit))}</b> of the time; prices rose in ${esc(pct(T.always_up))} of those months anyway.`;
   const mx = 1;
-  $('calib').innerHTML = (T.buckets || []).map(b => `<div><span>Said ${esc(b.range)}</span><span class="bars"><i class="s" style="width:${b.said * 100}%"></i><i class="h" style="width:${b.happened * 100}%"></i></span><em>${esc(pct(b.happened))}</em></div>`).join('') + '<p class="small mute" style="margin:2px 0 0">Grey: what the bot said. Green: how often it actually happened.</p>';
+  $('calib').innerHTML = (T.buckets || []).map(b => `<div><span>Said ${esc(b.range)}</span><span class="bars"><i class="s" style="width:${b.said * 100}%"></i><i class="h" style="width:${b.happened * 100}%"></i></span><em>${esc(pct(b.happened))}</em></div>`).join('') + '<p class="small mute x" style="margin:2px 0 0">Grey: what the bot said. Green: how often it actually happened.</p>';
   const over = (T.buckets || []).filter(b => b.n >= 30 && b.said - b.happened > .05).length;
   $('cardNote').textContent = over ? 'The bot has been overconfident, so it now lowers its odds to match what actually happened. This report card updates every time it runs.' : 'The bot\'s odds have lined up with what actually happened. This report card updates every time it runs.';
 }
@@ -1514,7 +1545,7 @@ function reportHtml(r, noHead) {
   r.sections.forEach(sec => {
     h += `<h4>${esc(sec.title)}</h4>`;
     if (Array.isArray(sec.items)) h += `<ul>${sec.items.map(it => `<li>${toneDot(it.tone)}<span>${esc(it.text)}</span></li>`).join('')}</ul>`;
-    if (Array.isArray(sec.patterns)) h += sec.patterns.map(p => `<div class="pat"><b class="trend ${p.tone === 'up' ? 'up' : p.tone === 'down' ? 'down' : 'mid'}" style="font-size:15px">${esc(p.label)}</b><p>${esc(p.why)}</p><div class="chips">${(p.tickers || []).map(t => `<a class="chip press" href="#s/${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</div></div>`).join('');
+    if (Array.isArray(sec.patterns)) h += sec.patterns.map(p => `<div class="pat"><b class="trend ${p.tone === 'up' ? 'up' : p.tone === 'down' ? 'down' : 'mid'}" style="font-size:15px">${esc(p.label)}</b><p class="x">${esc(p.why)}</p><div class="chips">${(p.tickers || []).map(t => `<a class="chip press" href="#s/${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</div></div>`).join('');
   });
   return h;
 }
@@ -1846,6 +1877,28 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopP
   };
   img.src = 'brand/emblem.png';
 })();
+
+/* ---------- settings: explanations, animations, theme ---------- */
+const prefsUI = {explain: false, anim: true, theme: 'dark'};
+try { const o = JSON.parse(localStorage.getItem('uiPrefs') || 'null'); if (o && typeof o === 'object') { if (typeof o.explain === 'boolean') prefsUI.explain = o.explain; if (typeof o.anim === 'boolean') prefsUI.anim = o.anim; if (['dark', 'light', 'auto'].includes(o.theme)) prefsUI.theme = o.theme; } } catch (e) {}
+function applyUI() {
+  document.body.classList.toggle('lean', !prefsUI.explain);
+  document.documentElement.classList.toggle('noanim', !prefsUI.anim);
+  if (prefsUI.theme === 'auto') { try { document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) { document.documentElement.dataset.theme = 'dark'; } }
+  else document.documentElement.dataset.theme = prefsUI.theme;
+  $('setExplain').checked = prefsUI.explain; $('setAnim').checked = prefsUI.anim;
+  document.querySelectorAll('[data-theme-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeOpt === prefsUI.theme)));
+}
+const saveUI = () => { try { localStorage.setItem('uiPrefs', JSON.stringify(prefsUI)); } catch (e) {} applyUI(); invalidate(); };
+function openSettings(open) { $('setSheet').classList.toggle('open', open); $('setScrim').classList.toggle('open', open); }
+$('setBtn').addEventListener('click', () => openSettings(true));
+$('setDone').addEventListener('click', () => openSettings(false));
+$('setScrim').addEventListener('click', () => openSettings(false));
+$('setExplain').addEventListener('change', e => { prefsUI.explain = e.target.checked; saveUI(); });
+$('setAnim').addEventListener('change', e => { prefsUI.anim = e.target.checked; saveUI(); });
+document.querySelectorAll('[data-theme-opt]').forEach(b => b.addEventListener('click', () => { prefsUI.theme = b.dataset.themeOpt; saveUI(); }));
+$('setTips').addEventListener('click', () => { try { localStorage.removeItem('introDone'); } catch (e) {} openSettings(false); location.hash = '#today'; invalidate(); });
+applyUI();
 
 /* ---------- boot ---------- */
 // Inside Claude these unlock sign-in sync and live quotes; on a plain website they resolve to null and the app runs on its own.
