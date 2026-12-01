@@ -104,3 +104,41 @@ def run_summary(snap: dict) -> dict:
 
 def dumps(obj: dict) -> str:
     return json.dumps(obj, separators=(",", ":"))
+
+
+DEFAULT_WATCH = {
+    "VOO": "Vanguard S&P 500 ETF", "QQQ": "Invesco QQQ (Nasdaq-100)", "NVDA": "NVIDIA",
+    "AAPL": "Apple", "MSFT": "Microsoft", "AMZN": "Amazon", "GOOGL": "Alphabet",
+    "META": "Meta Platforms", "TSLA": "Tesla", "AVGO": "Broadcom", "AMD": "AMD",
+    "NFLX": "Netflix", "JPM": "JPMorgan Chase", "BRK-B": "Berkshire Hathaway",
+    "COST": "Costco", "PLTR": "Palantir",
+}
+
+
+def watch_item(ticker: str, df: pd.DataFrame, name: str = "") -> dict:
+    feat = predict.add_indicators(df)
+    last = feat.iloc[-1]
+    score, reasons = predict.technical_read(last)
+    tail = feat.tail(SERIES_DAYS)
+    c = feat["Close"]
+    return {
+        "ticker": ticker.upper(), "name": name,
+        "close": _r(c.iloc[-1], 2), "change_1d": _r(c.iloc[-1] / c.iloc[-2] - 1) if len(c) > 1 else None,
+        "as_of": feat.index[-1].strftime("%Y-%m-%d"),
+        "trend": "Uptrend" if score >= 2 else "Downtrend" if score <= -2 else "Sideways",
+        "trend_score": score,
+        "reasons": [r for r in reasons if "nan" not in r],
+        "rsi": _r(last["rsi"], 1), "ret_3m": _r(last["ret_60"]), "from_high": _r(last["drawdown_252"]),
+        "d": [i.strftime("%Y-%m-%d") for i in tail.index],
+        "c": [_r(v, 2) for v in tail["Close"]],
+    }
+
+
+def build_watch(histories: dict, names: dict | None = None, failed: list | None = None) -> dict:
+    names = names or {}
+    items = [watch_item(t, df, names.get(t, "")) for t, df in histories.items() if len(df) >= 30]
+    return {
+        "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "items": items,
+        "failed": sorted(failed or []),
+    }

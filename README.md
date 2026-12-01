@@ -69,7 +69,7 @@ To run it every weekday after the market closes, add a cron entry:
 - your NVDA position: shares, average cost, market value, realized and unrealized P&L, open lots, and a chart marking your buys and sells
 - a form to record NVDA trades from your phone, plus a daily signal history
 
-`python -m stockbot snapshot` writes `data/snapshot/latest.json` and `run.json`. A scheduled Claude task runs it every weekday after the close and loads the results into the dashboard.
+`python -m stockbot snapshot` writes `data/snapshot/latest.json`, `run.json` and `watch.json` (16 starter stocks plus any `--extra` tickers people added in the app). During market hours it skips today's unfinished session. A scheduled Claude task runs it every weekday after the close and loads the results into the dashboard.
 
 The page needs no phone permissions, loads no outside code, has no brokerage connection, and only its owner can change its data.
 

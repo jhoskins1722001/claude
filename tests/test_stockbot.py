@@ -89,3 +89,23 @@ def test_snapshot_shape_and_json():
     assert [h["horizon"] for h in back["etf"]["horizons"]] == [5, 20, 60]
     assert len(back["etf"]["series"]) == snapshot.SERIES_DAYS
     assert snapshot.run_summary(back)["signal"] in {"BULLISH", "BEARISH", "NEUTRAL"}
+
+
+def test_watch_build():
+    from stockbot import snapshot
+    w = snapshot.build_watch({"AAA": synthetic_prices(), "TINY": synthetic_prices(n=10)}, {"AAA": "Alpha"}, ["BAD"])
+    assert [i["ticker"] for i in w["items"]] == ["AAA"]  # too-short history skipped
+    item = w["items"][0]
+    assert item["name"] == "Alpha" and len(item["c"]) == len(item["d"]) == snapshot.SERIES_DAYS
+    assert w["failed"] == ["BAD"] and "NaN" not in snapshot.dumps(w)
+
+
+def test_completed_sessions_drops_partial_day():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from stockbot import data
+    df = synthetic_prices(n=5)
+    last = df.index[-1]
+    ny = ZoneInfo("America/New_York")
+    assert len(data.completed_sessions(df, datetime(last.year, last.month, last.day, 11, 0, tzinfo=ny))) == 4
+    assert len(data.completed_sessions(df, datetime(last.year, last.month, last.day, 17, 0, tzinfo=ny))) == 5

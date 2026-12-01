@@ -75,17 +75,32 @@ def cmd_snapshot(a) -> int:
 
     from stockbot import snapshot
 
-    etf_df = data.get_history(a.etf, a.etf_csv)
-    stock_df = data.get_history(a.stock, a.stock_csv, period="2y")
+    etf_df = data.completed_sessions(data.get_history(a.etf, a.etf_csv))
+    stock_df = data.completed_sessions(data.get_history(a.stock, a.stock_csv, period="2y"))
     snap = snapshot.build(a.etf, etf_df, a.stock, stock_df, backtest=not a.no_backtest)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / "latest.json").write_text(snapshot.dumps(snap))
     (out / "run.json").write_text(snapshot.dumps(snapshot.run_summary(snap)))
+
+    tickers = [t.strip().upper() for t in a.watch.split(",") if t.strip()]
+    tickers += [t.strip().upper() for t in (a.extra or "").split(",") if t.strip() and t.strip().upper() not in tickers]
+    histories, failed = {}, []
+    for t in tickers:
+        if not t.replace("-", "").replace(".", "").isalnum() or len(t) > 10:
+            failed.append(t)
+            continue
+        try:
+            histories[t] = data.completed_sessions(data.fetch_history(t, period="2y"))
+        except data.DataError:
+            failed.append(t)
+    watch = snapshot.build_watch(histories, snapshot.DEFAULT_WATCH, failed)
+    (out / "watch.json").write_text(snapshot.dumps(watch))
     p = snap["etf"]["prediction"]
     print(f"{snap['etf']['ticker']} {p['signal']} ({p['trend']}, P(up 20d)={p['prob_up']:.1%}) | "
           f"{snap['stock']['ticker']} ${snap['stock']['quote']['close']:,.2f} {snap['stock']['trend']}")
-    print(f"wrote {out / 'latest.json'} and {out / 'run.json'} (market date {snap['etf']['quote']['as_of']})")
+    print(f"watchlist: {len(watch['items'])} scanned" + (f", not found: {', '.join(failed)}" if failed else ""))
+    print(f"wrote latest.json, run.json and watch.json to {out} (market date {snap['etf']['quote']['as_of']})")
     return 0
 
 
@@ -144,6 +159,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--etf-csv", help="local CSV for the ETF instead of downloading")
     p.add_argument("--stock-csv", help="local CSV for the stock instead of downloading")
     p.add_argument("--no-backtest", action="store_true")
+    p.add_argument("--watch", default=",".join(__import__("stockbot.snapshot", fromlist=["x"]).DEFAULT_WATCH),
+                   help="comma-separated watchlist tickers (default: built-in list of 16)")
+    p.add_argument("--extra", default="", help="extra comma-separated tickers people added in the app")
     p.set_defaults(func=cmd_snapshot)
     return ap
 

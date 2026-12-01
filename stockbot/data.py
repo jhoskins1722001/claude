@@ -52,6 +52,17 @@ def fetch_history(ticker: str, period: str = "10y") -> pd.DataFrame:
     return _normalize(df)
 
 
+def completed_sessions(df: pd.DataFrame, now: "datetime | None" = None) -> pd.DataFrame:
+    """Drop today's row while the US session is still running, so scans only use finished days."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    now = now or datetime.now(ZoneInfo("America/New_York"))
+    if len(df) and df.index[-1].date() == now.date() and (now.hour, now.minute) < (16, 15):
+        return df.iloc[:-1]
+    return df
+
+
 def latest_price(ticker: str) -> float:
     df = fetch_history(ticker, period="5d")
     return float(df["Close"].iloc[-1])
