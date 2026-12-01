@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.venv/
+# Your personal trade ledger and cached price data stay off git
+data/

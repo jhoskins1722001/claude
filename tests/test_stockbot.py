@@ -1,0 +1,79 @@
+import numpy as np
+import pandas as pd
+import pytest
+
+from stockbot import cli, portfolio, predict
+
+
+def synthetic_prices(n=1500, drift=0.0004, seed=0):
+    rng = np.random.default_rng(seed)
+    close = 300 * np.exp(np.cumsum(drift + 0.01 * rng.standard_normal(n)))
+    idx = pd.bdate_range("2020-01-01", periods=n)
+    return pd.DataFrame({"Close": close, "Volume": 1e6}, index=idx)
+
+
+def test_prediction_runs_and_is_sane():
+    p = predict.predict(synthetic_prices(), "VOO", horizon=20)
+    assert 0 <= p.prob_up <= 1
+    assert p.signal in {"BULLISH", "BEARISH", "NEUTRAL"}
+    assert -5 <= p.trend_score <= 5
+    assert p.backtest and p.backtest.n_predictions > 100
+    assert "VOO trend prediction" in predict.format_prediction(p)
+
+
+def test_strong_uptrend_reads_as_uptrend():
+    idx = pd.bdate_range("2020-01-01", periods=600)
+    df = pd.DataFrame({"Close": 100 * np.exp(np.linspace(0, 1, 600)), "Volume": 1.0}, index=idx)
+    p = predict.predict(df, backtest=False)
+    assert p.trend == "Uptrend" and p.trend_score == 5
+
+
+def test_too_little_history():
+    with pytest.raises(ValueError):
+        predict.predict(synthetic_prices(n=100))
+
+
+def test_fifo_cost_basis_and_pnl(tmp_path):
+    led = portfolio.Ledger(tmp_path / "t.csv")
+    led.record("buy", "nvda", 10, 100, "2026-01-02")
+    led.record("buy", "NVDA", 10, 200, "2026-02-02", fees=10)
+    led.record("sell", "NVDA", 15, 300, "2026-03-02", fees=5)
+    pos = led.position("NVDA")
+    assert pos.shares == pytest.approx(5)
+    assert pos.avg_cost == pytest.approx(201)              # remaining lot from 2nd buy incl. fee
+    # cost of 15 sold = 10*100 + 5*201 = 2005; proceeds = 4500 - 5
+    assert pos.realized_pnl == pytest.approx(4495 - 2005)
+
+
+def test_cannot_oversell_including_backdated(tmp_path):
+    led = portfolio.Ledger(tmp_path / "t.csv")
+    led.record("buy", "NVDA", 5, 100, "2026-02-01")
+    with pytest.raises(ValueError):
+        led.record("sell", "NVDA", 6, 120, "2026-03-01")
+    with pytest.raises(ValueError):  # sell dated before the buy
+        led.record("sell", "NVDA", 1, 120, "2026-01-01")
+    assert len(led.trades()) == 1
+
+
+def test_delete_cannot_orphan_a_sell(tmp_path):
+    led = portfolio.Ledger(tmp_path / "t.csv")
+    b = led.record("buy", "NVDA", 5, 100, "2026-02-01")
+    s = led.record("sell", "NVDA", 5, 120, "2026-03-01")
+    with pytest.raises(ValueError):
+        led.delete(b.id)
+    led.delete(s.id)
+    led.delete(b.id)
+    assert led.trades() == []
+
+
+def test_cli_end_to_end(tmp_path, capsys):
+    ledger = str(tmp_path / "t.csv")
+    csv = tmp_path / "voo.csv"
+    synthetic_prices().rename_axis("Date").to_csv(csv)
+    assert cli.main(["buy", "4", "150", "--date", "2026-10-01", "--ledger", ledger]) == 0
+    assert cli.main(["sell", "1", "180", "--date", "2026-11-01", "--ledger", ledger]) == 0
+    assert cli.main(["sell", "10", "180", "--ledger", ledger]) == 1  # oversell -> error, no crash
+    assert cli.main(["report", "--csv", str(csv), "--price", "200", "--ledger", ledger]) == 0
+    out = capsys.readouterr().out
+    assert "VOO trend prediction" in out
+    assert "Shares held:       3" in out and "Realized P&L:      $+30.00" in out

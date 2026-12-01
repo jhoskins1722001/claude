@@ -1,0 +1,133 @@
+"""Command-line interface.
+
+    python -m stockbot predict                 # VOO trend prediction
+    python -m stockbot buy 10 135.50           # record an NVDA buy
+    python -m stockbot sell 5 150 --date 2026-11-20
+    python -m stockbot position                # NVDA holdings + live P&L
+    python -m stockbot trades                  # trade history
+    python -m stockbot report                  # both at once
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+
+from stockbot import data, portfolio, predict
+
+
+def _add_ledger(p):
+    p.add_argument("--ledger", default=str(portfolio.DEFAULT_LEDGER), help="trade ledger CSV (default: %(default)s)")
+
+
+def _current_price(ticker: str, override: float | None) -> float | None:
+    if override is not None:
+        return override
+    try:
+        return data.latest_price(ticker)
+    except data.DataError as exc:
+        print(f"(could not fetch live {ticker} price: {exc}; pass --price to value the position)", file=sys.stderr)
+        return None
+
+
+def cmd_predict(a) -> int:
+    df = data.get_history(a.ticker, a.csv, a.period)
+    print(predict.format_prediction(predict.predict(df, a.ticker, a.horizon, backtest=not a.no_backtest)))
+    return 0
+
+
+def cmd_trade(a) -> int:
+    t = portfolio.Ledger(a.ledger).record(a.side, a.ticker, a.shares, a.price, a.date, a.fees, a.note)
+    print(f"Recorded {t.side} {t.shares:g} {t.ticker} @ ${t.price:,.2f} on {t.date} (id {t.id})")
+    return 0
+
+
+def cmd_position(a) -> int:
+    pos = portfolio.Ledger(a.ledger).position(a.ticker)
+    price = _current_price(a.ticker, a.price) if pos.shares else None
+    print(portfolio.format_position(pos, price))
+    return 0
+
+
+def cmd_trades(a) -> int:
+    print(portfolio.format_trades(portfolio.Ledger(a.ledger).trades(a.ticker)))
+    return 0
+
+
+def cmd_delete(a) -> int:
+    t = portfolio.Ledger(a.ledger).delete(a.id)
+    print(f"Deleted {t.side} {t.shares:g} {t.ticker} @ ${t.price:,.2f} on {t.date}")
+    return 0
+
+
+def cmd_report(a) -> int:
+    try:
+        df = data.get_history(a.etf, a.csv)
+        print(predict.format_prediction(predict.predict(df, a.etf, a.horizon)))
+    except (data.DataError, ValueError) as exc:
+        print(f"{a.etf} prediction unavailable: {exc}")
+    print()
+    a.ticker = a.stock
+    return cmd_position(a)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(prog="stockbot", description="VOO trend predictor and NVDA position tracker")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p = sub.add_parser("predict", help="predict the trend of an ETF/stock (default VOO)")
+    p.add_argument("ticker", nargs="?", default="VOO")
+    p.add_argument("--horizon", type=int, default=20, help="prediction horizon in trading days (default 20)")
+    p.add_argument("--period", default="10y", help="history to download (default 10y)")
+    p.add_argument("--csv", help="use a local CSV (Date, Close) instead of downloading")
+    p.add_argument("--no-backtest", action="store_true", help="skip the walk-forward backtest")
+    p.set_defaults(func=cmd_predict)
+
+    for side in ("buy", "sell"):
+        p = sub.add_parser(side, help=f"record a {side} (default ticker NVDA)")
+        p.add_argument("shares", type=float)
+        p.add_argument("price", type=float, help="price per share")
+        p.add_argument("--ticker", default="NVDA")
+        p.add_argument("--date", help="YYYY-MM-DD (default today)")
+        p.add_argument("--fees", type=float, default=0.0)
+        p.add_argument("--note", default="")
+        _add_ledger(p)
+        p.set_defaults(func=cmd_trade, side=side)
+
+    p = sub.add_parser("position", help="show holdings, cost basis and P&L (default NVDA)")
+    p.add_argument("ticker", nargs="?", default="NVDA")
+    p.add_argument("--price", type=float, help="value at this price instead of fetching it")
+    _add_ledger(p)
+    p.set_defaults(func=cmd_position)
+
+    p = sub.add_parser("trades", help="list recorded trades")
+    p.add_argument("ticker", nargs="?")
+    _add_ledger(p)
+    p.set_defaults(func=cmd_trades)
+
+    p = sub.add_parser("delete", help="delete a trade by id (fix a mistake)")
+    p.add_argument("id")
+    _add_ledger(p)
+    p.set_defaults(func=cmd_delete)
+
+    p = sub.add_parser("report", help="VOO prediction + NVDA position in one view")
+    p.add_argument("--etf", default="VOO")
+    p.add_argument("--stock", default="NVDA")
+    p.add_argument("--horizon", type=int, default=20)
+    p.add_argument("--csv", help="local CSV for the ETF instead of downloading")
+    p.add_argument("--price", type=float, help="stock price override")
+    _add_ledger(p)
+    p.set_defaults(func=cmd_report)
+    return ap
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        return args.func(args)
+    except (data.DataError, ValueError, KeyError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

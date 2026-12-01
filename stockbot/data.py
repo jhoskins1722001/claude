@@ -1,0 +1,61 @@
+"""Price data loading: Yahoo Finance via yfinance, or a local CSV file."""
+from __future__ import annotations
+
+from pathlib import Path
+
+import pandas as pd
+
+
+class DataError(RuntimeError):
+    pass
+
+
+def _normalize(df: pd.DataFrame) -> pd.DataFrame:
+    if isinstance(df.columns, pd.MultiIndex):  # yfinance may return (field, ticker) columns
+        df.columns = df.columns.get_level_values(0)
+    df = df.rename(columns={c: str(c).strip().title() for c in df.columns})
+    if "Adj Close" in df.columns:
+        df["Close"] = df["Adj Close"]
+    if "Close" not in df.columns:
+        raise DataError("price data has no Close column")
+    df.index = pd.to_datetime(df.index).tz_localize(None) if getattr(df.index, "tz", None) else pd.to_datetime(df.index)
+    df = df.sort_index()
+    df = df[~df.index.duplicated(keep="last")]
+    df = df.dropna(subset=["Close"])
+    if "Volume" not in df.columns:
+        df["Volume"] = 0.0
+    return df[["Close", "Volume"]].astype(float)
+
+
+def load_csv(path: str | Path) -> pd.DataFrame:
+    """Load a CSV with a Date column and a Close (or Adj Close) column."""
+    df = pd.read_csv(path)
+    date_col = next((c for c in df.columns if c.strip().lower() in ("date", "datetime", "timestamp")), None)
+    if date_col is None:
+        raise DataError(f"{path}: needs a Date column")
+    df = df.set_index(date_col)
+    return _normalize(df)
+
+
+def fetch_history(ticker: str, period: str = "10y") -> pd.DataFrame:
+    """Download daily history for `ticker` from Yahoo Finance."""
+    try:
+        import yfinance as yf
+    except ImportError as exc:  # pragma: no cover
+        raise DataError("yfinance is not installed: pip install -r requirements.txt") from exc
+    try:
+        df = yf.download(ticker, period=period, interval="1d", auto_adjust=True, progress=False)
+    except Exception as exc:  # network errors, rate limits
+        raise DataError(f"could not download {ticker}: {exc}") from exc
+    if df is None or df.empty:
+        raise DataError(f"no data returned for {ticker} (check the ticker and your internet connection)")
+    return _normalize(df)
+
+
+def latest_price(ticker: str) -> float:
+    df = fetch_history(ticker, period="5d")
+    return float(df["Close"].iloc[-1])
+
+
+def get_history(ticker: str, csv: str | None = None, period: str = "10y") -> pd.DataFrame:
+    return load_csv(csv) if csv else fetch_history(ticker, period)
