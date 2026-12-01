@@ -207,6 +207,20 @@ details.nums[open] summary::after{content:"−"}
 .subtabs button[aria-selected=true]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;background:var(--up);border-radius:2px}
 .card{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;margin-bottom:14px}
 .card > h3{margin:0 0 6px}
+.cardhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.cardhead h3{margin:0}
+.gear{width:36px;height:36px;min-height:36px;border-radius:50%;border:0;background:transparent;color:var(--mute);padding:0;display:grid;place-items:center}
+.gear[aria-expanded=true]{background:var(--panel);color:var(--ink)}
+.gear svg{width:20px;height:20px}
+.chartset{display:grid;gap:2px;background:var(--panel);border-radius:12px;padding:4px 12px;margin:0 0 8px}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;font-size:15px;color:var(--ink);cursor:pointer}
+.sw + .sw{border-top:1px solid var(--line)}
+.sw input{position:absolute;opacity:0;pointer-events:none}
+.sw i{position:relative;width:46px;height:28px;border-radius:14px;background:var(--line);transition:background .2s;flex:none}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0 / .3);transition:transform .2s var(--ease)}
+.sw input:checked + i{background:var(--up)}
+.sw input:checked + i::after{transform:translateX(18px)}
+.sw input:focus-visible + i{outline:2px solid var(--ink);outline-offset:2px}
 .readline{text-align:center;padding:6px 0 8px;border-bottom:1px solid var(--line);margin:0 -14px 6px}
 .readline b{display:block;font-size:15px;font-variant-numeric:tabular-nums}
 .readline span{font-size:13px;color:var(--mute)}
@@ -462,11 +476,16 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
     <div class="cols">
       <div>
         <div class="card">
-          <h3>Chart</h3>
+          <div class="cardhead"><h3>Chart</h3><button class="gear press" id="chartGear" type="button" aria-label="Chart settings" aria-expanded="false" aria-controls="chartSet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>
+          <div class="chartset" id="chartSet" hidden>
+            <label class="sw"><span>Drag to read prices</span><input type="checkbox" role="switch" data-opt="scrub" checked><i></i></label>
+            <label class="sw"><span>Volume bars</span><input type="checkbox" role="switch" data-opt="vol" checked><i></i></label>
+            <label class="sw"><span>Starting-price line</span><input type="checkbox" role="switch" data-opt="base" checked><i></i></label>
+          </div>
           <div class="readline"><b id="sRead">–</b><span id="sReadDate"></span></div>
           <div class="fig" id="sFig"></div>
           <div class="figbar" style="margin-top:8px"><span class="range" data-range><button type="button" data-r="1D" aria-pressed="false" hidden>1D</button><button type="button" data-r="5D" aria-pressed="false">5D</button><button type="button" data-r="3M" aria-pressed="false">3M</button><button type="button" data-r="1Y" aria-pressed="true">1Y</button></span><span class="range" data-style role="group" aria-label="Chart style"><button type="button" data-s="line" aria-pressed="true">Line</button><button type="button" data-s="candle" aria-pressed="false">Candles</button></span></div>
-          <p class="mute small" style="margin:8px 0 0"><span id="sFigNote"></span> · <span id="sKey"></span> Drag across the chart to see any day.</p>
+          <p class="mute small" style="margin:8px 0 0"><span id="sFigNote"></span><span id="sKey" hidden></span></p>
         </div>
         <div class="panel" id="sPos" hidden style="margin-bottom:14px">
           <div class="row"><h3 style="margin:0" id="sPosTitle">Your position</h3><button class="ghost press" id="sTrade" type="button">+ Record a trade</button></div>
@@ -670,7 +689,7 @@ function lineChart(box, series, opts) {
     const x = candle ? (i => m.l + band * (i + .5)) : (i => m.l + i * (W - m.l - m.r) / (series.length - 1)), y = v => m.t + (hi - v) * (H - m.t - m.b) / (hi - lo);
     const path = k => series.map((r, i) => num(r[k]) === null ? null : [x(i), y(r[k])]).filter(Boolean).map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
     const main = path('c'), last = series[series.length - 1];
-    const toneC = opts.tone ? (last.c >= (num(opts.baseline) ?? series[0].c) ? 'var(--up)' : 'var(--down)') : 'var(--accent)', gid = 'g' + (box.id || 'x');
+    const toneC = opts.tone ? (last.c >= (num(opts.baseline) ?? num(series[0].o) ?? series[0].c) ? 'var(--up)' : 'var(--down)') : 'var(--accent)', gid = 'g' + (box.id || 'x');
     let s = opts.tone ? `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${toneC}" stop-opacity=".32"/><stop offset="1" stop-color="${toneC}" stop-opacity="0"/></linearGradient></defs>` : '';
     if (!candle) s += `<path d="${main}L${x(series.length - 1)} ${H - m.b}L${m.l} ${H - m.b}Z" fill="${opts.tone ? `url(#${gid})` : 'var(--mass)'}"/>`;
     if (vol) { const vmax = Math.max(...series.map(r => r.v || 0)) || 1, vb = H - 24, vh = 26, bw2 = Math.max(1, (W - m.l - m.r) / series.length * .7);
@@ -705,7 +724,7 @@ function lineChart(box, series, opts) {
     else s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(last.c)}" y2="${y(last.c)}" stroke="var(--mute)" stroke-dasharray="2 4"/><text x="${W - m.r + 6}" y="${y(last.c) + 4}" style="fill:var(--ink);font-weight:700">${usd(last.c)}</text>`;
     s += `<g class="xh" style="display:none"><line y1="${m.t}" y2="${H - (vol ? 24 : m.b)}" stroke="var(--ink)" stroke-width="1.5"/><circle r="5" fill="var(--bg)" stroke="${toneC}" stroke-width="2.5"/></g>`;
     box.innerHTML = `<svg role="img" aria-label="${esc(opts.label)}">${s}</svg>`;
-    box._scrub = {x, y, n: series.length, m, W, band, candle, series, onScrub: opts.onScrub};
+    box._scrub = opts.scrub === false ? null : {x, y, n: series.length, m, W, band, candle, series, onScrub: opts.onScrub};
   };
   if (!box._ro) { let w = 0; box._ro = new ResizeObserver(en => { const nw = Math.round(en[0].contentRect.width); if (nw !== w) { w = nw; box._draw && box._draw(); } }); box._ro.observe(box); }
   // Drag across the chart to read any point; release to go back to the latest.
@@ -1020,6 +1039,13 @@ function renderVoo() {
   $('horizons').innerHTML = (e.horizons || []).map(h => `<tr><td>${esc(h.horizon)} days</td><td class="n">${pct(h.prob_up)}</td><td class="n">${pct(h.accuracy)}</td><td class="n">${pct(h.baseline)}</td></tr>`).join('');
   $('edgeNote').textContent = b && num(b.accuracy) !== null ? `Tested on ${Math.round(b.n_predictions)} past calls it never trained on: right ${pct(b.accuracy)} of the time, versus ${pct(b.baseline_accuracy)} for simply assuming VOO rises.` : '';
 }
+let chartOpts = {scrub: true, vol: true, base: true};
+try { const o = JSON.parse(localStorage.getItem('chartOpts') || 'null'); if (o && typeof o === 'object') ['scrub', 'vol', 'base'].forEach(k => { if (typeof o[k] === 'boolean') chartOpts[k] = o[k]; }); } catch (e) {}
+document.querySelectorAll('#chartSet input').forEach(inp => {
+  inp.checked = chartOpts[inp.dataset.opt];
+  inp.addEventListener('change', () => { chartOpts[inp.dataset.opt] = inp.checked; try { localStorage.setItem('chartOpts', JSON.stringify(chartOpts)); } catch (e) {} renderStock(); });
+});
+$('chartGear').addEventListener('click', () => { const open = $('chartSet').hidden; $('chartSet').hidden = !open; $('chartGear').setAttribute('aria-expanded', String(open)); });
 let stockTab = 'over';
 $('tabOver').addEventListener('click', () => { stockTab = 'over'; renderStock(); });
 $('tabRead').addEventListener('click', () => { stockTab = 'read'; renderStock(); });
@@ -1058,7 +1084,7 @@ function renderStock() {
     else if (i.series || (rangeMode === '5D' && fiveDay(t))) {
       const bars = rangeBars(rangeMode === '5D' ? i.series : withLive(i.series, t), t), lastBar = bars[bars.length - 1];
       $('sFigNote').textContent = rangeLabel();
-      lineChart($('sFig'), bars, {keys: ['c'], candle: chartStyle === 'candle', tone: true, volume: true, baseline: bars[0] ? (num(bars[0].o) ?? bars[0].c) : undefined, label: `${t} price`, legend: myTrades.length ? '▲ your buys · ▼ your sells' : '', marks: myTrades.map(x => ({date: x.date, price: x.price, side: x.side})), onScrub: r => readLine(r || lastBar)});
+      lineChart($('sFig'), bars, {keys: ['c'], candle: chartStyle === 'candle', tone: true, volume: chartOpts.vol, scrub: chartOpts.scrub, baseline: chartOpts.base && bars[0] ? (num(bars[0].o) ?? bars[0].c) : undefined, label: `${t} price`, legend: myTrades.length ? '▲ your buys · ▼ your sells' : '', marks: myTrades.map(x => ({date: x.date, price: x.price, side: x.side})), onScrub: r => readLine(r || lastBar)});
       readLine(lastBar);
     } else { $('sFigNote').textContent = ''; $('sRead').textContent = '–'; $('sReadDate').textContent = ''; $('sFig').innerHTML = `<div class="mute small" style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;border:1px dashed var(--line);border-radius:14px">The chart appears after the bot's next scan.</div>`; }
     $('sKey').textContent = chartStyle === 'candle' ? 'Green candle: closed higher; red: lower; wick: high and low.' : 'Dashed line: where this range started.';
