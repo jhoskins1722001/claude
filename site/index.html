@@ -320,6 +320,27 @@ details.nums[open] summary::after{content:"−"}
 .secbars .track2::before{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--line)}
 .secbars .track2 i{position:absolute;top:0;height:100%;border-radius:3px}
 .secbars em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+/* evidence cards on each stock */
+.ev{margin-top:14px}
+.ev h3{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 0 8px}
+.ev h3 small{font-size:12px;font-weight:600;color:var(--mute)}
+.ev .lead{font-size:15px;margin:0 0 8px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:8px;margin:10px 0}
+.tiles div{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--bg)}
+.tiles span{display:block;font-size:12px;color:var(--mute)}
+.tiles b{font-variant-numeric:tabular-nums;font-size:16px}
+.rangebar{position:relative;height:26px;margin:8px 4px 2px}
+.rangebar .zero{position:absolute;top:0;bottom:0;width:1px;background:var(--mute)}
+.rangebar .span{position:absolute;top:9px;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--down),var(--line) 50%,var(--up))}
+.rangebar .mid{position:absolute;top:4px;width:4px;height:18px;border-radius:2px;background:var(--ink);transform:translateX(-50%)}
+.rangelbl{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.calib{display:grid;gap:8px;margin-top:8px}
+.calib div{display:grid;grid-template-columns:7.2em 1fr 3.4em;gap:10px;align-items:center;font-size:13px;white-space:nowrap}
+.calib .bars{position:relative;height:16px}
+.calib .bars i{position:absolute;left:0;height:6px;border-radius:3px}
+.calib .bars i.s{top:0;background:var(--mute)}
+.calib .bars i.h{top:9px;background:var(--up)}
+.calib em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
 .erow{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 8px;border-bottom:1px solid var(--line)}
 .rm{width:32px;height:32px;min-height:32px;border-radius:50%;padding:0;border:0;background:var(--down);color:#fff;font-size:22px;line-height:1;display:grid;place-items:center}
 .restore{margin-top:14px}
@@ -500,6 +521,12 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
       <p class="small mute" id="sigTxt" style="margin:0 0 6px"></p>
       <ol class="brief" id="brief" hidden></ol>
     </div>
+    <div class="panel" id="cardPanel" hidden>
+      <h3>The bot's report card</h3>
+      <p class="small" id="cardLead" style="margin:0 0 6px"></p>
+      <div class="calib" id="calib"></div>
+      <p class="small mute" id="cardNote" style="margin:10px 0 0"></p>
+    </div>
     <div class="panel">
       <h3>Under the hood</h3>
       <div class="infra" id="infra"></div>
@@ -623,11 +650,12 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
         <p class="small mute" id="sNote" style="margin:8px 0 0"></p>
       </div>
     </div>
+    <div class="cols" id="sEvidence"></div>
   </div>
   <div class="stats" id="sStats" hidden></div>
 </section>
 
-<footer>Site updated Dec 1, 2:02 PM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
+<footer>Site updated Dec 1, 2:08 PM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
 </div></main>
 
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
@@ -667,7 +695,7 @@ const TICK_RE = /^[A-Z][A-Z0-9\-]{0,9}$/;
 const normTick = v => String(v || '').trim().toUpperCase().replace(/^\$/, '').replace(/\./g, '-');
 const DEFAULT_WATCH = {VOO: 'Vanguard S&P 500 ETF', QQQ: 'Invesco QQQ (Nasdaq-100)', NVDA: 'NVIDIA', AAPL: 'Apple', MSFT: 'Microsoft', AMZN: 'Amazon', GOOGL: 'Alphabet', META: 'Meta Platforms', TSLA: 'Tesla', AVGO: 'Broadcom', AMD: 'AMD', NFLX: 'Netflix', JPM: 'JPMorgan Chase', 'BRK-B': 'Berkshire Hathaway', COST: 'Costco', PLTR: 'Palantir'};
 
-let weekDoc = null, minuteDoc = null, reportDoc = null, editMode = false;
+let weekDoc = null, minuteDoc = null, reportDoc = null, analysisDoc = null, editMode = false;
 let dataError = false;
 let snap = null, watchDoc = null, trades = [], runs = [], db = null, uid = null, tradesReady = false;
 let prefs = {added: [], removed: []}, sortMode = 'list', view = 'today', currentStock = null, removeArmed = false, pendingDelete = null, side = 'BUY', rangeMode = '3M';
@@ -1196,6 +1224,59 @@ function rangeHtml(label, lo, hi, cur) {
   const k = Math.max(0, Math.min(1, (cur - lo) / (hi - lo)));
   return `<div class="rng"><div class="lbl">${esc(label)}</div><div class="track"><i style="left:${(k * 100).toFixed(1)}%"></i></div><div class="ends"><span>${usd(lo)}</span><span>${usd(hi)}</span></div></div>`;
 }
+// Evidence cards: odds from the stock's own history, long-term record, swing setup and options read.
+const sg = v => (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(1) + '%';
+function rangeBarHtml(lo, mid, hi) {
+  const a = Math.min(lo, 0), b = Math.max(hi, 0), X = v => ((v - a) / (b - a || 1) * 100).toFixed(1) + '%';
+  return `<div class="rangebar"><span class="span" style="left:${X(lo)};right:calc(100% - ${X(hi)})"></span><span class="zero" style="left:${X(0)}"></span><span class="mid" style="left:${X(mid)}"></span></div><div class="rangelbl"><span>${esc(sg(lo))}</span><span>middle ${esc(sg(mid))}</span><span>${esc(sg(hi))}</span></div>`;
+}
+function evidenceHtml(t) {
+  const A = analysisDoc && analysisDoc.stocks && analysisDoc.stocks[t];
+  if (!A) return '<div class="panel ev"><p class="mute small" style="margin:0">Odds, long-term record, swing and options reads appear after the bot\'s next full scan of this stock.</p></div>';
+  const o = A.odds, L = A.long, S = A.swing, O = A.options;
+  let h = '';
+  if (o && num(o.p_up) !== null) {
+    const p = num(o.p_up_learned) ?? o.p_up, n20 = Math.round(p * 20);
+    h += `<div class="panel ev"><h3>Odds for the next month <small>${esc(o.n)} past cases</small></h3>
+      <div class="odds" style="border-top:0;padding-top:0"><div class="dots" aria-hidden="true">${dotsHtml(n20)}</div><p class="small" style="margin:0">Right now ${esc(t)} is in a <b>${esc(o.name.toLowerCase())}</b>. In <b>${esc(o.n)}</b> past days like this, it was higher a month later <b>${esc(pct(o.p_up_raw))}</b> of the time. After checking its own track record, the bot puts it at about <b>${n20} in 20</b>.</p></div>
+      <p class="small mute" style="margin:10px 0 0">Typical result a month later (middle 80% of past cases):</p>${rangeBarHtml(o.p10, o.median, o.p90)}
+      <p class="small mute" style="margin:8px 0 0">For comparison, ${esc(t)} was higher a month later ${esc(pct(o.base_up))} of all days.</p></div>`;
+  }
+  if (L) {
+    h += `<div class="panel ev"><h3>Long-term record <small>past ${esc(L.years)} years</small></h3>
+      <p class="lead"><b class="trend ${L.rating === 'Strong record' ? 'up' : L.rating === 'Weak record' ? 'down' : 'mid'}" style="font-size:15px">${esc(L.rating)}.</b> Buying on a random day and holding a year made money <b>${esc(pct(L.win_1y))}</b> of the time.</p>
+      <div class="tiles"><div><span>Typical 1-year return</span><b class="${cls(L.median_1y)}">${esc(sg(L.median_1y))}</b></div><div><span>Growth per year</span><b class="${cls(L.cagr)}">${esc(L.cagr === null ? '–' : sg(L.cagr))}</b></div><div><span>Worst drop</span><b class="down">${esc(sg(L.max_drawdown))}</b></div><div><span>Bumpiness (yearly)</span><b>${esc(pct(L.vol))}</b></div></div>
+      <p class="small mute" style="margin:0">Bad years happen: in the worst 10% of 1-year holds it returned ${esc(sg(L.p10_1y))} or less. Past results do not guarantee future returns.</p></div>`;
+  }
+  if (S) {
+    h += S.setup ? `<div class="panel ev"><h3>Swing trade setup <small>${esc(S.window_days)}-day window</small></h3>
+      <p class="lead"><b>${esc(S.name)}.</b> ${esc(S.why)}</p>
+      <div class="tiles"><div><span>Entry around</span><b>${esc(usd(S.entry))}</b></div><div><span>Stop-loss</span><b class="down">${esc(usd(S.stop))}</b></div><div><span>Target</span><b class="up">${esc(usd(S.target))}</b></div><div><span>Reward : risk</span><b>${esc(S.risk_reward)} : 1</b></div></div>
+      <p class="small" style="margin:0">${S.past_cases ? `In this stock's past, this setup hit the target before the stop <b>${esc(pct(S.hit_rate))}</b> of the time (${esc(S.past_cases)} cases, about ${esc(S.avg_days)} days each).` : 'Not enough past cases of this setup to measure it.'}</p>
+      <p class="small mute" style="margin:6px 0 0">Stop is 2× the stock's average daily range below entry; target is 3× above.</p></div>`
+      : `<div class="panel ev"><h3>Swing trade setup</h3><p class="small" style="margin:0">No clean swing setup today. The bot looks for three: a <b>pullback in an uptrend</b>, a <b>breakout</b> above the past month's high, and an <b>oversold bounce</b>.</p></div>`;
+  }
+  if (O) {
+    const pr = {cheap: 'cheap: options expect smaller moves than this stock usually makes', expensive: 'expensive: options expect bigger moves than this stock usually makes', fair: 'about fair compared with how much this stock usually moves'}[O.pricing] || '';
+    const pc = num(O.put_call_oi) === null ? '' : O.put_call_oi > 1.2 ? 'More open puts than calls: traders are hedging or betting on a drop.' : O.put_call_oi < 0.7 ? 'Many more open calls than puts: traders lean bullish.' : 'Puts and calls are fairly balanced.';
+    h += `<div class="panel ev"><h3>Options market <small>expires ${esc(new Date(O.expiration + 'T12:00:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric'}))}</small></h3>
+      <p class="lead">Options are pricing a move of about <b>±${esc(usd(O.expected_move))}</b> (±${esc(pct(O.move_pct))}) by then, roughly <b>${esc(usd(O.low))} to ${esc(usd(O.high))}</b> about two-thirds of the time.</p>
+      <div class="tiles"><div><span>Implied volatility</span><b>${esc(pct(O.iv))}</b></div><div><span>Usual movement (1 yr)</span><b>${esc(pct(O.realized_vol))}</b></div><div><span>Put / call ratio</span><b>${esc(O.put_call_oi ?? '–')}</b></div></div>
+      <p class="small" style="margin:0">${pr ? 'Options look ' + esc(pr) + '. ' : ''}${esc(pc)}</p>
+      <p class="small mute" style="margin:6px 0 0">This reads the options market; it is not a trade recommendation.</p></div>`;
+  }
+  return h;
+}
+function renderCard() {
+  const T = analysisDoc && analysisDoc.track;
+  $('cardPanel').hidden = !(T && T.n);
+  if (!T || !T.n) return;
+  $('cardLead').innerHTML = `The bot replayed the past year (<b>${esc(T.n)}</b> calls on your stocks), using only data it would have had at the time, then checked what happened a month later. It was right <b>${esc(pct(T.hit))}</b> of the time; prices rose in ${esc(pct(T.always_up))} of those months anyway.`;
+  const mx = 1;
+  $('calib').innerHTML = (T.buckets || []).map(b => `<div><span>Said ${esc(b.range)}</span><span class="bars"><i class="s" style="width:${b.said * 100}%"></i><i class="h" style="width:${b.happened * 100}%"></i></span><em>${esc(pct(b.happened))}</em></div>`).join('') + '<p class="small mute" style="margin:2px 0 0">Grey: what the bot said. Green: how often it actually happened.</p>';
+  const over = (T.buckets || []).filter(b => b.n >= 30 && b.said - b.happened > .05).length;
+  $('cardNote').textContent = over ? 'The bot has been overconfident, so it now lowers its odds to match what actually happened. This report card updates every time it runs.' : 'The bot\'s odds have lined up with what actually happened. This report card updates every time it runs.';
+}
 function renderStock() {
   const t = currentStock; if (!t) return;
   const i = info(t), it = i.it || (snap && snap.stock && snap.stock.ticker === t ? {trend: snap.stock.trend, trend_score: snap.stock.trend_score, reasons: snap.stock.reasons, rsi: snap.stock.rsi, as_of: snap.stock.quote.as_of} : null);
@@ -1256,6 +1337,7 @@ function renderStock() {
     $('sRemove').textContent = removeArmed ? `Tap again to remove ${t}` : 'Remove from list';
     $('sRemove').className = removeArmed ? 'danger press' : 'ghost press';
     const L = livePx(t);
+    $('sEvidence').innerHTML = `<div>${evidenceHtml(t)}</div>`;
     $('sNote').textContent = mcp ? (L ? `Latest quote fetched ${new Date(L.at).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'})} (${tierLabel()}). ` : '') + 'Each price check uses 1 of your daily Alpha Vantage lookups.' : '';
   }
 }
@@ -1460,6 +1542,7 @@ function renderSpx() {
 function renderBot() {
   buildCore();
   renderReport();
+  renderCard();
   const b = buildBrief(), key = b.L.join('|');
   if (key !== briefLines.join('|')) {
     briefLines = b.L; briefIdx = reduceMotion ? briefLines.length - 1 : 0;
@@ -1774,7 +1857,8 @@ applyRoute();
 // While the market is open the page re-checks every 5 minutes, so new data shows up without a reload.
 async function loadBotData() {
   const get = async f => { const r = await fetch('data/' + f + '?t=' + Math.floor(Date.now() / 60000), {cache: 'no-cache'}); if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); };
-  const [L, W, K, R, M, P, A] = await Promise.allSettled([get('latest.json'), get('watch.json'), get('week.json'), get('runs.json'), get('minute.json'), get('report.json'), get('reports.json')]);
+  const [L, W, K, R, M, P, A, X] = await Promise.allSettled([get('latest.json'), get('watch.json'), get('week.json'), get('runs.json'), get('minute.json'), get('report.json'), get('reports.json'), get('analysis.json')]);
+  if (X.status === 'fulfilled' && X.value && X.value.stocks) analysisDoc = X.value;
   if (A.status === 'fulfilled' && Array.isArray(A.value)) reportsArchive = A.value;
   if (P.status === 'fulfilled' && P.value && P.value.headline) reportDoc = P.value;
   if (L.status === 'fulfilled' && L.value && L.value.etf) { snap = L.value; dataError = false; } else if (!snap) dataError = true;

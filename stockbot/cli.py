@@ -96,7 +96,7 @@ def cmd_snapshot(a) -> int:
             failed.append(t)
             continue
         try:
-            histories[t] = data.completed_sessions(data.fetch_history(t, period="2y"))
+            histories[t] = data.completed_sessions(data.fetch_history(t, period="10y"))
         except data.DataError:
             failed.append(t)
     watch = snapshot.build_watch(histories, snapshot.DEFAULT_WATCH, failed)
@@ -143,6 +143,14 @@ def cmd_snapshot(a) -> int:
         print(f"S&P 500 analysis skipped: {exc}")
     status = report.build(snap, watch, daily, minutes, history, snapshot.DEFAULT_WATCH, sp)
     (out / "report.json").write_text(snapshot.dumps(status))
+
+    # Evidence-based odds, swing setups, options read and the bot's own track record.
+    from stockbot import analysis
+
+    live_px = {t: float(m["Close"].iloc[-1]) for t, m in minutes.items() if len(m)}
+    ana = analysis.build(daily, live_px, with_options=not a.no_options)
+    ana["generated_at"] = status["generated_at"]
+    (out / "analysis.json").write_text(snapshot.dumps(ana))
     reports_path = out / "reports.json"
     try:
         reports = json.loads(reports_path.read_text()) if reports_path.exists() else []
@@ -158,7 +166,7 @@ def cmd_snapshot(a) -> int:
     print(f"watchlist: {len(watch['items'])} scanned" + (f", not found: {', '.join(failed)}" if failed else ""))
     print(f"hourly 5-day bars: {len(hourly)} stocks · 5-minute bars: {len(minutes)} stocks")
     print(f"report: {status['headline']}")
-    print(f"wrote latest.json, run.json, runs.json, watch.json, week.json, minute.json, report.json and reports.json to {out} (market date {snap['etf']['quote']['as_of']})")
+    print(f"wrote latest.json, run.json, runs.json, watch.json, week.json, minute.json, report.json, reports.json and analysis.json to {out} (market date {snap['etf']['quote']['as_of']})")
     return 0
 
 
@@ -220,6 +228,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--watch", default=",".join(__import__("stockbot.snapshot", fromlist=["x"]).DEFAULT_WATCH),
                    help="comma-separated watchlist tickers (default: built-in list of 16)")
     p.add_argument("--extra", default="", help="extra comma-separated tickers people added in the app")
+    p.add_argument("--no-options", action="store_true", help="skip the options-market read (faster)")
     p.set_defaults(func=cmd_snapshot)
     return ap
 

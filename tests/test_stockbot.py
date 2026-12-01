@@ -159,3 +159,20 @@ def test_sp500_analysis_and_archive():
     r3 = {"as_of": "2026-12-02 10:00 AM", "headline": "c"}
     arch = report.archive(report.archive(report.archive([], r1), r2), r3)
     assert [r["day"] for r in arch] == ["2026-12-02", "2026-12-01"] and arch[1]["headline"] == "b"
+
+
+def test_analysis_odds_swing_and_learning():
+    from stockbot import analysis
+    up = synthetic_prices(n=900, drift=0.001, seed=11)
+    o = analysis.setup_odds(up)
+    assert o and o["n"] >= 10 and 0 <= o["p_up"] <= 1 and o["p10"] <= o["median"] <= o["p90"]
+    lt = analysis.long_term(up)
+    assert lt["samples"] > 0 and lt["max_drawdown"] <= 0 and lt["rating"] in {"Strong record", "Mixed record", "Weak record"}
+    sw = analysis.swing(up)
+    assert "setup" in sw
+    tr = analysis.track_record({"A": up, "B": synthetic_prices(n=900, drift=-0.0005, seed=12)})
+    assert tr["n"] > 50 and 0 <= tr["hit"] <= 1
+    # learning: odds that ran too high get pulled toward what actually happened
+    buckets = [{"range": "65–75%", "said": 0.7, "happened": 0.5, "n": 300}]
+    assert analysis.calibrate(0.7, buckets) < 0.6 and analysis.calibrate(0.3, buckets) == 0.3
+    assert analysis.shrink(0.9, 0, 0.6) == 0.6  # no evidence -> base rate
