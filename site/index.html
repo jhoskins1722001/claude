@@ -550,7 +550,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <div class="stats" id="sStats" hidden></div>
 </section>
 
-<footer>Site updated Dec 1, 1:45 PM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
+<footer>Site updated Dec 1, 1:49 PM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
 </div></main>
 
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
@@ -846,10 +846,13 @@ function info(t) {
     else if (snap.stock && snap.stock.ticker === t) { close = snap.stock.quote.close; c1 = snap.stock.quote.change_1d; series = snap.stock.series; }
   }
   const absScan = num(close) !== null && num(c1) !== null ? close - close / (1 + c1) : null;
-  const useLive = L && (!it || L.day >= it.as_of);
-  return {t, it, name: (it && it.name) || DEFAULT_WATCH[t] || '', series,
-    price: useLive ? L.price : close, chg: useLive ? L.chg : c1, abs: useLive ? L.abs : absScan,
-    live: !!useLive && tier !== 'eod', asOf: useLive ? L.day : it ? it.as_of : null};
+  const asOfDay = it ? it.as_of : (snap && snap.etf && snap.etf.ticker === t ? snap.etf.quote.as_of : snap && snap.stock && snap.stock.ticker === t ? snap.stock.quote.as_of : null);
+  const mb = minuteBars(t), mLast = mb && mb[mb.length - 1];
+  const intraday = mLast && asOfDay && mLast.d.slice(0, 10) > asOfDay && num(close) !== null;
+  const useLive = L && (!it || L.day >= it.as_of) && !(intraday && L.day <= mLast.d.slice(0, 10) && tier === 'eod');
+  if (useLive) return {t, it, name: (it && it.name) || DEFAULT_WATCH[t] || '', series, price: L.price, chg: L.chg, abs: L.abs, live: tier !== 'eod', asOf: L.day};
+  if (intraday) return {t, it, name: (it && it.name) || DEFAULT_WATCH[t] || '', series, price: mLast.c, chg: mLast.c / close - 1, abs: mLast.c - close, live: true, asOf: mLast.d.slice(0, 10), at: mLast.d};
+  return {t, it, name: (it && it.name) || DEFAULT_WATCH[t] || '', series, price: close, chg: c1, abs: absScan, live: false, asOf: asOfDay};
 }
 function withLive(series, t) {
   const L = livePx(t);
@@ -1569,11 +1572,12 @@ function renderLive() {
   const open = marketOpen(), polling = !!pollTimer, any = Object.keys(live).length > 0;
   const t = Object.values(live).map(L => L.at).sort().pop();
   const when = t ? new Date(t).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'}) : '';
-  const key = [open, polling, any, when, busy > 0, tier, liveMsg, !!mcp, snap && snap.etf && snap.etf.quote.as_of].join('|');
+  const key = [open, polling, any, when, busy > 0, tier, liveMsg, !!mcp, snap && snap.etf && snap.etf.quote.as_of, minuteDoc && minuteDoc.generated_at].join('|');
   if (key === lastLiveKey) return; lastLiveKey = key;
   $('liveDot').className = 'dot' + (polling && any ? ' on' : '');
-  const closeLbl = snap ? new Date(snap.etf.quote.as_of + 'T12:00:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric'}) + ' close' : 'Loading';
-  $('liveState').textContent = busy && !any ? 'Updating…' : !mcp ? 'Prices from ' + closeLbl : any ? (tier === 'eod' ? 'Closing prices' : polling ? `Live · ${when}` : open ? `Updated ${when}` : 'Market closed') : 'Daily scan';
+  const vm = minuteBars('VOO'), vLast = vm && vm[vm.length - 1];
+  const closeLbl = !snap ? 'Loading' : vLast && vLast.d.slice(0, 10) > snap.etf.quote.as_of ? new Date(vLast.d.replace(' ', 'T')).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'}) + ' ET' : new Date(snap.etf.quote.as_of + 'T12:00:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric'}) + ' close';
+  $('liveState').textContent = busy && !any ? 'Updating…' : !mcp ? (closeLbl.endsWith('ET') ? 'Updated ' : 'Prices from ') + closeLbl : any ? (tier === 'eod' ? 'Closing prices' : polling ? `Live · ${when}` : open ? `Updated ${when}` : 'Market closed') : 'Daily scan';
   $('liveState').dataset.short = busy && !any ? '…' : !mcp ? closeLbl : any ? (tier === 'eod' ? 'Close' : polling ? 'Live' : open ? when : 'Closed') : 'Scan';
   $('liveRefresh').classList.toggle('spin', busy > 0);
   $('liveRefresh').hidden = !mcp;
@@ -1632,16 +1636,21 @@ applyRoute();
 // Live quotes are an extra for viewers who have the Alpha Vantage connector; everyone else sees the bot's scan.
 (async () => { mcp = await useCap('mcp'); invalidate(); if (mcp) { await pollOnce(false); ensurePrices(); schedule(); } })();
 // The bot's scan is published with the page, so anyone with the link sees it, signed in or not.
-(async () => {
-  const get = async f => { const r = await fetch('data/' + f, {cache: 'no-cache'}); if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); };
+// While the market is open the page re-checks every 5 minutes, so new data shows up without a reload.
+async function loadBotData() {
+  const get = async f => { const r = await fetch('data/' + f + '?t=' + Math.floor(Date.now() / 60000), {cache: 'no-cache'}); if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); };
   const [L, W, K, R, M] = await Promise.allSettled([get('latest.json'), get('watch.json'), get('week.json'), get('runs.json'), get('minute.json')]);
-  if (M.status === 'fulfilled' && M.value && M.value.items) minuteDoc = M.value;
-  if (L.status === 'fulfilled' && L.value && L.value.etf) snap = L.value; else dataError = true;
+  if (L.status === 'fulfilled' && L.value && L.value.etf) { snap = L.value; dataError = false; } else if (!snap) dataError = true;
   if (W.status === 'fulfilled' && W.value && Array.isArray(W.value.items)) watchDoc = W.value;
   if (K.status === 'fulfilled' && K.value && K.value.items) weekDoc = K.value;
+  if (M.status === 'fulfilled' && M.value && M.value.items) minuteDoc = M.value;
   if (R.status === 'fulfilled' && Array.isArray(R.value)) runs = R.value.filter(r => r && typeof r.date === 'string').sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 60);
-  invalidate();
-})();
+  core.built = ''; invalidate();
+}
+loadBotData();
+let lastDataCheck = Date.now();
+setInterval(() => { if (!document.hidden && marketOpen()) { lastDataCheck = Date.now(); loadBotData(); } }, 300000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastDataCheck > 120000) { lastDataCheck = Date.now(); loadBotData(); } });
 // Each viewer's own trades and list: private cloud space when signed in to Claude, this device otherwise.
 (async () => {
   trades = loadLocalTrades(); tradesReady = true; invalidate();

@@ -1,0 +1,57 @@
+# Refreshes the Olympus Stockbot website with new market data.
+# Every 15 minutes on weekdays during US market hours (plus one run after the close),
+# GitHub runs the bot, rebuilds site/, and pushes it; Netlify then republishes the site.
+name: Refresh Olympus Stockbot
+
+on:
+  schedule:
+    - cron: "*/15 13-21 * * 1-5"   # UTC; scripts/market_gate.py keeps only 9:30 AM-4:30 PM Eastern
+  workflow_dispatch: {}            # "Run workflow" button for a manual refresh
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stockbot-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: claude/serene-mccarthy-yvn0aa
+
+      - name: Check market hours
+        id: gate
+        env:
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+        run: python3 scripts/market_gate.py >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.run == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Run the bot and rebuild the site
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          pip install -q -r requirements.txt
+          mkdir -p data/snapshot
+          cp site/data/runs.json data/snapshot/runs.json 2>/dev/null || true
+          python -m stockbot snapshot
+          SITE_URL=https://olympus-stockbot.netlify.app python scripts/build_site.py
+
+      - name: Publish
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          git config user.name "olympus-stockbot"
+          git config user.email "olympus-stockbot@users.noreply.github.com"
+          git add site
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -q -m "Refresh market data"
+          git pull -q --rebase origin claude/serene-mccarthy-yvn0aa
+          git push -q origin HEAD:claude/serene-mccarthy-yvn0aa

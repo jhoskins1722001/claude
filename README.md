@@ -79,7 +79,8 @@ The page needs no phone permissions, loads no outside code, has no brokerage con
 
 - Build it: `python scripts/build_site.py`, or `SITE_URL=https://your-site.netlify.app python scripts/build_site.py` once you know the address. iMessage needs the full address for the preview image.
 - Host it free on Netlify (reads `netlify.toml`) or Vercel (reads `vercel.json`). Both publish the `site/` folder and redeploy whenever it changes on GitHub.
-- To refresh prices: run `python -m stockbot snapshot`, rebuild the site, then commit and push `site/`.
+- Automatic refresh: `.github/workflows/refresh.yml` runs the bot every 15 minutes on weekdays from 9:30 AM to 4:30 PM Eastern, rebuilds `site/` and pushes it, and Netlify republishes the site. GitHub only runs scheduled workflows from the repository's default branch, so this file also has to be on `main`.
+- Manual refresh: run `python -m stockbot snapshot`, rebuild the site, then commit and push `site/`.
 
 ## Tests
 
