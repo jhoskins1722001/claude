@@ -202,7 +202,9 @@ def test_ml_pooled_forecast():
     per, summ = ml.build(hist, hist["VOO"], {t: analysis.per_year(d) for t, d in hist.items()})
     assert set(per) == {"VOO", "AAA", "BBB"}
     m = per["AAA"]["month"]
-    assert 0 < m["p"] < 1 and m["horizon"] in (21, 22) and m["n_test"] > 100
-    assert summ["month"]["n_test"] > 300 and per["AAA"]["week"]["horizon"] == 5
-    runs = [{"date": idx[100].strftime("%Y-%m-%d"), "ml": {"AAA": .7}}]
-    assert ml.live_record(runs, hist, {"AAA": 252})["n"] == 1
+    assert 0 < m["p"] < 1 and m["h"] in (21, 22) and m["n"] > 100
+    assert summ["month"]["overall"]["n"] > 300 and per["AAA"]["week"]["h"] == 5
+    assert abs(sum(summ["month"]["weights"].values()) - 1) < 1e-6 and summ["month"]["curve"]
+    runs = [{"date": idx[100].strftime("%Y-%m-%d"), "ml": {"AAA": {"m": .7, "w": .6}}}]
+    rec = ml.live_record(runs, hist, {"AAA": 252})
+    assert rec["m"]["n"] == 1 and rec["w"]["n"] == 1

@@ -91,21 +91,34 @@ def features(df: pd.DataFrame, market: pd.DataFrame | None = None) -> tuple[pd.D
     return feat, cols
 
 
-def _bucket_calibrate(p: float, ps: np.ndarray, ys: np.ndarray, k: int = 300) -> float:
-    """Pull p toward the hit rate of past out-of-sample calls with similar odds."""
-    for lo, hi in ((0, .45), (.45, .55), (.55, .6), (.6, .65), (.65, .7), (.7, 1.01)):
-        if lo <= p < hi:
-            m = (ps >= lo) & (ps < hi)
-            n = int(m.sum())
-            if n == 0:
-                return p
-            w = n / (n + k)
-            return w * float(ys[m].mean()) + (1 - w) * p
-    return p
+def _logit(p):
+    p = np.clip(np.asarray(p, float), 1e-4, 1 - 1e-4)
+    return np.log(p / (1 - p))
+
+
+def _calibrate(p: np.ndarray, b: np.ndarray, ps: np.ndarray, bs: np.ndarray, ys: np.ndarray) -> np.ndarray:
+    """Re-map odds so that, on earlier calls, what it said matched what happened (Platt scaling on the
+    blend and the stock's own up-rate), so stocks keep their differences when those proved real."""
+    p = np.asarray(p, float)
+    if len(ps) < 500 or len(np.unique(ys)) < 2:
+        return p
+    X = np.column_stack([_logit(ps), _logit(bs)])
+    m = Logit(l2=1.0).fit(X, ys)
+    return m.proba(np.column_stack([_logit(p), _logit(b)]))
+
+
+BUCKETS = ((0, .4), (.4, .5), (.5, .55), (.55, .6), (.6, .65), (.65, .7), (.7, .8), (.8, 1.01))
+L2 = 20000.0     # strong shrinkage: in walk-forward tests, lighter settings overfit and lost to the base rate
+SHARP = 150.0    # how hard the blend leans toward the method with the lower recent error
+HALF_LIFE = 3.0  # years: recent results count more when weighing the methods
+METHODS = ("base", "ml", "pattern")
+NAMES = {"base": "history", "ml": "signals", "pattern": "pattern"}
 
 
 def _dataset(histories: dict, market: pd.DataFrame | None, ppy: dict, months: float) -> tuple[pd.DataFrame, list[str]]:
-    """One table for every stock: features per day, the outcome, and the day that outcome became known."""
+    """One table for every stock: features, pattern, the outcome, and the day that outcome became known."""
+    from stockbot.analysis import pattern_series
+
     parts, cols = [], list(OWN)
     for t, df in histories.items():
         if len(df) < 300:
@@ -114,100 +127,147 @@ def _dataset(histories: dict, market: pd.DataFrame | None, ppy: dict, months: fl
         h = max(5, round(ppy.get(t, 252) * months / 12))
         fwd = feat["Close"].shift(-h) / feat["Close"] - 1
         feat["y"] = (fwd > 0).astype(float).where(fwd.notna())
+        feat["fwd"] = fwd
         feat["known"] = pd.Series(feat.index, index=feat.index).shift(-h)
+        feat["pat"] = pattern_series(df).reindex(feat.index)
         feat["t"], feat["h"] = t, h
-        parts.append(feat.dropna(subset=cols)[cols + ["y", "known", "t", "h"]])
-    return (pd.concat(parts) if parts else pd.DataFrame()), cols
+        parts.append(feat.dropna(subset=cols + ["pat"])[cols + ["y", "fwd", "known", "pat", "t", "h"]])
+    return (pd.concat(parts).sort_index() if parts else pd.DataFrame()), cols
 
 
-L2 = 20000.0  # strong shrinkage: in walk-forward tests, lighter settings overfit and lost to the base rate
+def _members(tr: pd.DataFrame, te: pd.DataFrame, cols: list[str], h: int) -> tuple[dict, Logit]:
+    """Each method's odds for the rows in `te`, using only the training rows `tr`."""
+    base = tr.groupby("t")["y"].mean()
+    b = te["t"].map(base).fillna(tr["y"].mean()).to_numpy(float)
+    mdl = Logit(L2).fit(tr[cols].to_numpy(float), tr["y"].to_numpy())
+    g = tr.groupby(["t", "pat"])["y"].agg(["mean", "count"])
+    key = pd.MultiIndex.from_arrays([te["t"], te["pat"]])
+    pm, pn = g["mean"].reindex(key).to_numpy(float), g["count"].reindex(key).fillna(0).to_numpy(float)
+    k = 20 * h  # daily rows overlap, so a setup's real sample size is far smaller than its row count
+    pat = np.where(pn > 0, (np.nan_to_num(pm) * pn + b * k) / (pn + k), b)
+    return {"base": b, "ml": mdl.proba(te[cols].to_numpy(float)), "pattern": pat}, mdl
 
 
-def pooled(histories: dict, market: pd.DataFrame | None, ppy: dict, months: float) -> dict:
-    """Train one model on all stocks together, test it walk-forward month by month, forecast today."""
+def _weights(R: pd.DataFrame, asof: pd.Timestamp) -> dict:
+    """Trust each method by its recent error on outcomes already known at `asof`."""
+    k = R[R["known"] <= asof]
+    if len(k) < 500:
+        return {"base": 1.0, "ml": 0.0, "pattern": 0.0}
+    age = (asof - k.index).days.to_numpy() / 365.25
+    w = 0.5 ** (age / HALF_LIFE)
+    err = {m: float(np.average((k[m] - k["y"]) ** 2, weights=w)) for m in METHODS}
+    lo = min(err.values())
+    raw = {m: math.exp(-SHARP * (e - lo)) for m, e in err.items()}
+    s = sum(raw.values())
+    return {m: v / s for m, v in raw.items()}
+
+
+def _score(r: pd.DataFrame) -> dict:
+    if len(r) < 60:
+        return {}
+    up = float(r["y"].mean())
+    bs, bb = float(((r["p"] - r["y"]) ** 2).mean()), float(((r["base"] - r["y"]) ** 2).mean())
+    return {"acc": _f(((r["p"] >= .5) == (r["y"] == 1)).mean()), "always_up": _f(max(up, 1 - up)),
+            "skill": _f(1 - bs / bb if bb > 0 else 0), "n": int(len(r))}
+
+
+def horizon_model(histories: dict, market: pd.DataFrame | None, ppy: dict, months: float) -> dict:
+    """Walk forward month by month: every method predicts the next month from the past only, the blend
+    weights shift toward whichever method has recently been right, and the blend is calibrated on its own
+    earlier calls. Then forecast today with everything known."""
     D, cols = _dataset(histories, market, ppy, months)
     if D.empty:
         return {}
     cuts = pd.date_range(D.index.min() + pd.DateOffset(years=2), D.index.max(), freq="MS")
     tests = []
+    R = pd.DataFrame(columns=["y", "known", *METHODS])
     for d0, d1 in zip(cuts[:-1], cuts[1:]):
         tr = D[(D["known"] <= d0) & D["y"].notna()]
         te = D[(D.index > d0) & (D.index <= d1) & D["y"].notna()]
-        if len(tr) < 1000 or te.empty:
+        if len(tr) < 1000 or tr["t"].nunique() < 2 or te.empty:
             continue
-        m = Logit(L2).fit(tr[cols].to_numpy(float), tr["y"].to_numpy())
-        base = tr.groupby("t")["y"].mean()
-        tests.append(te.assign(p=m.proba(te[cols].to_numpy(float)), b=te["t"].map(base).fillna(tr["y"].mean()))[["t", "y", "p", "b"]])
-    R = pd.concat(tests) if tests else pd.DataFrame(columns=["t", "y", "p", "b"])
+        mem, _ = _members(tr, te, cols, int(te["h"].median()))
+        w = _weights(R, d0) if len(R) else {"base": 1.0, "ml": 0.0, "pattern": 0.0}
+        blend = sum(w[m] * mem[m] for m in METHODS)
+        done = R[R["known"] <= d0] if len(R) else R
+        p = _calibrate(blend, mem["base"], done["blend"].to_numpy(float), done["base"].to_numpy(float), done["y"].to_numpy(float)) if len(done) else blend
+        chunk = te[["t", "y", "fwd", "known"]].assign(**mem, blend=blend, p=p)
+        tests.append(chunk)
+        R = pd.concat([R, chunk]) if len(R) else chunk
+    if not tests:
+        return {}
+    R = pd.concat(tests)
 
+    # Today's forecast: train on everything known now, weigh methods by everything graded so far.
+    now = D.index.max()
     known = D[D["y"].notna()]
-    mdl = Logit(L2).fit(known[cols].to_numpy(float), known["y"].to_numpy())
-    base_now = known.groupby("t")["y"].mean()
-    ps, ys = R["p"].to_numpy(float), R["y"].to_numpy(float)
+    last = D.groupby("t").tail(1)
+    mem, mdl = _members(known, last, cols, int(last["h"].median()))
+    w = _weights(R, now)
+    blend = sum(w[m] * mem[m] for m in METHODS)
+    p_now = _calibrate(blend, mem["base"], R["blend"].to_numpy(float), R["base"].to_numpy(float), R["y"].to_numpy(float))
 
-    def score(r):
-        if len(r) < 60:
-            return {}
-        bs, bb = ((r.p - r.y) ** 2).mean(), ((r.b - r.y) ** 2).mean()
-        up = r.y.mean()
-        return {"acc": _f(((r.p >= .5) == (r.y == 1)).mean()), "always_up": _f(max(up, 1 - up)),
-                "skill": _f(1 - bs / bb if bb > 0 else 0), "n_test": int(len(r))}
+    # Learning curve: how the blend did each year versus just guessing "up".
+    curve = []
+    for yr, g in R.groupby(R.index.year):
+        s = _score(g)
+        if s:
+            curve.append({"y": int(yr), "acc": s["acc"], "up": s["always_up"], "skill": s["skill"]})
+    calib = []
+    for lo, hi in BUCKETS:
+        m = (R["p"] >= lo) & (R["p"] < hi)
+        if m.sum() >= 200:
+            calib.append({"said": _f(R["p"][m].mean(), 3), "real": _f(R["y"][m].mean(), 3), "n": int(m.sum())})
 
-    overall = score(R)
-    if len(R):
-        overall["years_tested"] = _f((R.index.max() - R.index.min()).days / 365.25, 1)
     out = {}
-    for t in D["t"].unique():
-        last = D[D["t"] == t].iloc[-1:]
-        x = last[cols].to_numpy(float)
-        p_raw = float(mdl.proba(x)[0])
-        p = _bucket_calibrate(p_raw, ps, ys) if len(ps) else p_raw
+    for i, t in enumerate(last["t"].to_numpy()):
+        mine = R[R["t"] == t]
+        if len(mine) < 120:  # not enough graded history for this stock at this horizon
+            continue
+        x = last[cols].to_numpy(float)[i:i + 1]
         contrib = mdl.z(x)[0] * mdl.w
-        order = np.argsort(-np.abs(contrib))[:4]
-        drivers = [{"f": cols[i], "label": LABELS.get(cols[i], cols[i]), "push": _f(contrib[i], 3),
-                    "value": _f(x[0, i], 4)} for i in order if abs(contrib[i]) > 0.005]
-        out[t] = {"p": _f(p), "p_raw": _f(p_raw), "base": _f(base_now.get(t)), "horizon": int(last["h"].iloc[0]),
-                  "as_of": last.index[-1].strftime("%Y-%m-%d"), "drivers": drivers, **score(R[R["t"] == t])}
-    return {"stocks": out, "overall": overall, "features": len(cols), "rows": int(len(known))}
+        order = np.argsort(-np.abs(contrib))[:3]
+        sim = mine[(mine["p"] - p_now[i]).abs() < .05]["fwd"]
+        out[t] = {"p": _f(p_now[i]), "h": int(last["h"].iloc[i]),
+                  "drivers": [{"label": LABELS.get(cols[j], cols[j]), "push": _f(contrib[j], 3)} for j in order if abs(contrib[j]) > .005],
+                  "typical": _f(sim.median()) if len(sim) >= 60 else None, **_score(mine)}
+    return {"stocks": out, "overall": _score(R), "weights": {NAMES[m]: _f(v, 3) for m, v in w.items()},
+            "curve": curve, "calib": calib, "rows": int(len(known)), "years": _f((R.index.max() - R.index.min()).days / 365.25, 1)}
 
 
-def verdict(m: dict | None, overall: dict) -> str:
-    if not m or m.get("p") is None:
-        return "no read"
-    if (overall.get("skill") or 0) < 0.02:
-        return "no clear edge"
-    return "leans up" if m["p"] >= .6 else "leans down" if m["p"] <= .45 else "mixed"
+HORIZONS = {"week": 12 / 52, "month": 1.0, "year": 12.0}
 
 
 def build(histories: dict, market: pd.DataFrame | None, ppy: dict) -> tuple[dict, dict]:
-    """ML forecast for every stock, a week and a month ahead, plus the model's overall test record."""
-    month = pooled(histories, market, ppy, 1)
-    week = pooled(histories, market, ppy, 12 / 52)
+    """Forecasts a week, a month and a year ahead for every stock with enough history."""
+    res = {k: horizon_model(histories, market, ppy, m) for k, m in HORIZONS.items()}
     per = {}
-    for t, m in month.get("stocks", {}).items():
-        per[t] = {"month": m, "week": week.get("stocks", {}).get(t), "verdict": verdict(m, month.get("overall", {}))}
-    summary = {"month": month.get("overall"), "week": week.get("overall"), "features": month.get("features"),
-               "rows": month.get("rows"), "stocks": len(per)}
+    for k, r in res.items():
+        for t, v in r.get("stocks", {}).items():
+            per.setdefault(t, {})[k] = v
+    summary = {k: {kk: r.get(kk) for kk in ("overall", "weights", "curve", "calib", "rows", "years")} for k, r in res.items() if r}
     return per, summary
 
 
 def live_record(runs: list, histories: dict, ppy: dict) -> dict:
-    """Grade the bot's real, logged month-ahead calls once a month has passed."""
-    rows = []
-    for r in runs:
-        calls = r.get("ml") or {}
-        for t, p in calls.items():
-            df = histories.get(t)
-            if df is None or p is None:
-                continue
-            c = df["Close"]
-            pos = c.index.searchsorted(pd.Timestamp(r["date"]), side="right") - 1
-            h = round(ppy.get(t, 252) / 12)
-            if pos < 0 or pos + h >= len(c):
-                continue
-            rows.append((float(p), float(c.iloc[pos + h] > c.iloc[pos])))
-    if not rows:
-        return {"n": 0}
-    p = np.array([x[0] for x in rows])
-    y = np.array([x[1] for x in rows])
-    return {"n": len(rows), "hit": _f(((p >= .5) == (y == 1)).mean()), "always_up": _f(max(y.mean(), 1 - y.mean()))}
+    """Grade the bot's real logged calls (made live, not replayed) once each time frame has passed."""
+    out = {}
+    for key, months in (("w", 12 / 52), ("m", 1.0), ("y", 12.0)):
+        rows = []
+        for r in runs:
+            for t, calls in (r.get("ml") or {}).items():
+                p = calls.get(key) if isinstance(calls, dict) else (calls if key == "m" else None)
+                df = histories.get(t)
+                if df is None or p is None:
+                    continue
+                c = df["Close"]
+                pos = c.index.searchsorted(pd.Timestamp(r["date"]), side="right") - 1
+                h = max(5, round(ppy.get(t, 252) * months / 12))
+                if pos < 0 or pos + h >= len(c):
+                    continue
+                rows.append((float(p), float(c.iloc[pos + h] > c.iloc[pos])))
+        if rows:
+            p = np.array([x[0] for x in rows])
+            y = np.array([x[1] for x in rows])
+            out[key] = {"n": len(rows), "acc": _f(((p >= .5) == (y == 1)).mean()), "said": _f(p.mean()), "real": _f(y.mean())}
+    return out

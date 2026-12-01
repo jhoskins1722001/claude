@@ -333,13 +333,22 @@ html.noanim .tape div,html .tape.still div{animation:none;padding-left:16px}
 .secbars em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 /* evidence cards on each stock */
 .ev{margin-top:14px}
-.mlrow{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-.mlrow>div:not(.dots){display:flex;flex-direction:column}
-.mlrow b{font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
-.mlrow span{font-size:12px;color:var(--mute)}
-.mlrow .dots{margin-left:auto}
-.drv{list-style:none;margin:0;padding:0;display:grid;gap:4px}
-.drv li{display:flex;justify-content:space-between;font-size:14px}
+.mlrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mlt{display:flex;flex-direction:column;align-items:center;padding:10px 4px;border-radius:14px;background:rgb(127 127 127 / .08)}
+.mlt span{font-size:12px;font-weight:700;color:var(--mute);letter-spacing:.06em}
+.mlt b{font-size:28px;line-height:1.15;font-variant-numeric:tabular-nums}
+.mlt em{font-style:normal;font-size:11px;color:var(--mute)}
+.mlnote{margin:10px 0 0;font-size:14px;color:var(--mute)}.mlnote b{font-size:16px}
+.drv{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.drv span{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:rgb(127 127 127 / .1)}
+.lh{margin:16px 0 8px}
+.lrow{display:grid;grid-template-columns:30px 1fr 58px;align-items:center;gap:10px;padding:5px 0}
+.lrow small{grid-column:2/4;font-size:11px;color:var(--mute);margin-top:-4px}
+.lrow em{font-style:normal;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.wbar{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--line)}
+.wh{background:#6c7a89}.ws{background:#ffd27a}.wp{background:#7aa7ff}
+.lkey{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:var(--mute);margin-top:6px}
+.lkey i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:0}
 .ev h3{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 0 8px}
 .ev h3 small{font-size:12px;font-weight:600;color:var(--mute)}
 .ev .lead{font-size:15px;margin:0 0 8px}
@@ -544,10 +553,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
       <ol class="brief" id="brief" hidden></ol>
     </div>
     <div class="panel" id="cardPanel" hidden>
-      <h3>The bot's report card</h3>
-      <p class="small x" id="cardLead" style="margin:0 0 6px"></p>
-      <div class="calib" id="calib"></div>
-      <p class="small mute x" id="cardNote" style="margin:10px 0 0"></p>
+      <div id="mlLearn"></div>
     </div>
     <div class="panel">
       <h3>Under the hood</h3>
@@ -1286,31 +1292,32 @@ function rangeBarHtml(lo, mid, hi) {
   const a = Math.min(lo, 0), b = Math.max(hi, 0), X = v => ((v - a) / (b - a || 1) * 100).toFixed(1) + '%';
   return `<div class="rangebar"><span class="span" style="left:${X(lo)};right:calc(100% - ${X(hi)})"></span><span class="zero" style="left:${X(0)}"></span><span class="mid" style="left:${X(mid)}"></span></div><div class="rangelbl"><span>${esc(sg(lo))}</span><span>middle ${esc(sg(mid))}</span><span>${esc(sg(hi))}</span></div>`;
 }
-// The bot's own machine-learning forecast, with its tested record beside it.
+// The bot's own machine-learning forecast: three numbers, what moves them, and its tested record.
+const TF = [['week', '1W'], ['month', '1M'], ['year', '1Y']];
 function mlHtml(t, M) {
   if (!M || !M.month) return '';
-  const m = M.month, w = M.week, n20 = Math.round(m.p * 20), all = (analysisDoc.ml || {}).month || {};
-  const edge = num(m.acc) !== null ? m.acc - m.always_up : null;
-  const rec = num(m.acc) !== null ? `Tested on ${esc(shortT(t))}'s past (data it never saw): right <b>${esc(pct(m.acc))}</b> vs <b>${esc(pct(m.always_up))}</b> by always guessing "up".` : '';
-  const drv = (m.drivers || []).map(d => `<li><span>${esc(d.label)}</span><b class="${d.push >= 0 ? 'up' : 'down'}">${d.push >= 0 ? '▲ up' : '▼ down'}</b></li>`).join('');
-  return `<div class="panel ev mlc"><h3>ML forecast <small>${esc(M.verdict)}</small></h3>
-    <div class="mlrow"><div><b>${Math.round(m.p * 100)}%</b><span>higher in a month</span></div>${w ? `<div><b>${Math.round(w.p * 100)}%</b><span>higher in a week</span></div>` : ''}<div class="dots" aria-hidden="true">${dotsHtml(n20)}</div></div>
-    ${drv ? `<p class="small mute" style="margin:10px 0 4px">What's pushing it</p><ul class="drv">${drv}</ul>` : ''}
-    <p class="small" style="margin:10px 0 0">${rec}${edge !== null && Math.abs(edge) < .02 ? ' <span class="mute">No clear edge yet: treat it as the usual odds, not a tip.</span>' : ''}</p>
-    <p class="small mute x" style="margin:6px 0 0">One model learns from all ${esc((analysisDoc.ml || {}).stocks || '')} stocks at once (${esc(((analysisDoc.ml || {}).rows || 0).toLocaleString())} past days, ${esc((analysisDoc.ml || {}).features || '')} signals), retrains every refresh, and corrects its odds using what actually happened when it said similar things. Overall test: ${esc(pct(all.acc))} right vs ${esc(pct(all.always_up))} always-up.</p></div>`;
+  const tiles = TF.map(([k, lbl]) => { const m = M[k]; return `<div class="mlt"><span>${lbl}</span><b>${m ? Math.round(m.p * 100) + '%' : '–'}</b>${m && num(m.acc) !== null ? `<em>hit ${Math.round(m.acc * 100)}%</em>` : '<em>&nbsp;</em>'}</div>`; }).join('');
+  const y = M.year, d = (y || M.month).drivers || [];
+  return `<div class="panel ev mlc"><h3>Chance it's higher <small>ML</small></h3><div class="mlrow">${tiles}</div>
+    ${y && num(y.typical) !== null ? `<p class="mlnote">Past 1Y median <b class="${cls(y.typical)}">${esc(sg(y.typical))}</b></p>` : ''}
+    ${d.length ? `<div class="drv">${d.map(x => `<span class="${x.push >= 0 ? 'up' : 'down'}">${x.push >= 0 ? '▲' : '▼'} ${esc(x.label)}</span>`).join('')}</div>` : ''}
+    <p class="small mute x" style="margin:10px 0 0">Hit = how often it was right on years of data it never saw. 1Y typical = the middle result when it gave odds like these before. It retrains every refresh and leans on whichever method has been right lately.</p></div>`;
+}
+// What the bot has learned: per time frame, how far it beats the usual odds and which method it trusts.
+function mlLearnHtml() {
+  const S = analysisDoc && analysisDoc.ml;
+  if (!S || !S.month || !S.month.weights) return '';
+  const live = analysisDoc.ml_live || {};
+  const rows = TF.map(([k, lbl]) => { const r = S[k]; if (!r || !r.weights) return '';
+    const w = r.weights, sk = num(r.overall && r.overall.skill), lv = live[k[0]];
+    return `<div class="lrow"><b>${lbl}</b><span class="wbar"><i style="flex:${w.history}" class="wh"></i><i style="flex:${w.signals}" class="ws"></i><i style="flex:${w.pattern}" class="wp"></i></span><em class="${sk > .01 ? 'up' : 'mute'}">${sk === null ? '–' : (sk >= .0005 ? '+' : '') + (Math.abs(sk) < .0005 ? 0 : sk * 100).toFixed(1) + '%'}</em>${lv ? `<small>live ${Math.round(lv.acc * 100)}% · ${lv.n}</small>` : ''}</div>`; }).join('');
+  return `<h3>Learning</h3>${rows}<div class="lkey"><span><i class="wh"></i>history</span><span><i class="ws"></i>signals</span><span><i class="wp"></i>pattern</span><span>% = better than usual odds</span></div>`;
 }
 function evidenceHtml(t) {
   const A = analysisDoc && analysisDoc.stocks && analysisDoc.stocks[t];
   if (!A) return '<div class="panel ev"><p class="mute small" style="margin:0">Odds, long-term record, swing and options reads appear after the bot\'s next full scan of this stock.</p></div>';
   const o = A.odds, L = A.long, S = A.swing, O = A.options;
   let h = mlHtml(t, A.ml);
-  if (o && num(o.p_up) !== null) {
-    const p = num(o.p_up_learned) ?? o.p_up, n20 = Math.round(p * 20);
-    h += `<div class="panel ev"><h3>Odds for the next month <small>${esc(o.n)} past cases</small></h3>
-      <div class="odds" style="border-top:0;padding-top:0"><div class="dots" aria-hidden="true">${dotsHtml(n20)}</div><p class="small s" style="margin:0"><b style="font-size:22px">${n20} in 20</b><br>higher in a month · ${esc(o.name)}</p><p class="small x" style="margin:0">Right now ${esc(t)} is in a <b>${esc(o.name.toLowerCase())}</b>. In <b>${esc(o.n)}</b> past days like this, it was higher a month later <b>${esc(pct(o.p_up_raw))}</b> of the time. After checking its own track record, the bot puts it at about <b>${n20} in 20</b>.</p></div>
-      <p class="small mute" style="margin:10px 0 0">Typical result a month later<span class="x"> (middle 80% of past cases)</span>:</p>${rangeBarHtml(o.p10, o.median, o.p90)}
-      <p class="small mute x" style="margin:8px 0 0">For comparison, ${esc(t)} was higher a month later ${esc(pct(o.base_up))} of all days.</p></div>`;
-  }
   if (L) {
     h += `<div class="panel ev"><h3>Long-term record <small>past ${esc(L.years)} years</small></h3>
       <p class="lead"><b class="trend ${L.rating === 'Strong record' ? 'up' : L.rating === 'Weak record' ? 'down' : 'mid'}" style="font-size:15px">${esc(L.rating)}.</b> <span class="x">Buying on a random day and holding a year made money <b>${esc(pct(L.win_1y))}</b> of the time.</span><span class="s">1-year holds won <b>${esc(pct(L.win_1y))}</b></span></p>
@@ -1337,14 +1344,9 @@ function evidenceHtml(t) {
   return h;
 }
 function renderCard() {
-  const T = analysisDoc && analysisDoc.track;
-  $('cardPanel').hidden = !(T && T.n);
-  if (!T || !T.n) return;
-  $('cardLead').innerHTML = `The bot replayed the past year (<b>${esc(T.n)}</b> calls on your stocks), using only data it would have had at the time, then checked what happened a month later. It was right <b>${esc(pct(T.hit))}</b> of the time; prices rose in ${esc(pct(T.always_up))} of those months anyway.`;
-  const mx = 1;
-  $('calib').innerHTML = (T.buckets || []).map(b => `<div><span>Said ${esc(b.range)}</span><span class="bars"><i class="s" style="width:${b.said * 100}%"></i><i class="h" style="width:${b.happened * 100}%"></i></span><em>${esc(pct(b.happened))}</em></div>`).join('') + '<p class="small mute x" style="margin:2px 0 0">Grey: what the bot said. Green: how often it actually happened.</p>';
-  const over = (T.buckets || []).filter(b => b.n >= 30 && b.said - b.happened > .05).length;
-  $('cardNote').textContent = over ? 'The bot has been overconfident, so it now lowers its odds to match what actually happened. This report card updates every time it runs.' : 'The bot\'s odds have lined up with what actually happened. This report card updates every time it runs.';
+  const L = mlLearnHtml();
+  $('mlLearn').innerHTML = L;
+  $('cardPanel').hidden = !L;
 }
 function renderStock() {
   const t = currentStock; if (!t) return;
@@ -1706,15 +1708,17 @@ function renderBot() {
   const ins2 = networkInputs();
   const F = core.focus;
   if (!F) {
-    $('coreProb').textContent = snap && snap.etf && num(snap.etf.prediction.prob_up) !== null ? Math.round(snap.etf.prediction.prob_up * 100) + '%' : '–';
-    $('coreLbl').innerHTML = `Brain's output: chance VOO is higher in a month<small>Market view · VOO prediction model</small>`;
+    const V = analysisDoc && analysisDoc.stocks && analysisDoc.stocks.VOO && analysisDoc.stocks.VOO.ml, vp = V && V.month ? V.month.p : snap && snap.etf ? num(snap.etf.prediction.prob_up) : null;
+    $('coreProb').textContent = vp === null ? '–' : Math.round(vp * 100) + '%';
+    $('coreLbl').innerHTML = `Market (VOO) higher in 1 month<small>${V && V.year ? `1 year: ${Math.round(V.year.p * 100)}%` : ''}</small>`;
     $('lobes').innerHTML = LOBES.map((L, j) => { const v = ins2.map(x => x.sig[j]), u = v.filter(x => x > 0).length, d = v.filter(x => x < 0).length, n = v.length || 1;
       return `<div><span>${esc(L.check)}<small>${esc(L.lobe)}</small></span><span class="bar"><i style="width:${u / n * 100}%;background:#3ecf8e"></i><i style="width:${(n - u - d) / n * 100}%;background:#6c757d"></i><i style="width:${d / n * 100}%;background:#ff7a66"></i></span><em>${u}▲ ${d}▼</em></div>`; }).join('');
   } else {
     const A = analysisDoc && analysisDoc.stocks && analysisDoc.stocks[F], M = A && A.ml && A.ml.month, o = A && A.odds;
     const p = M ? M.p : o ? (num(o.p_up_learned) ?? o.p_up) : null;
     $('coreProb').textContent = num(p) === null ? '–' : Math.round(p * 100) + '%';
-    $('coreLbl').innerHTML = `Chance ${esc(shortT(F))} is higher in a month<small>${M ? `ML model · tested right ${esc(pct(M.acc))} vs ${esc(pct(M.always_up))} guessing up` : o && o.n ? `From ${esc(o.n)} similar past setups` : 'Not enough history yet'}</small>`;
+    const Y = A && A.ml && A.ml.year;
+    $('coreLbl').innerHTML = `${esc(shortT(F))} higher in 1 month<small>${Y ? `1 year: ${Math.round(Y.p * 100)}%` : ''}</small>`;
     const R = stockReadings(F), mx = Math.max(...R.mag.map(v => Math.abs(v || 0)), .001);
     $('lobes').innerHTML = LOBES.map((L, j) => { const v = R.mag[j], w = v === null ? 0 : Math.abs(v) / mx * 50;
       return `<div><span>${esc(L.check)}<small>${esc(L.lobe)}</small></span><span class="bar" style="position:relative;background:rgb(255 255 255 / .06)"><i style="position:absolute;top:0;bottom:0;${v >= 0 ? `left:50%;width:${w}%;background:#3ecf8e` : `right:50%;width:${w}%;background:#ff7a66`}"></i></span><em class="${v === null ? '' : v >= 0 ? 'up' : 'down'}">${v === null ? '–' : (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(1) + '%'}</em></div>`; }).join('');
