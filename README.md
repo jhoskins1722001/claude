@@ -73,6 +73,14 @@ To run it every weekday after the market closes, add a cron entry:
 
 The page needs no phone permissions, loads no outside code, has no brokerage connection, and only its owner can change its data.
 
+## Public website (no sign-in)
+
+`site/` is a standalone copy of the app that anyone can open without a Claude account. Text-message previews show the Olympus Acquisitions logo card.
+
+- Build it: `python scripts/build_site.py`, or `SITE_URL=https://your-site.netlify.app python scripts/build_site.py` once you know the address. iMessage needs the full address for the preview image.
+- Host it free on Netlify (reads `netlify.toml`) or Vercel (reads `vercel.json`). Both publish the `site/` folder and redeploy whenever it changes on GitHub.
+- To refresh prices: run `python -m stockbot snapshot`, rebuild the site, then commit and push `site/`.
+
 ## Tests
 
 ```bash

@@ -1,0 +1,8 @@
+# Netlify serves the public website from site/ (built by scripts/build_site.py).
+[build]
+  publish = "site"
+
+[[headers]]
+  for = "/data/*"
+  [headers.values]
+    Cache-Control = "no-cache"
