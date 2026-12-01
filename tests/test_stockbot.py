@@ -9,7 +9,9 @@ def synthetic_prices(n=1500, drift=0.0004, seed=0):
     rng = np.random.default_rng(seed)
     close = 300 * np.exp(np.cumsum(drift + 0.01 * rng.standard_normal(n)))
     idx = pd.bdate_range("2020-01-01", periods=n)
-    return pd.DataFrame({"Close": close, "Volume": 1e6}, index=idx)
+    o = close * (1 + 0.003 * rng.standard_normal(n))
+    return pd.DataFrame({"Open": o, "High": np.maximum(o, close) * 1.004, "Low": np.minimum(o, close) * 0.996,
+                         "Close": close, "Volume": 1e6}, index=idx)
 
 
 def test_prediction_runs_and_is_sane():
@@ -96,7 +98,8 @@ def test_watch_build():
     w = snapshot.build_watch({"AAA": synthetic_prices(), "TINY": synthetic_prices(n=10)}, {"AAA": "Alpha"}, ["BAD"])
     assert [i["ticker"] for i in w["items"]] == ["AAA"]  # too-short history skipped
     item = w["items"][0]
-    assert item["name"] == "Alpha" and len(item["c"]) == len(item["d"]) == snapshot.SERIES_DAYS
+    assert item["name"] == "Alpha" and len(item["c"]) == len(item["d"]) == len(item["o"]) == snapshot.SERIES_DAYS
+    assert all(l <= min(o, c) and h >= max(o, c) for o, h, l, c in zip(item["o"], item["h"], item["l"], item["c"]))
     assert w["failed"] == ["BAD"] and "NaN" not in snapshot.dumps(w)
 
 
@@ -109,3 +112,9 @@ def test_completed_sessions_drops_partial_day():
     ny = ZoneInfo("America/New_York")
     assert len(data.completed_sessions(df, datetime(last.year, last.month, last.day, 11, 0, tzinfo=ny))) == 4
     assert len(data.completed_sessions(df, datetime(last.year, last.month, last.day, 17, 0, tzinfo=ny))) == 5
+
+
+def test_watch_fits_one_document():
+    from stockbot import snapshot
+    hist = {f"T{i}": synthetic_prices(seed=i) for i in range(40)}
+    assert len(snapshot.dumps(snapshot.build_watch(hist))) < 256 * 1024

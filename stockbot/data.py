@@ -24,7 +24,11 @@ def _normalize(df: pd.DataFrame) -> pd.DataFrame:
     df = df.dropna(subset=["Close"])
     if "Volume" not in df.columns:
         df["Volume"] = 0.0
-    return df[["Close", "Volume"]].astype(float)
+    for col in ("Open", "High", "Low"):  # candle data; fall back to the close when a source lacks it
+        if col not in df.columns:
+            df[col] = df["Close"]
+        df[col] = df[col].fillna(df["Close"])
+    return df[["Open", "High", "Low", "Close", "Volume"]].astype(float)
 
 
 def load_csv(path: str | Path) -> pd.DataFrame:

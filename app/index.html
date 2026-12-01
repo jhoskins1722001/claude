@@ -89,6 +89,8 @@ p{margin:0 0 8px}
 .range{display:inline-flex;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px}
 .range button{min-height:30px;padding:2px 14px;font-size:13px;border-radius:999px;background:transparent;color:var(--ink);border:0;font-weight:700}
 .range button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.stylebar{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin:8px 0 4px}
+.stylebar .mute{flex:1 1 200px}
 .figbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 6px;flex-wrap:wrap}
 .livedot{animation:ldot 1.6s ease-out infinite;transform-box:fill-box;transform-origin:center}
 @keyframes ldot{0%{opacity:.5;transform:scale(1)}100%{opacity:0;transform:scale(3.2)}}
@@ -283,8 +285,9 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <div class="cols">
     <div>
       <div class="row" style="justify-content:flex-start;gap:14px 22px;margin-bottom:10px"><span class="slab big" id="signal">…</span><div><div class="mute small">Chance VOO is higher in 20 trading days</div><b id="prob" style="font-size:26px">–</b></div></div>
-      <div class="figbar"><span class="mute small" id="vooFigNote"></span><span class="range" data-range><button type="button" data-r="1D" aria-pressed="false">1D</button><button type="button" data-r="1Y" aria-pressed="true">1Y</button></span></div>
+      <div class="figbar"><span class="mute small" id="vooFigNote"></span><span class="range" data-range><button type="button" data-r="1D" aria-pressed="false">1D</button><button type="button" data-r="3M" aria-pressed="false">3M</button><button type="button" data-r="1Y" aria-pressed="true">1Y</button></span></div>
       <div class="fig" id="vooFig"></div>
+      <div class="stylebar"><span class="range" data-style role="group" aria-label="Chart style"><button type="button" data-s="line" aria-pressed="true">Line</button><button type="button" data-s="candle" aria-pressed="false">Candles</button></span><span class="mute small" id="vooKey"></span></div>
       <div class="stats" id="vooStats"></div>
     </div>
     <div class="panel">
@@ -307,8 +310,9 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <div class="cols">
     <div>
       <div class="row" style="justify-content:flex-start;gap:12px 20px;margin-bottom:6px"><span class="px" id="sPx"></span><span class="delta" id="sD"></span><span class="chg" id="sChg"></span><span class="slab quiet" id="sTrend"></span></div>
-      <div class="figbar"><span class="mute small" id="sFigNote"></span><span class="range" data-range><button type="button" data-r="1D" aria-pressed="false">1D</button><button type="button" data-r="1Y" aria-pressed="true">1Y</button></span></div>
+      <div class="figbar"><span class="mute small" id="sFigNote"></span><span class="range" data-range><button type="button" data-r="1D" aria-pressed="false">1D</button><button type="button" data-r="3M" aria-pressed="false">3M</button><button type="button" data-r="1Y" aria-pressed="true">1Y</button></span></div>
       <div class="fig" id="sFig"></div>
+      <div class="stylebar"><span class="range" data-style role="group" aria-label="Chart style"><button type="button" data-s="line" aria-pressed="true">Line</button><button type="button" data-s="candle" aria-pressed="false">Candles</button></span><span class="mute small" id="sKey"></span></div>
       <div class="stats" id="sStats"></div>
       <div class="panel" id="sPos" hidden style="margin-top:6px">
         <div class="row"><h3 style="margin:0" id="sPosTitle">Your position</h3><button class="ghost press" id="sTrade" type="button">+ Record a trade</button></div>
@@ -399,10 +403,35 @@ document.addEventListener('pointerdown', e => {
   s.className = 'ripple'; s.style.left = (e.clientX - r.left) + 'px'; s.style.top = (e.clientY - r.top) + 'px';
   el.appendChild(s); setTimeout(() => s.remove(), 550);
 }, {passive: true});
-document.querySelectorAll('[data-range] button').forEach(b => b.addEventListener('click', () => {
-  rangeMode = b.dataset.r;
+let chartStyle = 'line';
+try { if (localStorage.getItem('chartStyle') === 'candle') chartStyle = 'candle'; } catch (e) {}
+const syncToggles = () => {
+  document.querySelectorAll('[data-style] button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.s === chartStyle)));
   document.querySelectorAll('[data-range] button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.r === rangeMode)));
-  invalidate();
+};
+document.querySelectorAll('[data-style] button').forEach(b => b.addEventListener('click', () => {
+  chartStyle = b.dataset.s; try { localStorage.setItem('chartStyle', chartStyle); } catch (e) {}
+  syncToggles(); invalidate();
+}));
+const styleKey = () => chartStyle === 'candle' ? 'Each candle: body from open to close, green if it closed higher, red if lower; the thin wick shows the high and low.' : 'Line through each closing price.';
+// Bars for the chosen range: 3M = daily, 1Y = daily line or weekly candles (wide enough to read on a phone).
+function rangeBars(series) {
+  if (!series) return series;
+  if (rangeMode === '3M') return series.slice(-63);
+  if (chartStyle !== 'candle') return series;
+  const out = []; let cur = null, wk = '';
+  series.forEach(r => {
+    const d = new Date(r.d + 'T12:00:00'), mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    const k = mon.toISOString().slice(0, 10);
+    const o = num(r.o) ?? r.c, h = num(r.h) ?? r.c, l = num(r.l) ?? r.c;
+    if (k !== wk) { wk = k; cur = {d: r.d, o, h, l, c: r.c, s50: r.s50, s200: r.s200}; out.push(cur); }
+    else { cur.d = r.d; cur.h = Math.max(cur.h, h); cur.l = Math.min(cur.l, l); cur.c = r.c; cur.s50 = r.s50; cur.s200 = r.s200; }
+  });
+  return out;
+}
+const rangeLabel = () => (rangeMode === '3M' ? 'Past 3 months' : 'Past year') + (chartStyle === 'candle' ? (rangeMode === '3M' ? ' · daily candles' : ' · weekly candles') : '');
+document.querySelectorAll('[data-range] button').forEach(b => b.addEventListener('click', () => {
+  rangeMode = b.dataset.r; syncToggles(); invalidate();
 }));
 
 /* ---------- routing ---------- */
@@ -447,30 +476,42 @@ function lineChart(box, series, opts) {
   const draw = () => {
     const W = box.clientWidth, H = box.clientHeight;
     if (!series || series.length < 2 || !W) { box.innerHTML = ''; return; }
-    const m = {l: 8, r: 54, t: 12, b: 24}, keys = opts.keys;
+    const candle = !!opts.candle, m = {l: 8, r: candle ? 66 : 54, t: 12, b: 24}, keys = opts.keys;
     let lo = Infinity, hi = -Infinity;
     series.forEach(r => keys.forEach(k => { const v = r[k]; if (num(v) !== null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }));
+    if (candle) series.forEach(r => { if (num(r.l) !== null) lo = Math.min(lo, r.l); if (num(r.h) !== null) hi = Math.max(hi, r.h); });
     (opts.marks || []).forEach(t => { lo = Math.min(lo, t.price); hi = Math.max(hi, t.price); });
     const pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
-    const x = i => m.l + i * (W - m.l - m.r) / (series.length - 1), y = v => m.t + (hi - v) * (H - m.t - m.b) / (hi - lo);
+    const band = (W - m.l - m.r) / series.length;
+    const x = candle ? (i => m.l + band * (i + .5)) : (i => m.l + i * (W - m.l - m.r) / (series.length - 1)), y = v => m.t + (hi - v) * (H - m.t - m.b) / (hi - lo);
     const path = k => series.map((r, i) => num(r[k]) === null ? null : [x(i), y(r[k])]).filter(Boolean).map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
     const main = path('c'), last = series[series.length - 1];
-    let s = `<path d="${main}L${x(series.length - 1)} ${H - m.b}L${m.l} ${H - m.b}Z" fill="var(--mass)"/>`;
+    let s = candle ? '' : `<path d="${main}L${x(series.length - 1)} ${H - m.b}L${m.l} ${H - m.b}Z" fill="var(--mass)"/>`;
     for (let i = 0; i < 4; i++) { const v = lo + (hi - lo) * (i + .5) / 4; s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${W - m.r + 6}" y="${y(v) + 4}">${Math.round(v)}</text>`; }
     if (keys.includes('s200')) s += `<path d="${path('s200')}" fill="none" stroke="var(--down)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
     if (keys.includes('s50')) s += `<path d="${path('s50')}" fill="none" stroke="var(--up)" stroke-width="1.5"/>`;
-    s += `<path d="${main}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>`;
+    if (candle) {
+      const bw = Math.max(1, Math.min(14, band * .64));
+      series.forEach((r, i) => {
+        const o = num(r.o) ?? r.c, h = num(r.h) ?? Math.max(o, r.c), l = num(r.l) ?? Math.min(o, r.c), up = r.c >= o, col = up ? 'var(--up)' : 'var(--down)', X = x(i);
+        const top = y(Math.max(o, r.c)), bh = Math.max(1, Math.abs(y(o) - y(r.c)));
+        s += `<line x1="${X.toFixed(1)}" x2="${X.toFixed(1)}" y1="${y(h).toFixed(1)}" y2="${y(l).toFixed(1)}" stroke="${col}" stroke-width="1"/><rect x="${(X - bw / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" fill="${col}" rx="${bw > 4 ? 1 : 0}"/>`;
+      });
+    } else s += `<path d="${main}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>`;
     const idx = new Map(series.map((r, i) => [r.d, i]));
     (opts.marks || []).forEach(t => {
+      if (t.date < series[0].d && !(candle && rangeMode === '1Y')) return;
       let i = idx.get(t.date);
       if (i === undefined) { i = series.findIndex(r => r.d >= t.date); if (i < 0) return; }
       const X = x(i), Y = y(t.price), up = t.side === 'BUY';
       s += `<path d="M${X} ${up ? Y - 1 : Y + 1}l-6 ${up ? 10 : -10}h12z" fill="var(--${up ? 'up' : 'down'})" stroke="var(--bg)"/>`;
     });
     const step = Math.max(1, Math.floor(series.length / (W < 520 ? 3 : 6)));
-    for (let i = 0; i < series.length; i += step) { const d = new Date(series[i].d + 'T12:00:00'); s += `<text x="${x(i)}" y="${H - 6}" text-anchor="${i ? 'middle' : 'start'}">${d.toLocaleString(undefined, {month: 'short'})}</text>`; }
+    const fmt = series.length <= 90 && !(candle && rangeMode === '1Y') ? {month: 'short', day: 'numeric'} : {month: 'short'};
+    for (let i = 0; i < series.length; i += step) { const d = new Date(series[i].d + 'T12:00:00'); s += `<text x="${x(i)}" y="${H - 6}" text-anchor="${i ? 'middle' : 'start'}">${d.toLocaleString(undefined, fmt)}</text>`; }
     if (opts.legend) s += `<text x="${m.l + 4}" y="${m.t + 12}" style="fill:var(--ink)">${opts.legend}</text>`;
-    s += `<circle cx="${x(series.length - 1)}" cy="${y(last.c)}" r="4" fill="var(--accent)"/>`;
+    if (!candle) s += `<circle cx="${x(series.length - 1)}" cy="${y(last.c)}" r="4" fill="var(--accent)"/>`;
+    else s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(last.c)}" y2="${y(last.c)}" stroke="var(--mute)" stroke-dasharray="2 4"/><text x="${W - m.r + 6}" y="${y(last.c) + 4}" style="fill:var(--ink);font-weight:700">${usd(last.c)}</text>`;
     box.innerHTML = `<svg role="img" aria-label="${esc(opts.label)}">${s}</svg>`;
   };
   if (!box._ro) { let w = 0; box._ro = new ResizeObserver(en => { const nw = Math.round(en[0].contentRect.width); if (nw !== w) { w = nw; box._draw && box._draw(); } }); box._ro.observe(box); }
@@ -491,7 +532,7 @@ function addTick(sym, q) {
 function intraday(box, sym, noteEl) {
   const L = livePx(sym), pts = (ticks.s[sym] || []).filter(p => num(p[1]) !== null), base = L && num(L.prev);
   const enough = pts.length >= 2 && base;
-  noteEl.textContent = !L ? 'Today' : `Today · ${tierLabel()}` + (enough ? ' · dashed line is yesterday\'s close' : '');
+  noteEl.textContent = !L ? 'Today' : `Today · ${tierLabel()}` + (enough ? (chartStyle === 'candle' ? ' · 5-minute candles' : '') + ' · dashed line is yesterday\'s close' : '');
   const draw = () => {
     const W = box.clientWidth, H = box.clientHeight;
     if (!enough) {
@@ -504,9 +545,13 @@ function intraday(box, sym, noteEl) {
     const x = t => m.l + (t - t0) * (W - m.l - m.r) / (t1 - t0), y = v => m.t + (hi - v) * (H - m.t - m.b) / (hi - lo);
     const lastP = pts[pts.length - 1], tone = lastP[1] >= base ? 'var(--up)' : 'var(--down)';
     const d = pts.map((p, i) => (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1)).join('');
-    let s = `<path d="${d}L${x(lastP[0])} ${y(base)}L${x(pts[0][0])} ${y(base)}Z" fill="color-mix(in srgb,${tone} 16%,transparent)"/>`;
+    let s = chartStyle === 'candle' ? '' : `<path d="${d}L${x(lastP[0])} ${y(base)}L${x(pts[0][0])} ${y(base)}Z" fill="color-mix(in srgb,${tone} 16%,transparent)"/>`;
     s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(base)}" y2="${y(base)}" stroke="var(--mute)" stroke-dasharray="3 4"/><text x="${W - m.r + 6}" y="${y(base) + 4}">${usd(base)}</text>`;
-    s += `<path d="${d}" fill="none" stroke="${tone}" stroke-width="2.2" stroke-linejoin="round"/>`;
+    if (chartStyle === 'candle') {
+      const bars = []; pts.forEach(p => { const k = Math.floor(p[0] / 300000); let b = bars[bars.length - 1]; if (!b || b.k !== k) bars.push(b = {k, t: k * 300000, o: p[1], h: p[1], l: p[1], c: p[1]}); else { b.h = Math.max(b.h, p[1]); b.l = Math.min(b.l, p[1]); b.c = p[1]; } });
+      const bw = Math.max(2, Math.min(12, (W - m.l - m.r) / Math.max(bars.length, (t1 - t0) / 300000) * .64));
+      bars.forEach(b => { const X = x(b.t + 150000), up = b.c >= b.o, col = up ? 'var(--up)' : 'var(--down)'; s += `<line x1="${X}" x2="${X}" y1="${y(b.h)}" y2="${y(b.l)}" stroke="${col}"/><rect x="${X - bw / 2}" y="${y(Math.max(b.o, b.c))}" width="${bw}" height="${Math.max(1, Math.abs(y(b.o) - y(b.c)))}" fill="${col}"/>`; });
+    } else s += `<path d="${d}" fill="none" stroke="${tone}" stroke-width="2.2" stroke-linejoin="round"/>`;
     s += `<circle class="livedot" cx="${x(lastP[0])}" cy="${y(lastP[1])}" r="5" fill="${tone}"/><circle cx="${x(lastP[0])}" cy="${y(lastP[1])}" r="4" fill="${tone}"/>`;
     s += `<text x="${W - m.r + 6}" y="${Math.max(m.t + 10, Math.min(H - m.b, y(lastP[1]) + 4))}" style="fill:var(--ink);font-weight:700">${usd(lastP[1])}</text>`;
     const tf = t => new Date(t).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'});
@@ -534,7 +579,7 @@ function watchMap() {
 // Everything the app knows about one stock: scan data, series, and the freshest price.
 function info(t) {
   const it = watchMap()[t] || null, L = livePx(t);
-  let close = it ? it.close : null, c1 = it ? it.change_1d : null, series = it && Array.isArray(it.d) ? it.d.map((d, i) => ({d, c: it.c[i]})) : null;
+  let close = it ? it.close : null, c1 = it ? it.change_1d : null, series = it && Array.isArray(it.d) ? it.d.map((d, i) => ({d, o: it.o ? it.o[i] : null, h: it.h ? it.h[i] : null, l: it.l ? it.l[i] : null, c: it.c[i]})) : null;
   if (!it && snap) {
     if (snap.etf && snap.etf.ticker === t) { close = snap.etf.quote.close; c1 = snap.etf.quote.change_1d; series = snap.etf.series; }
     else if (snap.stock && snap.stock.ticker === t) { close = snap.stock.quote.close; c1 = snap.stock.quote.change_1d; series = snap.stock.series; }
@@ -548,7 +593,7 @@ function info(t) {
 function withLive(series, t) {
   const L = livePx(t);
   if (!series || !L || !L.day || !series.length || L.day <= series[series.length - 1].d) return series;
-  return [...series, {d: L.day, c: L.price}];
+  return [...series, {d: L.day, o: num(L.o) ?? L.prev, h: num(L.h) ?? Math.max(L.price, L.prev || L.price), l: num(L.l) ?? Math.min(L.price, L.prev || L.price), c: L.price}];
 }
 function myList() {
   const out = [];
@@ -697,7 +742,8 @@ function renderVoo() {
     stat('Volatility (ann.)', pct(ind['20d volatility (ann.)'])),
   ].join('');
   if (rangeMode === '1D') intraday($('vooFig'), e.ticker, $('vooFigNote'));
-  else { $('vooFigNote').textContent = 'Past year'; lineChart($('vooFig'), withLive(e.series, e.ticker), {keys: ['c', 's50', 's200'], label: `${e.ticker} one-year price with 50 and 200-day averages`, legend: 'Price · 50-day (green) · 200-day (red dashed)'}); }
+  else { $('vooFigNote').textContent = rangeLabel(); lineChart($('vooFig'), rangeBars(withLive(e.series, e.ticker)), {keys: ['c', 's50', 's200'], candle: chartStyle === 'candle', label: `${e.ticker} price with 50 and 200-day averages`, legend: chartStyle === 'candle' ? '50-day (green) · 200-day (red dashed)' : 'Price · 50-day (green) · 200-day (red dashed)'}); }
+  $('vooKey').textContent = styleKey();
   const sc = num(p.trend_score) ?? 0;
   $('score').textContent = (sc > 0 ? '+' : '') + sc; meter($('meter'), sc);
   $('checks').innerHTML = checksHtml(p.reasons);
@@ -719,8 +765,9 @@ function renderStock() {
   $('sTrend').textContent = it ? it.trend : 'Pending scan';
   const myTrades = trades.filter(x => x.ticker === t);
   if (rangeMode === '1D') intraday($('sFig'), t, $('sFigNote'));
-  else if (i.series) { $('sFigNote').textContent = 'Past year'; lineChart($('sFig'), withLive(i.series, t), {keys: ['c'], label: `${t} one-year price`, legend: myTrades.length ? 'Price · ▲ your buys · ▼ your sells' : '', marks: myTrades.map(x => ({date: x.date, price: x.price, side: x.side}))}); }
+  else if (i.series) { $('sFigNote').textContent = rangeLabel(); lineChart($('sFig'), rangeBars(withLive(i.series, t)), {keys: ['c'], candle: chartStyle === 'candle', label: `${t} price`, legend: myTrades.length ? '▲ your buys · ▼ your sells' : '', marks: myTrades.map(x => ({date: x.date, price: x.price, side: x.side}))}); }
   else { $('sFigNote').textContent = ''; $('sFig').innerHTML = `<div class="mute small" style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;border:1px dashed var(--line);border-radius:14px">The chart and the bot's read appear after its next scan.</div>`; }
+  $('sKey').textContent = styleKey();
   const ii = i.it;
   $('sStats').innerHTML = ii ? [stat('RSI (14)', num(ii.rsi) === null ? '–' : ii.rsi.toFixed(0)), stat('3-month return', pct(ii.ret_3m, true), cls(ii.ret_3m)), stat('From 52-week high', pct(ii.from_high, true), cls(ii.from_high))].join('') : '';
   const sc = it ? (num(it.trend_score) ?? 0) : 0;
@@ -856,7 +903,7 @@ function parseQuote(res) {
   if (p && typeof p === 'object') {
     if (p.error) { const m = String(p.error.message || p.error.detail || 'Alpha Vantage error'); return /entitled/i.test(m) ? {noTier: true} : /sparingly|per second|burst/i.test(m) ? {busy: true} : {limit: m}; }
     const g = p['Global Quote'];
-    if (g && num(parseFloat(g['05. price'])) !== null) return {price: parseFloat(g['05. price']), chg: parseFloat(g['10. change percent']) / 100, abs: parseFloat(g['09. change']), prev: parseFloat(g['08. previous close']), day: String(g['07. latest trading day'] || ''), at: (res.cache && res.cache.storedAt) || Date.now()};
+    if (g && num(parseFloat(g['05. price'])) !== null) return {price: parseFloat(g['05. price']), chg: parseFloat(g['10. change percent']) / 100, abs: parseFloat(g['09. change']), prev: parseFloat(g['08. previous close']), o: parseFloat(g['02. open']), h: parseFloat(g['03. high']), l: parseFloat(g['04. low']), day: String(g['07. latest trading day'] || ''), at: (res.cache && res.cache.storedAt) || Date.now()};
     if (g && typeof g === 'object' && !Object.keys(g).length) return {missing: true};
     const info = p.Information || p.Note || p['Error Message'];
     if (info) return /sparingly|per second|burst/i.test(info) ? {busy: true} : {limit: String(info)};
@@ -962,6 +1009,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopP
 
 /* ---------- boot ---------- */
 try { const s = JSON.parse(localStorage.getItem('watchPrefs') || 'null'); if (s && Array.isArray(s.added) && Array.isArray(s.removed)) prefs = {added: s.added.filter(x => typeof x === 'string' && TICK_RE.test(x)), removed: s.removed.filter(x => typeof x === 'string')}; } catch (e) {}
+syncToggles();
 applyRoute();
 (async () => { mcp = await claude.use('mcp'); invalidate(); if (mcp) { await pollOnce(false); ensurePrices(); schedule(); } })();
 (async () => {

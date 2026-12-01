@@ -22,7 +22,8 @@ def _r(x, n=4):
 def _series(feat: pd.DataFrame, with_sma: bool) -> list[dict]:
     rows = []
     for idx, r in feat.tail(SERIES_DAYS).iterrows():
-        row = {"d": idx.strftime("%Y-%m-%d"), "c": _r(r["Close"], 2)}
+        row = {"d": idx.strftime("%Y-%m-%d"), "o": _r(r["Open"], 2), "h": _r(r["High"], 2),
+               "l": _r(r["Low"], 2), "c": _r(r["Close"], 2)}
         if with_sma:
             row["s50"], row["s200"] = _r(r["sma50"], 2), _r(r["sma200"], 2)
         rows.append(row)
@@ -130,6 +131,9 @@ def watch_item(ticker: str, df: pd.DataFrame, name: str = "") -> dict:
         "reasons": [r for r in reasons if "nan" not in r],
         "rsi": _r(last["rsi"], 1), "ret_3m": _r(last["ret_60"]), "from_high": _r(last["drawdown_252"]),
         "d": [i.strftime("%Y-%m-%d") for i in tail.index],
+        "o": [_r(v, 2) for v in tail["Open"]],
+        "h": [_r(v, 2) for v in tail["High"]],
+        "l": [_r(v, 2) for v in tail["Low"]],
         "c": [_r(v, 2) for v in tail["Close"]],
     }
 
@@ -137,6 +141,13 @@ def watch_item(ticker: str, df: pd.DataFrame, name: str = "") -> dict:
 def build_watch(histories: dict, names: dict | None = None, failed: list | None = None) -> dict:
     names = names or {}
     items = [watch_item(t, df, names.get(t, "")) for t, df in histories.items() if len(df) >= 30]
+    # One dashboard document holds at most 256 KB: shorten chart history if a long watchlist would overflow it.
+    keep = SERIES_DAYS
+    while keep > 40 and len(dumps({"items": items})) > 240_000:
+        keep -= 20
+        for it in items:
+            for k in ("d", "o", "h", "l", "c"):
+                it[k] = it[k][-keep:]
     return {
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "items": items,
