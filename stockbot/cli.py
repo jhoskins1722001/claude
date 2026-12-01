@@ -153,7 +153,7 @@ def cmd_snapshot(a) -> int:
     from stockbot import analysis
 
     live_px = {t: float(m["Close"].iloc[-1]) for t, m in minutes.items() if len(m)}
-    ana = analysis.build(daily, live_px, with_options=not a.no_options)
+    ana = analysis.build(daily, live_px, with_options=not a.no_options, runs=history)
     ana["generated_at"] = status["generated_at"]
     (out / "analysis.json").write_text(snapshot.dumps(ana))
     reports_path = out / "reports.json"
@@ -162,6 +162,9 @@ def cmd_snapshot(a) -> int:
     except ValueError:
         reports = []
     reports_path.write_text(snapshot.dumps(report.archive(reports, status)))
+    # log today's month-ahead ML calls so they can be graded once the month has passed
+    run["ml"] = {t: s["ml"]["month"]["p"] for t, s in ana["stocks"].items() if s.get("ml")}
+    (out / "run.json").write_text(snapshot.dumps(run))
     history = [r for r in history if r.get("date") != run["date"]] + [run]
     history.sort(key=lambda r: r["date"], reverse=True)
     history_path.write_text(snapshot.dumps(history[:120]))

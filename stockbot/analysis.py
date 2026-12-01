@@ -273,9 +273,13 @@ def options_retry(ticker: str, price: float, rv_year, rv_month, tries: int = 3) 
     return None
 
 
-def build(histories: dict, prices: dict | None = None, with_options: bool = True) -> dict:
+def build(histories: dict, prices: dict | None = None, with_options: bool = True, runs: list | None = None) -> dict:
+    from stockbot import ml
+
     prices = prices or {}
     track = track_record(histories)
+    ppy = {t: per_year(df) for t, df in histories.items()}
+    models, ml_summary = ml.build(histories, histories.get("VOO"), ppy)
     out = {}
     for t, df in histories.items():
         price = prices.get(t) or float(df["Close"].iloc[-1])
@@ -288,5 +292,6 @@ def build(histories: dict, prices: dict | None = None, with_options: bool = True
         out[t] = {
             "odds": odds, "long": long_term(df), "swing": swing(df),
             "options": options_retry(t, price, rv_year, rv_month) if with_options and not t.startswith("^") and not t.endswith("-USD") else None,
+            "ml": models.get(t),
         }
-    return {"stocks": out, "track": track}
+    return {"stocks": out, "track": track, "ml": ml_summary, "ml_live": ml.live_record(runs or [], histories, ppy)}

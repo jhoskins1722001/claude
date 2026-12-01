@@ -193,6 +193,11 @@ html.noanim .tape div,html .tape.still div{animation:none;padding-left:16px}
 .burst{position:absolute;left:0;right:0;bottom:12px;text-align:center;font:700 13px ui-monospace,SFMono-Regular,Menlo,monospace;color:#ffe0a8;opacity:0;transition:opacity .4s;pointer-events:none}
 .burst.on{opacity:1}
 .pulsebar{display:grid;grid-template-columns:minmax(0,1fr) 92px 52px;gap:10px;align-items:center;font-size:13px;color:#cfd6dc}
+.focus{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:10px 12px 2px;border-top:1px solid rgb(255 255 255 / .08)}
+.focus::-webkit-scrollbar{display:none}
+.focus button{flex:none;min-height:32px;padding:3px 12px;border-radius:999px;font-size:13px;font-weight:700;background:rgb(255 255 255 / .06);color:#cfd6dc;border:1px solid rgb(255 255 255 / .1)}
+.focus button[aria-pressed=true]{background:#ffd27a;color:#0b0d10;border-color:#ffd27a;box-shadow:0 0 14px rgb(255 210 122 / .35)}
+.ro-main small{display:block;font-size:11px;color:#8d98a3;margin-top:3px}
 .readout{padding:14px 16px 16px;border-top:1px solid rgb(255 255 255 / .08);display:grid;gap:12px}
 .ro-main{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
 .ro-main b{font-size:clamp(34px,9vw,44px);font-weight:800;letter-spacing:-.02em;line-height:1;color:#ffe0a8}
@@ -328,6 +333,13 @@ html.noanim .tape div,html .tape.still div{animation:none;padding-left:16px}
 .secbars em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 /* evidence cards on each stock */
 .ev{margin-top:14px}
+.mlrow{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.mlrow>div:not(.dots){display:flex;flex-direction:column}
+.mlrow b{font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+.mlrow span{font-size:12px;color:var(--mute)}
+.mlrow .dots{margin-left:auto}
+.drv{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.drv li{display:flex;justify-content:space-between;font-size:14px}
 .ev h3{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 0 8px}
 .ev h3 small{font-size:12px;font-weight:600;color:var(--mute)}
 .ev .lead{font-size:15px;margin:0 0 8px}
@@ -519,8 +531,9 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
     <div class="hud"><span>Olympus core</span><span id="coreStatus"><b>Online</b></span></div>
     <div class="tape" id="tape" aria-hidden="true"></div>
     <div class="burst" id="burst" aria-live="polite"></div>
+    <div class="focus" id="focusBar" role="group" aria-label="Focus the core on"></div>
     <div class="legend"><span><i style="background:#3ecf8e"></i>up</span><span><i style="background:#ff7a66"></i>down</span><span><i style="background:#f6c25b"></i>flat</span><span><i style="background:#ffe0a8"></i>decision center</span><span>small dots: each 5-minute move today</span><span>drag to turn</span></div>
-    <div class="readout"><div class="ro-main"><b id="coreProb">–</b><span>Brain's output: chance VOO is higher in a month</span></div><div class="pulsebar" id="pulseRow"></div><div class="lobes" id="lobes"></div></div>
+    <div class="readout"><div class="ro-main"><b id="coreProb">–</b><span id="coreLbl">Brain's output: chance VOO is higher in a month</span></div><div class="pulsebar" id="pulseRow"></div><div class="lobes" id="lobes"></div></div>
   </div>
   <div class="cols">
     <div class="panel">
@@ -1273,11 +1286,24 @@ function rangeBarHtml(lo, mid, hi) {
   const a = Math.min(lo, 0), b = Math.max(hi, 0), X = v => ((v - a) / (b - a || 1) * 100).toFixed(1) + '%';
   return `<div class="rangebar"><span class="span" style="left:${X(lo)};right:calc(100% - ${X(hi)})"></span><span class="zero" style="left:${X(0)}"></span><span class="mid" style="left:${X(mid)}"></span></div><div class="rangelbl"><span>${esc(sg(lo))}</span><span>middle ${esc(sg(mid))}</span><span>${esc(sg(hi))}</span></div>`;
 }
+// The bot's own machine-learning forecast, with its tested record beside it.
+function mlHtml(t, M) {
+  if (!M || !M.month) return '';
+  const m = M.month, w = M.week, n20 = Math.round(m.p * 20), all = (analysisDoc.ml || {}).month || {};
+  const edge = num(m.acc) !== null ? m.acc - m.always_up : null;
+  const rec = num(m.acc) !== null ? `Tested on ${esc(shortT(t))}'s past (data it never saw): right <b>${esc(pct(m.acc))}</b> vs <b>${esc(pct(m.always_up))}</b> by always guessing "up".` : '';
+  const drv = (m.drivers || []).map(d => `<li><span>${esc(d.label)}</span><b class="${d.push >= 0 ? 'up' : 'down'}">${d.push >= 0 ? '▲ up' : '▼ down'}</b></li>`).join('');
+  return `<div class="panel ev mlc"><h3>ML forecast <small>${esc(M.verdict)}</small></h3>
+    <div class="mlrow"><div><b>${Math.round(m.p * 100)}%</b><span>higher in a month</span></div>${w ? `<div><b>${Math.round(w.p * 100)}%</b><span>higher in a week</span></div>` : ''}<div class="dots" aria-hidden="true">${dotsHtml(n20)}</div></div>
+    ${drv ? `<p class="small mute" style="margin:10px 0 4px">What's pushing it</p><ul class="drv">${drv}</ul>` : ''}
+    <p class="small" style="margin:10px 0 0">${rec}${edge !== null && Math.abs(edge) < .02 ? ' <span class="mute">No clear edge yet: treat it as the usual odds, not a tip.</span>' : ''}</p>
+    <p class="small mute x" style="margin:6px 0 0">One model learns from all ${esc((analysisDoc.ml || {}).stocks || '')} stocks at once (${esc(((analysisDoc.ml || {}).rows || 0).toLocaleString())} past days, ${esc((analysisDoc.ml || {}).features || '')} signals), retrains every refresh, and corrects its odds using what actually happened when it said similar things. Overall test: ${esc(pct(all.acc))} right vs ${esc(pct(all.always_up))} always-up.</p></div>`;
+}
 function evidenceHtml(t) {
   const A = analysisDoc && analysisDoc.stocks && analysisDoc.stocks[t];
   if (!A) return '<div class="panel ev"><p class="mute small" style="margin:0">Odds, long-term record, swing and options reads appear after the bot\'s next full scan of this stock.</p></div>';
   const o = A.odds, L = A.long, S = A.swing, O = A.options;
-  let h = '';
+  let h = mlHtml(t, A.ml);
   if (o && num(o.p_up) !== null) {
     const p = num(o.p_up_learned) ?? o.p_up, n20 = Math.round(p * 20);
     h += `<div class="panel ev"><h3>Odds for the next month <small>${esc(o.n)} past cases</small></h3>
@@ -1448,6 +1474,20 @@ function updateLive() {
   if ($('pulseRow')) $('pulseRow').innerHTML = `<span>Today's pulse<small style="display:block;color:#8d98a3;font-size:11px">${v.live ? 'live from the bot\'s 5-minute prices' : 'latest session'}</small></span><span class="bar" style="display:flex;height:8px;border-radius:4px;overflow:hidden;background:rgb(255 255 255 / .1)"><i style="display:block;width:${up / n * 100}%;background:#36d399"></i><i style="display:block;width:${(n - up - dn) / n * 100}%;background:#6c757d"></i><i style="display:block;width:${dn / n * 100}%;background:#ff6b6b"></i></span><em style="font-style:normal;text-align:right;color:#eef1f4;font-size:12px">${up}▲ ${dn}▼</em>`;
 }
 let burstTimer = 0;
+// What the core is focused on: the whole market (VOO's model) or one stock.
+core.focus = null;
+try { const f = localStorage.getItem('coreFocus'); if (f && TICK_RE.test(f)) core.focus = f; } catch (e) {}
+const shortT = t => t.replace(/-USD$/, '');
+function renderFocusBar() {
+  if (core.focus && !myList().includes(core.focus)) core.focus = null;
+  const items = [['', 'Market'], ...myList().map(t => [t, shortT(t)])];
+  $('focusBar').innerHTML = items.map(([t, lbl]) => `<button type="button" class="press" data-focus="${esc(t)}" aria-pressed="${String((core.focus || '') === t)}">${esc(lbl)}</button>`).join('');
+}
+function setFocus(t) {
+  core.focus = t || null; core.built = '';
+  try { if (core.focus) localStorage.setItem('coreFocus', core.focus); else localStorage.removeItem('coreFocus'); } catch (e) {}
+  renderBot();
+}
 const seeded = str => { let h = 2166136261; for (const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)) >>> 0) / 4294967296; };
 // Brain surface: two hemispheres (wider front-to-back), a groove down the middle, folds, flat underside, cerebellum at the back.
 function brainPoint(dx, dy, dz, rnd) {
@@ -1464,7 +1504,7 @@ function cerebellumPoint(rnd) {
   return {x: Math.cos(t) * r * .5, y: -.5 + u * .2 * (1 + .1 * Math.sin(20 * u)), z: -.72 + Math.sin(t) * r * .3};
 }
 function buildCore() {
-  const ins = networkInputs(), key = ins.map(x => x.t + x.sig.join('') + x.mag.map(v => v === null ? '' : v.toFixed(4)).join(',')).join('|') + (minuteDoc ? minuteDoc.generated_at : '');
+  const ins = networkInputs(), key = ins.map(x => x.t + x.sig.join('') + x.mag.map(v => v === null ? '' : v.toFixed(4)).join(',')).join('|') + (minuteDoc ? minuteDoc.generated_at : '') + '|' + (core.focus || '');
   if (key === core.built) return; core.built = key;
   const rnd = seeded('olympus-brain');
   // Cerebrum tissue: one dot per 5-minute price move today, for every stock (each stock is a band of the brain).
@@ -1473,9 +1513,9 @@ function buildCore() {
   if (moves.length < 200) ins.forEach(x => { const i = info(x.t); if (i.series) i.series.slice(-60).forEach((r, j, a) => { if (j) moves.push({r: r.c / a[j - 1].c - 1, t: x.t}); }); });
   core.cloud = [];
   const n = moves.length, ga = Math.PI * (3 - Math.sqrt(5));
-  moves.forEach((mv, i) => { const y = 1 - 2 * (i + .5) / n, rr = Math.sqrt(1 - y * y), a = i * ga * 7.0; core.cloud.push({...brainPoint(Math.cos(a) * rr, y, Math.sin(a) * rr, rnd), r: mv.r}); });
+  moves.forEach((mv, i) => { const y = 1 - 2 * (i + .5) / n, rr = Math.sqrt(1 - y * y), a = i * ga * 7.0; core.cloud.push({...brainPoint(Math.cos(a) * rr, y, Math.sin(a) * rr, rnd), r: mv.r, t: mv.t}); });
   // Cerebellum tissue: one dot per trading day of VOO over the past year.
-  const vs = info('VOO').series || [];
+  const vs = info(core.focus || 'VOO').series || [];
   vs.slice(-252).forEach((r, j, a) => { if (j) core.cloud.push({...cerebellumPoint(rnd), r: r.c / a[j - 1].c - 1, day: true}); });
   core.cloudNote = moves.length >= 200 && minuteDoc ? 'today' : 'recent days';
   core.neurons = [];
@@ -1522,27 +1562,30 @@ function drawCore(dt) {
   // the decision center glows a little each time a signal arrives
   core.flash *= Math.pow(.965, dt / 16);
   const g = ctx.createRadialGradient(C.x, C.y, 0, C.x, C.y, R * (.32 + .12 * core.flash));
-  const bth = core.breadth, mix = (a, b, k) => a.map((x, i) => Math.round(x + (b[i] - x) * k));
+  const fr = core.focus && core.ring.find(r => r.t === core.focus), bth = fr ? Math.max(0, Math.min(1, .5 + fr.chg * 25)) : core.breadth, mix = (a, b, k) => a.map((x, i) => Math.round(x + (b[i] - x) * k));
   const gc = bth >= .5 ? mix([255, 220, 150], [54, 211, 153], Math.min(1, (bth - .5) * 2.2)) : mix([255, 220, 150], [255, 107, 107], Math.min(1, (.5 - bth) * 2.2));
   g.addColorStop(0, `rgba(${gc.join(',')},${.55 + .4 * core.flash})`); g.addColorStop(1, `rgba(${gc.join(',')},0)`);
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(C.x, C.y, R * (.32 + .12 * core.flash), 0, 7); ctx.fill();
   // brain tissue as a point cloud, drawn in three depth bands
   const P = core.cloud.map(proj);
   // each tissue dot is one real price move: green up, red down, grey flat; bigger moves are brighter
-  [[-9, -.25, .35], [-.25, .3, .65], [.3, 9, 1]].forEach(([a, b, dep]) => [['62,207,142', 1], ['255,107,107', -1], ['170,182,196', 0]].forEach(([col, sgn]) => [0, 1].forEach(big => {
-    ctx.fillStyle = `rgba(${col},${(big ? .85 : .38) * dep})`;
-    core.cloud.forEach((d, i) => { const th = d.day ? .002 : .0004, sg = d.r > th ? 1 : d.r < -th ? -1 : 0; if (sg !== sgn || (Math.abs(d.r) > (d.day ? .012 : .002)) !== !!big) return; const q = P[i]; if (q.z >= a && q.z < b) ctx.fillRect(q.x - .8, q.y - .8, (big ? 2.2 : 1.6) * q.k, (big ? 2.2 : 1.6) * q.k); });
-  })));
+  const F = core.focus;
+  [[-9, -.25, .35], [-.25, .3, .65], [.3, 9, 1]].forEach(([a, b, dep]) => [['62,207,142', 1], ['255,107,107', -1], ['170,182,196', 0]].forEach(([col, sgn]) => [0, 1].forEach(big => [0, 1].forEach(hi => {
+    if (!F && hi) return;
+    ctx.fillStyle = `rgba(${col},${(big ? .85 : .38) * dep * (F && !hi ? .22 : 1)})`;
+    const sz = (big ? 2.2 : 1.6) * (F && hi ? 1.6 : 1);
+    core.cloud.forEach((d, i) => { if (F && (hi ? !(d.day || d.t === F) : (d.day || d.t === F))) return; const th = d.day ? .002 : .0004, sg = d.r > th ? 1 : d.r < -th ? -1 : 0; if (sg !== sgn || (Math.abs(d.r) > (d.day ? .012 : .002)) !== !!big) return; const q = P[i]; if (q.z >= a && q.z < b) ctx.fillRect(q.x - .8, q.y - .8, sz * q.k, sz * q.k); });
+  }))));
   // neurons fire on their own clock; each firing sends a signal to the center and sometimes to a neighbour
   const N = core.neurons.map(proj);
   core.neurons.forEach((n, i) => {
-    n.next -= dt * core.pace;
+    n.next -= dt * core.pace * (core.focus && n.t !== core.focus ? .25 : 1);
     if (n.next <= 0) {
       n.next = Math.max(900, 6500 / (1 + Math.abs(n.mag || 0) * LOBES[n.lobe].k)) * (.7 + Math.random() * .6);
       core.sparks.push({i, age: 0});
       core.pulses.push({from: i, to: -1, t: 0, sp: .00045 + Math.random() * .0002});
       if (n.near.length && Math.random() < .45) core.pulses.push({from: i, to: core.neurons.indexOf(n.near[Math.random() * n.near.length | 0]), t: 0, sp: .0012});
-      if (N[i].z > .05 && core.tags.length < 4 && Math.abs(n.mag || 0) > READ_TH[n.lobe]) core.tags.push({i, age: 0});
+      if ((core.focus ? n.t === core.focus : N[i].z > .05 && Math.abs(n.mag || 0) > READ_TH[n.lobe]) && core.tags.length < 4) core.tags.push({i, age: 0});
     }
   });
   const bez = (a, c, b, t) => ({x: (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * c.x + t * t * b.x, y: (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * c.y + t * t * b.y});
@@ -1553,14 +1596,17 @@ function drawCore(dt) {
     if (pu.t >= 1) { if (pu.to < 0) core.flash = Math.min(1, core.flash + .06); else core.sparks.push({i: pu.to, age: 0, weak: true}); return false; }
     const ctl = {x: (a.x + b.x) / 2 + (cy - (a.y + b.y) / 2) * .15, y: (a.y + b.y) / 2 - R * .12};
     const v = core.neurons[pu.from].v, p1 = bez(a, ctl, b, pu.t), p0 = bez(a, ctl, b, Math.max(0, pu.t - .12));
-    ctx.strokeStyle = `rgba(${tone(v)},${pu.to < 0 ? .85 : .5})`; ctx.lineWidth = pu.to < 0 ? 2 : 1.2;
+    const dim = core.focus && core.neurons[pu.from].t !== core.focus ? .25 : 1;
+    ctx.strokeStyle = `rgba(${tone(v)},${(pu.to < 0 ? .85 : .5) * dim})`; ctx.lineWidth = pu.to < 0 ? (dim < 1 ? 1.2 : 2.4) : 1.2;
     ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.quadraticCurveTo((p0.x + p1.x) / 2, (p0.y + p1.y) / 2, p1.x, p1.y); ctx.stroke();
     ctx.fillStyle = `rgba(${tone(v)},1)`; ctx.beginPath(); ctx.arc(p1.x, p1.y, pu.to < 0 ? 2.2 : 1.5, 0, 7); ctx.fill();
     return true;
   });
   // resting neurons, then firing flashes
   const order = N.map((q, i) => i).sort((a, b) => N[a].z - N[b].z);
-  order.forEach(i => { const q = N[i], a = .35 + .55 * (q.z + 1.2) / 2.4; ctx.fillStyle = `rgba(${tone(core.neurons[i].v)},${a})`; ctx.beginPath(); ctx.arc(q.x, q.y, 2.4 * q.k, 0, 7); ctx.fill(); });
+  order.forEach(i => { const q = N[i], nn = core.neurons[i], on = !core.focus || nn.t === core.focus, a = (.35 + .55 * (q.z + 1.2) / 2.4) * (on ? 1 : .25), rad = (on && core.focus ? 5 : 2.4) * q.k;
+    if (on && core.focus) { const gl = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, rad * 3); gl.addColorStop(0, `rgba(${tone(nn.v)},.35)`); gl.addColorStop(1, `rgba(${tone(nn.v)},0)`); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(q.x, q.y, rad * 3, 0, 7); ctx.fill(); }
+    ctx.fillStyle = `rgba(${tone(nn.v)},${a})`; ctx.beginPath(); ctx.arc(q.x, q.y, rad, 0, 7); ctx.fill(); });
   core.sparks = core.sparks.filter(sp => {
     sp.age += dt; const k = sp.age / 600; if (k >= 1) return false;
     const q = N[sp.i], c = tone(core.neurons[sp.i].v);
@@ -1638,6 +1684,7 @@ function renderSpx() {
   $('spxSec').innerHTML = secs.map(x => { const w = Math.abs(x.month) / mx * 50; return `<div><span>${esc(x.name)}</span><span class="track2"><i style="${x.month >= 0 ? `left:50%;width:${w}%;background:var(--up)` : `right:50%;width:${w}%;background:var(--down)`}"></i></span><em class="${cls(x.month)}">${esc(pct(x.month, true))}</em></div>`; }).join('');
 }
 function renderBot() {
+  renderFocusBar();
   buildCore();
   if (!core.ring.length) updateLive();
   renderReport();
@@ -1657,9 +1704,21 @@ function renderBot() {
   const rt = reportDoc && new Date(reportDoc.generated_at), tt = rt && !isNaN(rt) ? rt : t;
   $('briefTime').textContent = tt && !isNaN(tt) ? 'Written ' + tt.toLocaleString(undefined, {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : '';
   const ins2 = networkInputs();
-  $('coreProb').textContent = snap && snap.etf && num(snap.etf.prediction.prob_up) !== null ? Math.round(snap.etf.prediction.prob_up * 100) + '%' : '–';
-  $('lobes').innerHTML = LOBES.map((L, j) => { const v = ins2.map(x => x.sig[j]), u = v.filter(x => x > 0).length, d = v.filter(x => x < 0).length, n = v.length || 1;
-    return `<div><span>${esc(L.check)}<small>${esc(L.lobe)}</small></span><span class="bar"><i style="width:${u / n * 100}%;background:#3ecf8e"></i><i style="width:${(n - u - d) / n * 100}%;background:#6c757d"></i><i style="width:${d / n * 100}%;background:#ff7a66"></i></span><em>${u}▲ ${d}▼</em></div>`; }).join('');
+  const F = core.focus;
+  if (!F) {
+    $('coreProb').textContent = snap && snap.etf && num(snap.etf.prediction.prob_up) !== null ? Math.round(snap.etf.prediction.prob_up * 100) + '%' : '–';
+    $('coreLbl').innerHTML = `Brain's output: chance VOO is higher in a month<small>Market view · VOO prediction model</small>`;
+    $('lobes').innerHTML = LOBES.map((L, j) => { const v = ins2.map(x => x.sig[j]), u = v.filter(x => x > 0).length, d = v.filter(x => x < 0).length, n = v.length || 1;
+      return `<div><span>${esc(L.check)}<small>${esc(L.lobe)}</small></span><span class="bar"><i style="width:${u / n * 100}%;background:#3ecf8e"></i><i style="width:${(n - u - d) / n * 100}%;background:#6c757d"></i><i style="width:${d / n * 100}%;background:#ff7a66"></i></span><em>${u}▲ ${d}▼</em></div>`; }).join('');
+  } else {
+    const A = analysisDoc && analysisDoc.stocks && analysisDoc.stocks[F], M = A && A.ml && A.ml.month, o = A && A.odds;
+    const p = M ? M.p : o ? (num(o.p_up_learned) ?? o.p_up) : null;
+    $('coreProb').textContent = num(p) === null ? '–' : Math.round(p * 100) + '%';
+    $('coreLbl').innerHTML = `Chance ${esc(shortT(F))} is higher in a month<small>${M ? `ML model · tested right ${esc(pct(M.acc))} vs ${esc(pct(M.always_up))} guessing up` : o && o.n ? `From ${esc(o.n)} similar past setups` : 'Not enough history yet'}</small>`;
+    const R = stockReadings(F), mx = Math.max(...R.mag.map(v => Math.abs(v || 0)), .001);
+    $('lobes').innerHTML = LOBES.map((L, j) => { const v = R.mag[j], w = v === null ? 0 : Math.abs(v) / mx * 50;
+      return `<div><span>${esc(L.check)}<small>${esc(L.lobe)}</small></span><span class="bar" style="position:relative;background:rgb(255 255 255 / .06)"><i style="position:absolute;top:0;bottom:0;${v >= 0 ? `left:50%;width:${w}%;background:#3ecf8e` : `right:50%;width:${w}%;background:#ff7a66`}"></i></span><em class="${v === null ? '' : v >= 0 ? 'up' : 'down'}">${v === null ? '–' : (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(1) + '%'}</em></div>`; }).join('');
+  }
   const vm2 = minuteBars('VOO'), vl2 = vm2 && vm2[vm2.length - 1];
   $('coreStatus').innerHTML = !snap ? '<b>Loading</b>' : vl2 && vl2.d.slice(0, 10) > snap.etf.quote.as_of ? `<b>Live</b> · ${esc(new Date(vl2.d.replace(' ', 'T')).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'}))} ET` : `<b>Online</b> · ${esc(new Date(snap.etf.quote.as_of + 'T12:00:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric'}))} close`;
   const bt = snap && snap.etf && snap.etf.prediction.backtest, ins = networkInputs();
@@ -1669,6 +1728,8 @@ function renderBot() {
     ['Hit rate vs. "always up"', bt ? `${pct(bt.accuracy)} vs ${pct(bt.baseline_accuracy)}` : '–'], ['Data source', 'Market closing prices'],
   ].map(([k, v]) => `<div><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('');
 }
+
+$('focusBar').addEventListener('click', e => { const b = e.target.closest('[data-focus]'); if (b) setFocus(b.dataset.focus); });
 
 /* ---------- Stocks tab: edit (remove / restore) ---------- */
 let toastTimer = 0, undoFn = null;

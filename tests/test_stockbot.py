@@ -185,3 +185,24 @@ def test_build_long_bars_and_returns():
     assert out["ret"]["1M"] is not None and out["ret"]["20Y"] is None  # not enough history for 20 years
     assert len(out["m"]["t"]) == len(out["m"]["c"]) > 60 and len(out["w"]["c"]) > 200
     assert out["w"]["t"][-1] == df.index[-1].strftime("%Y-%m-%d")
+
+
+def test_ml_pooled_forecast():
+    import numpy as np
+    import pandas as pd
+
+    from stockbot import analysis, ml
+
+    rng = np.random.default_rng(3)
+    idx = pd.bdate_range("2014-01-01", periods=1600)
+    hist = {}
+    for t, drift in (("VOO", .0004), ("AAA", .0006), ("BBB", -.0001)):
+        c = 100 * np.exp(np.cumsum(rng.normal(drift, .012, len(idx))))
+        hist[t] = pd.DataFrame({"Open": c, "High": c * 1.01, "Low": c * .99, "Close": c, "Volume": 1e6}, index=idx)
+    per, summ = ml.build(hist, hist["VOO"], {t: analysis.per_year(d) for t, d in hist.items()})
+    assert set(per) == {"VOO", "AAA", "BBB"}
+    m = per["AAA"]["month"]
+    assert 0 < m["p"] < 1 and m["horizon"] in (21, 22) and m["n_test"] > 100
+    assert summ["month"]["n_test"] > 300 and per["AAA"]["week"]["horizon"] == 5
+    runs = [{"date": idx[100].strftime("%Y-%m-%d"), "ml": {"AAA": .7}}]
+    assert ml.live_record(runs, hist, {"AAA": 252})["n"] == 1
