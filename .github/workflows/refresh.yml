@@ -5,7 +5,7 @@ name: Refresh Olympus Stockbot
 
 on:
   schedule:
-    - cron: "*/15 13-21 * * 1-5"   # UTC; scripts/market_gate.py keeps only 9:30 AM-4:30 PM Eastern
+    - cron: "4,19,34,49 13-21 * * 1-5"   # UTC, off the busy :00/:15/:30/:45 slots; scripts/market_gate.py keeps only 9:30 AM-4:30 PM Eastern
   workflow_dispatch: {}            # "Run workflow" button for a manual refresh
 
 permissions:
