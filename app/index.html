@@ -270,6 +270,32 @@ details.nums[open] summary::after{content:"−"}
 .pat p{margin:2px 0 6px;font-size:13px;color:var(--mute)}
 .pat .chips{gap:6px}
 .pat .chip{min-height:30px;padding:2px 10px;text-decoration:none;display:inline-flex;align-items:center}
+/* Reports tab + S&P analysis */
+.daylist{list-style:none;margin:0;padding:0}
+.daylist > li{border-top:1px solid var(--line)}
+.daylist > li:first-child{border-top:0}
+.daylist summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 4px}
+.daylist summary::-webkit-details-marker{display:none}
+.daylist summary .d{font-weight:800;font-size:15px}
+.daylist summary .h{font-size:14px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.daylist summary .chev{color:var(--mute);transition:transform .2s}
+.daylist details[open] summary .chev{transform:rotate(90deg)}
+.daylist details > .report{padding:0 4px 16px 28px}
+.daylist summary i{width:10px;height:10px;border-radius:50%;background:var(--mute)}
+.daylist summary i.up{background:var(--up)}.daylist summary i.down{background:var(--down)}
+.spx{margin-top:16px}
+.spx-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.spx-top b{font-size:28px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.retgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.retgrid div{border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.retgrid span{display:block;font-size:12px;color:var(--mute)}
+.retgrid b{font-variant-numeric:tabular-nums}
+.secbars{display:grid;gap:6px;margin:10px 0 4px}
+.secbars div{display:grid;grid-template-columns:minmax(0,9.5em) 1fr 58px;gap:10px;align-items:center;font-size:13px}
+.secbars .track2{position:relative;height:10px}
+.secbars .track2::before{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--line)}
+.secbars .track2 i{position:absolute;top:0;height:100%;border-radius:3px}
+.secbars em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 .erow{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 8px;border-bottom:1px solid var(--line)}
 .rm{width:32px;height:32px;min-height:32px;border-radius:50%;padding:0;border:0;background:var(--down);color:#fff;font-size:22px;line-height:1;display:grid;place-items:center}
 .restore{margin-top:14px}
@@ -361,7 +387,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <a class="press" href="#stocks" data-v="stocks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Stocks</a>
   <a class="press botTab" href="#bot" data-v="bot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><circle cx="4.5" cy="6" r="1.6"/><circle cx="19.5" cy="6" r="1.6"/><circle cx="4.5" cy="18" r="1.6"/><circle cx="19.5" cy="18" r="1.6"/><path d="M6 7l3.5 3M18 7l-3.5 3M6 17l3.5-3M18 17l-3.5-3"/></svg>Bot</a>
   <a class="press" href="#trades" data-v="trades"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M8 6V4h8v2M3 12h18"/></svg>My trades</a>
-  <a class="press" href="#history" data-v="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</a>
+  <a class="press" href="#history" data-v="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Reports</a>
 </nav>
 
 <main class="pad"><div class="wrap">
@@ -459,7 +485,10 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
 </section>
 
 <section class="view" id="v-history" hidden>
-  <h1>Signal history</h1>
+  <h1>Daily reports</h1>
+  <p class="mute small" style="margin-top:-4px">The bot keeps one report per trading day. Tap a day to read it.</p>
+  <ul class="daylist" id="dayList"></ul>
+  <h2 style="margin-top:26px">VOO signal history</h2>
   <div class="scroll"><table><thead><tr><th>Date</th><th>Bot's call on VOO</th><th>Trend</th><th class="n">P(up 20d)</th><th class="n">VOO</th><th class="n hn">NVDA</th></tr></thead><tbody id="runs"></tbody></table></div>
   <div class="panel" style="margin-top:18px">
     <h3>About this app</h3>
@@ -483,6 +512,14 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
       <div class="fig" id="vooFig"></div>
       <div class="stylebar"><span class="range" data-style role="group" aria-label="Chart style"><button type="button" data-s="line" aria-pressed="true">Line</button><button type="button" data-s="candle" aria-pressed="false">Candles</button></span><span class="mute small" id="vooKey"></span></div>
       <div class="stats" id="vooStats"></div>
+      <div class="panel spx" id="spxPanel" hidden>
+        <div class="spx-top"><h3 style="margin:0">S&amp;P 500 analysis</h3><span class="mute small" id="spxAsOf"></span></div>
+        <div class="spx-top" style="margin-top:6px"><b id="spxLevel"></b><span class="trend" id="spxTone"></span></div>
+        <div class="retgrid" id="spxRet"></div>
+        <div class="report"><ul id="spxLines"></ul></div>
+        <h4 style="margin:14px 0 2px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)">Sectors, past month</h4>
+        <div class="secbars" id="spxSec"></div>
+      </div>
     </div>
     <div class="panel">
       <h3>Why the bot thinks this</h3>
@@ -1072,6 +1109,7 @@ function renderTrades() {
     : `<tr><td colspan="7" class="mute">No trades yet.</td></tr>`;
 }
 function renderRuns() {
+  renderDays();
   $('runs').innerHTML = runs.length ? runs.map(r => `<tr><td>${esc(r.date)}</td><td><b class="trend ${callWord(r.signal).c}" style="font-size:14px">${esc(callWord(r.signal).w)}</b></td><td>${esc(mood(r.trend_score).w)}</td><td class="n">${pct(num(r.prob_up))}</td><td class="n">${usd(num(r.etf_close))}</td><td class="n hn">${usd(num(r.stock_close))}</td></tr>`).join('')
     : `<tr><td colspan="6" class="mute">The bot's daily scans will list here.</td></tr>`;
 }
@@ -1108,6 +1146,7 @@ function renderVoo() {
   $('score').textContent = (sc > 0 ? '+' : '') + sc; meter($('meter'), sc);
   $('checks').innerHTML = checksHtml(p.reasons);
   $('horizons').innerHTML = (e.horizons || []).map(h => `<tr><td>${esc(h.horizon)} days</td><td class="n">${pct(h.prob_up)}</td><td class="n">${pct(h.accuracy)}</td><td class="n">${pct(h.baseline)}</td></tr>`).join('');
+  renderSpx();
   $('edgeNote').textContent = b && num(b.accuracy) !== null ? `Tested on ${Math.round(b.n_predictions)} past calls it never trained on: right ${pct(b.accuracy)} of the time, versus ${pct(b.baseline_accuracy)} for simply assuming VOO rises.` : '';
 }
 let chartOpts = {scrub: true, vol: true, base: true};
@@ -1362,16 +1401,37 @@ function buildBrief() {
 function nextBrief() { if (!briefLines.length) return; briefIdx = (briefIdx + 1) % briefLines.length; markBrief(); }
 function markBrief() { $('brief').querySelectorAll('li').forEach((li, i) => li.classList.toggle('on', i <= briefIdx)); }
 const toneDot = t => `<i class="${t === 'up' ? 'up' : t === 'down' ? 'down' : ''}"></i>`;
-function renderReport() {
-  const r = reportDoc;
-  if (!r || !Array.isArray(r.sections)) { $('report').innerHTML = '<p class="mute small">The bot writes its status report each time it runs.</p>'; return; }
-  let h = `<p class="hl">${esc(r.headline)}</p>`;
+function reportHtml(r, noHead) {
+  let h = noHead ? '' : `<p class="hl">${esc(r.headline)}</p>`;
   r.sections.forEach(sec => {
     h += `<h4>${esc(sec.title)}</h4>`;
     if (Array.isArray(sec.items)) h += `<ul>${sec.items.map(it => `<li>${toneDot(it.tone)}<span>${esc(it.text)}</span></li>`).join('')}</ul>`;
     if (Array.isArray(sec.patterns)) h += sec.patterns.map(p => `<div class="pat"><b class="trend ${p.tone === 'up' ? 'up' : p.tone === 'down' ? 'down' : 'mid'}" style="font-size:15px">${esc(p.label)}</b><p>${esc(p.why)}</p><div class="chips">${(p.tickers || []).map(t => `<a class="chip press" href="#s/${encodeURIComponent(t)}">${esc(t)}</a>`).join('')}</div></div>`).join('');
   });
-  $('report').innerHTML = h;
+  return h;
+}
+function renderReport() {
+  const r = reportDoc;
+  $('report').innerHTML = r && Array.isArray(r.sections) ? reportHtml(r) : '<p class="mute small">The bot writes its status report each time it runs.</p>';
+}
+let reportsArchive = [];
+function renderDays() {
+  const list = reportsArchive.filter(r => r && typeof r.day === 'string' && Array.isArray(r.sections));
+  $('dayList').innerHTML = list.length ? list.map((r, k) => `<li><details${k === 0 ? ' open' : ''}><summary><i class="${r.tone === 'up' ? 'up' : r.tone === 'down' ? 'down' : ''}"></i><span><span class="d">${esc(new Date(r.day + 'T12:00:00').toLocaleDateString(undefined, {weekday: 'short', month: 'short', day: 'numeric'}))}${k === 0 && r.live ? ' · live' : ''}</span><div class="h">${esc(r.headline)}</div></span><span class="chev">›</span></summary><div class="report">${reportHtml(r, true)}</div></details></li>`).join('')
+    : '<li class="mute small" style="padding:12px 0">Reports appear here after the bot runs.</li>';
+}
+function renderSpx() {
+  const a = reportDoc && reportDoc.sp500;
+  $('spxPanel').hidden = !a;
+  if (!a) return;
+  $('spxAsOf').textContent = 'as of ' + new Date(a.as_of + 'T12:00:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
+  $('spxLevel').textContent = a.level.toLocaleString(undefined, {maximumFractionDigits: 2});
+  $('spxTone').className = 'trend ' + (a.tone === 'up' ? 'up' : a.tone === 'down' ? 'down' : 'mid'); $('spxTone').style.fontSize = '15px';
+  $('spxTone').textContent = {up: 'Constructive', down: 'Weak', mid: 'Mixed signals'}[a.tone] || '';
+  $('spxRet').innerHTML = Object.entries(a.returns || {}).filter(([, v]) => num(v) !== null).map(([k, v]) => `<div><span>${esc(k[0].toUpperCase() + k.slice(1))}</span><b class="${cls(v)}">${esc(pct(v, true))}</b></div>`).join('');
+  $('spxLines').innerHTML = (a.lines || []).concat([{text: a.summary, tone: a.tone}]).map(it => `<li>${toneDot(it.tone)}<span>${esc(it.text)}</span></li>`).join('');
+  const secs = a.sectors || [], mx = Math.max(...secs.map(x => Math.abs(x.month)), .01);
+  $('spxSec').innerHTML = secs.map(x => { const w = Math.abs(x.month) / mx * 50; return `<div><span>${esc(x.name)}</span><span class="track2"><i style="${x.month >= 0 ? `left:50%;width:${w}%;background:var(--up)` : `right:50%;width:${w}%;background:var(--down)`}"></i></span><em class="${cls(x.month)}">${esc(pct(x.month, true))}</em></div>`; }).join('');
 }
 function renderBot() {
   buildCore();
@@ -1690,7 +1750,8 @@ applyRoute();
 // While the market is open the page re-checks every 5 minutes, so new data shows up without a reload.
 async function loadBotData() {
   const get = async f => { const r = await fetch('data/' + f + '?t=' + Math.floor(Date.now() / 60000), {cache: 'no-cache'}); if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); };
-  const [L, W, K, R, M, P] = await Promise.allSettled([get('latest.json'), get('watch.json'), get('week.json'), get('runs.json'), get('minute.json'), get('report.json')]);
+  const [L, W, K, R, M, P, A] = await Promise.allSettled([get('latest.json'), get('watch.json'), get('week.json'), get('runs.json'), get('minute.json'), get('report.json'), get('reports.json')]);
+  if (A.status === 'fulfilled' && Array.isArray(A.value)) reportsArchive = A.value;
   if (P.status === 'fulfilled' && P.value && P.value.headline) reportDoc = P.value;
   if (L.status === 'fulfilled' && L.value && L.value.etf) { snap = L.value; dataError = false; } else if (!snap) dataError = true;
   if (W.status === 'fulfilled' && W.value && Array.isArray(W.value.items)) watchDoc = W.value;

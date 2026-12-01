@@ -62,7 +62,7 @@ def main() -> None:
     (SITE / "index.html").write_text(head + body + "\n</body>\n</html>\n")
     shutil.copytree(APP / "brand", SITE / "brand")
     shutil.copy(APP / "thumb.jpg", SITE / "thumb.jpg")
-    for name in ("latest", "watch", "week", "minute", "runs", "report"):
+    for name in ("latest", "watch", "week", "minute", "runs", "report", "reports"):
         src = SNAP / f"{name}.json"
         if src.exists():
             shutil.copy(src, SITE / "data" / f"{name}.json")

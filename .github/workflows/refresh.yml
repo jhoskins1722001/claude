@@ -42,6 +42,7 @@ jobs:
           pip install -q -r requirements.txt
           mkdir -p data/snapshot
           cp site/data/runs.json data/snapshot/runs.json 2>/dev/null || true
+          cp site/data/reports.json data/snapshot/reports.json 2>/dev/null || true
           python -m stockbot snapshot
           SITE_URL=https://olympus-stockbot.netlify.app python scripts/build_site.py
 

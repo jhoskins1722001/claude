@@ -128,8 +128,27 @@ def cmd_snapshot(a) -> int:
     history.sort(key=lambda r: r.get("date", ""), reverse=True)
     daily = dict(histories)
     daily.setdefault(a.etf.upper(), etf_df)
-    status = report.build(snap, watch, daily, minutes, history, snapshot.DEFAULT_WATCH)
+    sp = None
+    try:
+        idx = data.fetch_history("^GSPC", period="10y")
+        extra = {}
+        for t in ["^VIX", "RSP", "SPY", *report.SECTORS]:
+            try:
+                extra[t] = data.fetch_history(t, period="1y")
+            except data.DataError:
+                pass
+        sp = report.sp500_analysis(idx, extra.get("^VIX"), extra.get("RSP"), extra.get("SPY"),
+                                   {t: extra[t] for t in report.SECTORS if t in extra})
+    except data.DataError as exc:
+        print(f"S&P 500 analysis skipped: {exc}")
+    status = report.build(snap, watch, daily, minutes, history, snapshot.DEFAULT_WATCH, sp)
     (out / "report.json").write_text(snapshot.dumps(status))
+    reports_path = out / "reports.json"
+    try:
+        reports = json.loads(reports_path.read_text()) if reports_path.exists() else []
+    except ValueError:
+        reports = []
+    reports_path.write_text(snapshot.dumps(report.archive(reports, status)))
     history = [r for r in history if r.get("date") != run["date"]] + [run]
     history.sort(key=lambda r: r["date"], reverse=True)
     history_path.write_text(snapshot.dumps(history[:120]))
@@ -139,7 +158,7 @@ def cmd_snapshot(a) -> int:
     print(f"watchlist: {len(watch['items'])} scanned" + (f", not found: {', '.join(failed)}" if failed else ""))
     print(f"hourly 5-day bars: {len(hourly)} stocks · 5-minute bars: {len(minutes)} stocks")
     print(f"report: {status['headline']}")
-    print(f"wrote latest.json, run.json, runs.json, watch.json, week.json, minute.json and report.json to {out} (market date {snap['etf']['quote']['as_of']})")
+    print(f"wrote latest.json, run.json, runs.json, watch.json, week.json, minute.json, report.json and reports.json to {out} (market date {snap['etf']['quote']['as_of']})")
     return 0
 
 

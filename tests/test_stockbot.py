@@ -144,3 +144,18 @@ def test_status_report_patterns_and_memory():
     changed = next(s for s in r["sections"] if s["title"].startswith("What changed"))
     assert any("DDD flipped from Rising" in i["text"] for i in changed["items"])
     assert r["headline"].endswith(".")
+
+
+def test_sp500_analysis_and_archive():
+    from stockbot import report
+    idx = synthetic_prices(n=600, drift=0.0008, seed=9)
+    sec = {"XLK": synthetic_prices(n=300, drift=0.002, seed=1), "XLU": synthetic_prices(n=300, drift=-0.001, seed=2),
+           "XLP": synthetic_prices(n=300, seed=5), "XLY": synthetic_prices(n=300, drift=0.001, seed=6)}
+    a = report.sp500_analysis(idx, None, synthetic_prices(n=300, seed=7), synthetic_prices(n=300, seed=8), sec)
+    assert a["tone"] in {"up", "down", "mid"} and a["lines"] and a["sectors"][0]["month"] >= a["sectors"][-1]["month"]
+    assert any("sectors this month" in l["text"] for l in a["lines"])
+    r1 = {"as_of": "2026-12-01 1:50 PM", "headline": "a"}
+    r2 = {"as_of": "2026-12-01 4:15 PM", "headline": "b"}
+    r3 = {"as_of": "2026-12-02 10:00 AM", "headline": "c"}
+    arch = report.archive(report.archive(report.archive([], r1), r2), r3)
+    assert [r["day"] for r in arch] == ["2026-12-02", "2026-12-01"] and arch[1]["headline"] == "b"

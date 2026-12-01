@@ -88,7 +88,8 @@ def trend_word(score) -> str:
     return "Rising" if score is not None and score >= 2 else "Falling" if score is not None and score <= -2 else "Mixed"
 
 
-def build(snap: dict, watch: dict, daily: dict, minutes: dict, history: list, names: dict | None = None) -> dict:
+def build(snap: dict, watch: dict, daily: dict, minutes: dict, history: list, names: dict | None = None,
+          sp500: dict | None = None) -> dict:
     names = names or {}
     etf = snap["etf"]
     pred = etf["prediction"]
@@ -127,6 +128,10 @@ def build(snap: dict, watch: dict, daily: dict, minutes: dict, history: list, na
             lines.append({"text": f"Biggest gain: {hi[0]} {_signed(hi[1]['chg'])}. Biggest drop: {lo[0]} {_signed(lo[1]['chg'])}.", "tone": "mid", "tickers": [hi[0], lo[0]]})
     if lines:
         sections.append({"title": "Today's session" if live else "Latest session", "items": lines})
+
+    # ---- S&P 500 analysis ----
+    if sp500:
+        sections.append({"title": "S&P 500 analysis", "items": sp500["lines"] + [{"text": sp500["summary"], "tone": sp500["tone"]}]})
 
     # ---- trend patterns ----
     reads = {t: classify(df) for t, df in daily.items() if len(df) >= 30}
@@ -216,6 +221,7 @@ def build(snap: dict, watch: dict, daily: dict, minutes: dict, history: list, na
         "headline": headline,
         "tone": tone,
         "sections": sections,
+        "sp500": sp500,
     }
 
 
@@ -224,3 +230,101 @@ def memory_entry(run: dict, watch: dict) -> dict:
     run = dict(run)
     run["stocks"] = {i["ticker"]: {"s": i.get("trend_score"), "c": i.get("close")} for i in watch.get("items", [])}
     return run
+
+
+# ---------------------------------------------------------------- S&P 500 analysis
+SECTORS = {
+    "XLK": "Technology", "XLC": "Communication", "XLY": "Consumer discretionary", "XLF": "Financials",
+    "XLV": "Health care", "XLI": "Industrials", "XLE": "Energy", "XLB": "Materials",
+    "XLP": "Consumer staples", "XLU": "Utilities", "XLRE": "Real estate",
+}
+GROWTH, DEFENSIVE = ("XLK", "XLY", "XLC"), ("XLP", "XLU", "XLV")
+
+
+def _ret(c: pd.Series, n: int) -> float | None:
+    c = c.dropna()
+    return float(c.iloc[-1] / c.iloc[-1 - n] - 1) if len(c) > n else None
+
+
+def sp500_analysis(gspc: pd.DataFrame, vix: pd.DataFrame | None = None, rsp: pd.DataFrame | None = None,
+                   spy: pd.DataFrame | None = None, sectors: dict | None = None) -> dict:
+    """Read the S&P 500 index: returns, trend, distance from its high, fear gauge, breadth and sectors."""
+    c = gspc["Close"].dropna()
+    last, idx = float(c.iloc[-1]), c.index
+    ytd_base = c[c.index.year < idx[-1].year]
+    out = {
+        "level": last, "as_of": idx[-1].strftime("%Y-%m-%d"),
+        "returns": {"day": _ret(c, 1), "week": _ret(c, 5), "month": _ret(c, 21), "3 months": _ret(c, 63),
+                    "year to date": float(last / ytd_base.iloc[-1] - 1) if len(ytd_base) else None, "1 year": _ret(c, 252)},
+    }
+    ath = float(c.max()); out["ath"] = ath; out["ath_date"] = c.idxmax().strftime("%Y-%m-%d"); out["from_ath"] = last / ath - 1
+    sma50, sma200 = float(c.tail(50).mean()), float(c.tail(200).mean())
+    out["above50"], out["above200"] = last > sma50, last > sma200
+    lines = []
+    r = out["returns"]
+    trend = ("in a healthy uptrend" if out["above50"] and out["above200"] else
+             "above its long-term trend but below its 50-day average, a short-term pullback" if out["above200"] else
+             "below its 200-day average, a weak long-term trend" if not out["above50"] else
+             "bouncing back above its 50-day average but still below its long-term trend")
+    lines.append({"text": f"The S&P 500 is at {last:,.0f}, {trend}.", "tone": "up" if out["above200"] else "down"})
+    if out["from_ath"] > -0.01:
+        lines.append({"text": f"It is at or within 1% of its all-time high ({ath:,.0f}).", "tone": "up"})
+    else:
+        lines.append({"text": f"It is {_pct(out['from_ath'])} below its all-time high of {ath:,.0f} from {datetime.strptime(out['ath_date'], '%Y-%m-%d'):%b %-d, %Y}.",
+                      "tone": "down" if out["from_ath"] < -0.1 else "mid"})
+    parts = [f"{k} {'+' if v >= 0 else '−'}{abs(v) * 100:.1f}%" for k, v in r.items() if v is not None and k != "day"]
+    if parts:
+        lines.append({"text": "Performance: " + ", ".join(parts) + ".", "tone": "mid"})
+    # fear gauge
+    if vix is not None and len(vix) > 6:
+        v = vix["Close"].dropna(); lv, wk = float(v.iloc[-1]), float(v.iloc[-6])
+        zone = "calm" if lv < 15 else "normal" if lv < 20 else "elevated" if lv < 30 else "high"
+        out["vix"] = {"level": lv, "week_ago": wk, "zone": zone}
+        drift = "rising" if lv > wk * 1.1 else "easing" if lv < wk * 0.9 else "steady"
+        lines.append({"text": f"Fear gauge (VIX) is {lv:.1f}, {zone}, and {drift} compared with a week ago.",
+                      "tone": "up" if zone in ("calm", "normal") and drift != "rising" else "down" if zone == "high" or drift == "rising" else "mid"})
+    # breadth: equal-weight vs the usual cap-weighted index
+    if rsp is not None and spy is not None:
+        a, b = _ret(rsp["Close"], 21), _ret(spy["Close"], 21)
+        if a is not None and b is not None:
+            gap = a - b; out["breadth_gap"] = gap
+            if gap < -0.01:
+                txt = f"The rally is narrow: the average S&P stock ({'+' if a >= 0 else '−'}{abs(a) * 100:.1f}%) trailed the index ({'+' if b >= 0 else '−'}{abs(b) * 100:.1f}%) over the month, so a few giants are doing the lifting."
+            elif gap > 0.01:
+                txt = f"The move is broad: the average S&P stock ({'+' if a >= 0 else '−'}{abs(a) * 100:.1f}%) beat the index ({'+' if b >= 0 else '−'}{abs(b) * 100:.1f}%) over the month."
+            else:
+                txt = "The average S&P stock moved in line with the index over the month, so the move is fairly even."
+            lines.append({"text": txt, "tone": "down" if gap < -0.01 else "up" if gap > 0.01 else "mid"})
+    # sector rotation
+    if sectors:
+        ranked = sorted(((t, _ret(df["Close"], 21)) for t, df in sectors.items()), key=lambda kv: (kv[1] is None, -(kv[1] or 0)))
+        ranked = [(t, v) for t, v in ranked if v is not None]
+        out["sectors"] = [{"t": t, "name": SECTORS.get(t, t), "month": v} for t, v in ranked]
+        if len(ranked) >= 4:
+            lead = ", ".join(f"{SECTORS[t]} ({'+' if v >= 0 else '−'}{abs(v) * 100:.1f}%)" for t, v in ranked[:2])
+            lag = ", ".join(f"{SECTORS[t]} ({'+' if v >= 0 else '−'}{abs(v) * 100:.1f}%)" for t, v in ranked[-2:])
+            lines.append({"text": f"Leading sectors this month: {lead}. Lagging: {lag}.", "tone": "mid"})
+            g = [v for t, v in ranked if t in GROWTH]; d = [v for t, v in ranked if t in DEFENSIVE]
+            if g and d:
+                gm, dm = sum(g) / len(g), sum(d) / len(d)
+                lines.append({"text": "On average, growth sectors (tech, communication, consumer discretionary) are beating defensive ones (staples, utilities, health care): a risk-on lean." if gm > dm + 0.01 else
+                              "On average, defensive sectors (staples, utilities, health care) are beating growth ones (tech, communication, consumer discretionary): a risk-off lean." if dm > gm + 0.01 else
+                              "Growth and defensive sectors are moving about the same.",
+                              "tone": "up" if gm > dm + 0.01 else "down" if dm > gm + 0.01 else "mid"})
+    score = (1 if out["above50"] else -1) + (1 if out["above200"] else -1) + (1 if (r.get("month") or 0) > 0 else -1)
+    score += (1 if out.get("vix", {}).get("zone") in ("calm", "normal") else -1) if "vix" in out else 0
+    out["tone"] = "up" if score >= 2 else "down" if score <= -2 else "mid"
+    out["summary"] = {"up": "Overall, the S&P 500's backdrop looks constructive.",
+                      "down": "Overall, the S&P 500's backdrop looks weak; caution is warranted.",
+                      "mid": "Overall, the S&P 500 is giving mixed signals."}[out["tone"]]
+    out["lines"] = lines
+    return out
+
+
+def archive(reports: list, report: dict, keep: int = 90) -> list:
+    """Keep one report per market day (the latest run of that day wins), newest first."""
+    day = report["as_of"][:10]
+    entry = {**report, "day": day}
+    kept = [r for r in reports if r.get("day") != day] + [entry]
+    kept.sort(key=lambda r: r["day"], reverse=True)
+    return kept[:keep]
