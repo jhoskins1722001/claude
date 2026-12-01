@@ -56,6 +56,21 @@ def fetch_history(ticker: str, period: str = "10y") -> pd.DataFrame:
     return _normalize(df)
 
 
+def fetch_hourly(ticker: str, days: int = 5) -> pd.DataFrame:
+    """Hourly bars for the last few sessions (US Eastern wall-clock times)."""
+    try:
+        import yfinance as yf
+    except ImportError as exc:  # pragma: no cover
+        raise DataError("yfinance is not installed: pip install -r requirements.txt") from exc
+    try:
+        df = yf.download(ticker, period=f"{days}d", interval="60m", auto_adjust=True, progress=False)
+    except Exception as exc:
+        raise DataError(f"could not download hourly {ticker}: {exc}") from exc
+    if df is None or df.empty:
+        raise DataError(f"no hourly data for {ticker}")
+    return _normalize(df)
+
+
 def completed_sessions(df: pd.DataFrame, now: "datetime | None" = None) -> pd.DataFrame:
     """Drop today's row while the US session is still running, so scans only use finished days."""
     from datetime import datetime

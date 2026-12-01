@@ -153,3 +153,17 @@ def build_watch(histories: dict, names: dict | None = None, failed: list | None 
         "items": items,
         "failed": sorted(failed or []),
     }
+
+
+def build_week(hourly: dict) -> dict:
+    """Hourly OHLC for the 5D chart, one compact entry per ticker."""
+    items = {}
+    for t, df in hourly.items():
+        if len(df) < 2:
+            continue
+        items[t.upper()] = {
+            "t": [i.strftime("%Y-%m-%d %H:%M") for i in df.index],
+            "o": [_r(v, 2) for v in df["Open"]], "h": [_r(v, 2) for v in df["High"]],
+            "l": [_r(v, 2) for v in df["Low"]], "c": [_r(v, 2) for v in df["Close"]],
+        }
+    return {"generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "items": items}

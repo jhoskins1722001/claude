@@ -118,3 +118,11 @@ def test_watch_fits_one_document():
     from stockbot import snapshot
     hist = {f"T{i}": synthetic_prices(seed=i) for i in range(40)}
     assert len(snapshot.dumps(snapshot.build_watch(hist))) < 256 * 1024
+
+
+def test_build_week():
+    from stockbot import snapshot
+    idx = pd.date_range("2026-11-24 09:30", periods=14, freq="h")
+    df = pd.DataFrame({"Open": 1.0, "High": 2.0, "Low": 0.5, "Close": 1.5, "Volume": 1.0}, index=idx)
+    w = snapshot.build_week({"abc": df, "one": df.iloc[:1]})
+    assert list(w["items"]) == ["ABC"] and w["items"]["ABC"]["t"][0] == "2026-11-24 09:30"

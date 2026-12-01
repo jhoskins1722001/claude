@@ -127,6 +127,14 @@ p{margin:0 0 8px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px;font-weight:600;min-height:34px;padding:4px 12px;border-radius:999px;cursor:pointer}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.erow{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 8px;border-bottom:1px solid var(--line)}
+.rm{width:32px;height:32px;min-height:32px;border-radius:50%;padding:0;border:0;background:var(--down);color:#fff;font-size:22px;line-height:1;display:grid;place-items:center}
+.restore{margin-top:14px}
+.restore .chip{margin:4px 6px 0 0}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:45;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 12px 10px 16px;display:flex;gap:14px;align-items:center;font-size:14px;font-weight:600;box-shadow:0 8px 30px rgb(0 0 0 / .25);transition:opacity .2s,transform .25s var(--ease);max-width:calc(100vw - 32px)}
+#toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#toast button{min-height:34px;padding:4px 12px;font-size:14px;background:var(--bg);color:var(--ink);border-color:var(--bg)}
+@media(min-width:720px){#toast{bottom:24px}}
 .banner{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:14px;background:var(--panel);border:1px solid var(--line);color:inherit;text-decoration:none;margin-bottom:12px}
 
 .scroll{overflow-x:auto}
@@ -232,7 +240,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   </div>
   <div class="cards" style="margin-top:14px">
     <div class="panel">
-      <div class="row"><h3 style="margin:0">Biggest moves on your list</h3><a class="back press" href="#stocks" style="margin:0;padding:6px 10px;color:var(--ink)">See all ›</a></div>
+      <div class="row"><h3 style="margin:0">Biggest moves on your list</h3><span><button class="ghost press" id="editFromHome" type="button">Edit list</button> <a class="back press" href="#stocks" style="margin:0;padding:6px 10px;color:var(--ink)">See all ›</a></span></div>
       <ul class="list" id="movers" style="margin-top:4px"></ul>
     </div>
     <div class="panel">
@@ -249,10 +257,11 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <h1>Stocks</h1>
   <div class="toolbar">
     <form id="addForm" autocomplete="off"><input id="addInput" maxlength="10" placeholder="Add a ticker, e.g. SHOP" aria-label="Ticker symbol to add" autocapitalize="characters" spellcheck="false"><button class="press rp" type="submit">Add</button></form>
-    <div class="chips" role="group" aria-label="Sort"><button class="chip press" data-sort="list" aria-pressed="true">My list</button><button class="chip press" data-sort="gain" aria-pressed="false">Gainers</button><button class="chip press" data-sort="loss" aria-pressed="false">Losers</button></div>
+    <div class="chips" role="group" aria-label="Sort"><button class="chip press" data-sort="list" aria-pressed="true">My list</button><button class="chip press" data-sort="gain" aria-pressed="false">Gainers</button><button class="chip press" data-sort="loss" aria-pressed="false">Losers</button><button class="chip press" id="editBtn" aria-pressed="false">Edit</button></div>
   </div>
   <p id="addMsg" class="small mute" style="min-height:20px"></p>
   <ul class="list two" id="wl"></ul>
+  <div class="restore" id="restore" hidden></div>
   <p class="small mute" id="stocksFoot" style="margin-top:10px"></p>
 </section>
 
@@ -285,7 +294,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <div class="cols">
     <div>
       <div class="row" style="justify-content:flex-start;gap:14px 22px;margin-bottom:10px"><span class="slab big" id="signal">…</span><div><div class="mute small">Chance VOO is higher in 20 trading days</div><b id="prob" style="font-size:26px">–</b></div></div>
-      <div class="figbar"><span class="mute small" id="vooFigNote"></span><span class="range" data-range><button type="button" data-r="1D" aria-pressed="false">1D</button><button type="button" data-r="3M" aria-pressed="false">3M</button><button type="button" data-r="1Y" aria-pressed="true">1Y</button></span></div>
+      <div class="figbar"><span class="mute small" id="vooFigNote"></span><span class="range" data-range><button type="button" data-r="1D" aria-pressed="false">1D</button><button type="button" data-r="5D" aria-pressed="false">5D</button><button type="button" data-r="3M" aria-pressed="false">3M</button><button type="button" data-r="1Y" aria-pressed="true">1Y</button></span></div>
       <div class="fig" id="vooFig"></div>
       <div class="stylebar"><span class="range" data-style role="group" aria-label="Chart style"><button type="button" data-s="line" aria-pressed="true">Line</button><button type="button" data-s="candle" aria-pressed="false">Candles</button></span><span class="mute small" id="vooKey"></span></div>
       <div class="stats" id="vooStats"></div>
@@ -310,7 +319,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <div class="cols">
     <div>
       <div class="row" style="justify-content:flex-start;gap:12px 20px;margin-bottom:6px"><span class="px" id="sPx"></span><span class="delta" id="sD"></span><span class="chg" id="sChg"></span><span class="slab quiet" id="sTrend"></span></div>
-      <div class="figbar"><span class="mute small" id="sFigNote"></span><span class="range" data-range><button type="button" data-r="1D" aria-pressed="false">1D</button><button type="button" data-r="3M" aria-pressed="false">3M</button><button type="button" data-r="1Y" aria-pressed="true">1Y</button></span></div>
+      <div class="figbar"><span class="mute small" id="sFigNote"></span><span class="range" data-range><button type="button" data-r="1D" aria-pressed="false">1D</button><button type="button" data-r="5D" aria-pressed="false">5D</button><button type="button" data-r="3M" aria-pressed="false">3M</button><button type="button" data-r="1Y" aria-pressed="true">1Y</button></span></div>
       <div class="fig" id="sFig"></div>
       <div class="stylebar"><span class="range" data-style role="group" aria-label="Chart style"><button type="button" data-s="line" aria-pressed="true">Line</button><button type="button" data-s="candle" aria-pressed="false">Candles</button></span><span class="mute small" id="sKey"></span></div>
       <div class="stats" id="sStats"></div>
@@ -338,6 +347,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
 <footer>Not financial advice · no brokerage access<span id="fresh"></span></footer>
 </div></main>
 
+<div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
 <div class="scrim" id="sheetScrim"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
   <div class="grab"></div>
@@ -374,6 +384,7 @@ const TICK_RE = /^[A-Z][A-Z0-9\-]{0,9}$/;
 const normTick = v => String(v || '').trim().toUpperCase().replace(/^\$/, '').replace(/\./g, '-');
 const DEFAULT_WATCH = {VOO: 'Vanguard S&P 500 ETF', QQQ: 'Invesco QQQ (Nasdaq-100)', NVDA: 'NVIDIA', AAPL: 'Apple', MSFT: 'Microsoft', AMZN: 'Amazon', GOOGL: 'Alphabet', META: 'Meta Platforms', TSLA: 'Tesla', AVGO: 'Broadcom', AMD: 'AMD', NFLX: 'Netflix', JPM: 'JPMorgan Chase', 'BRK-B': 'Berkshire Hathaway', COST: 'Costco', PLTR: 'Palantir'};
 
+let weekDoc = null, editMode = false;
 let snap = null, watchDoc = null, trades = [], runs = [], db = null, uid = null, tradesReady = false;
 let prefs = {added: [], removed: []}, sortMode = 'list', view = 'today', currentStock = null, removeArmed = false, pendingDelete = null, side = 'BUY', rangeMode = '1Y';
 let lastRowPx = {};
@@ -415,7 +426,8 @@ document.querySelectorAll('[data-style] button').forEach(b => b.addEventListener
 }));
 const styleKey = () => chartStyle === 'candle' ? 'Each candle: body from open to close, green if it closed higher, red if lower; the thin wick shows the high and low.' : 'Line through each closing price.';
 // Bars for the chosen range: 3M = daily, 1Y = daily line or weekly candles (wide enough to read on a phone).
-function rangeBars(series) {
+function rangeBars(series, t) {
+  if (rangeMode === '5D') return fiveDay(t, series);
   if (!series) return series;
   if (rangeMode === '3M') return series.slice(-63);
   if (chartStyle !== 'candle') return series;
@@ -429,7 +441,13 @@ function rangeBars(series) {
   });
   return out;
 }
-const rangeLabel = () => (rangeMode === '3M' ? 'Past 3 months' : 'Past year') + (chartStyle === 'candle' ? (rangeMode === '3M' ? ' · daily candles' : ' · weekly candles') : '');
+const rangeLabel = () => rangeMode === '5D' ? 'Past 5 trading days · hourly' + (chartStyle === 'candle' ? ' candles' : '') : (rangeMode === '3M' ? 'Past 3 months' : 'Past year') + (chartStyle === 'candle' ? (rangeMode === '3M' ? ' · daily candles' : ' · weekly candles') : '');
+// Hourly bars for the 5D view (from the bot's scan), falling back to the last 5 daily bars.
+function fiveDay(t, daily) {
+  const w = weekDoc && weekDoc.items && weekDoc.items[t];
+  if (w && Array.isArray(w.t) && w.t.length > 1) return w.t.map((d, i) => ({d, o: w.o[i], h: w.h[i], l: w.l[i], c: w.c[i]}));
+  return daily ? daily.slice(-5) : null;
+}
 document.querySelectorAll('[data-range] button').forEach(b => b.addEventListener('click', () => {
   rangeMode = b.dataset.r; syncToggles(); invalidate();
 }));
@@ -444,6 +462,7 @@ function parseRoute() {
 }
 function applyRoute() {
   const r = parseRoute();
+  if (r.v !== 'stocks' && view === 'stocks') editMode = false;
   view = r.v; currentStock = r.t || null; removeArmed = false;
   ['today', 'stocks', 'trades', 'history', 'voo', 'stock'].forEach(n => { $('v-' + n).hidden = n !== view; });
   const tab = view === 'stock' || view === 'voo' ? (view === 'stock' && holdingsMap()[currentStock] ? 'trades' : view === 'voo' ? 'today' : 'stocks') : view;
@@ -477,10 +496,11 @@ function lineChart(box, series, opts) {
     const W = box.clientWidth, H = box.clientHeight;
     if (!series || series.length < 2 || !W) { box.innerHTML = ''; return; }
     const candle = !!opts.candle, m = {l: 8, r: candle ? 66 : 54, t: 12, b: 24}, keys = opts.keys;
+    const first = series[0].d.slice(0, 10), marks = (opts.marks || []).filter(t => t.date >= first);
     let lo = Infinity, hi = -Infinity;
     series.forEach(r => keys.forEach(k => { const v = r[k]; if (num(v) !== null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }));
     if (candle) series.forEach(r => { if (num(r.l) !== null) lo = Math.min(lo, r.l); if (num(r.h) !== null) hi = Math.max(hi, r.h); });
-    (opts.marks || []).forEach(t => { lo = Math.min(lo, t.price); hi = Math.max(hi, t.price); });
+    marks.forEach(t => { lo = Math.min(lo, t.price); hi = Math.max(hi, t.price); });
     const pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
     const band = (W - m.l - m.r) / series.length;
     const x = candle ? (i => m.l + band * (i + .5)) : (i => m.l + i * (W - m.l - m.r) / (series.length - 1)), y = v => m.t + (hi - v) * (H - m.t - m.b) / (hi - lo);
@@ -499,8 +519,7 @@ function lineChart(box, series, opts) {
       });
     } else s += `<path d="${main}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>`;
     const idx = new Map(series.map((r, i) => [r.d, i]));
-    (opts.marks || []).forEach(t => {
-      if (t.date < series[0].d && !(candle && rangeMode === '1Y')) return;
+    marks.forEach(t => {
       let i = idx.get(t.date);
       if (i === undefined) { i = series.findIndex(r => r.d >= t.date); if (i < 0) return; }
       const X = x(i), Y = y(t.price), up = t.side === 'BUY';
@@ -508,8 +527,10 @@ function lineChart(box, series, opts) {
     });
     const step = Math.max(1, Math.floor(series.length / (W < 520 ? 3 : 6)));
     const fmt = series.length <= 90 && !(candle && rangeMode === '1Y') ? {month: 'short', day: 'numeric'} : {month: 'short'};
-    for (let i = 0; i < series.length; i += step) { const d = new Date(series[i].d + 'T12:00:00'); s += `<text x="${x(i)}" y="${H - 6}" text-anchor="${i ? 'middle' : 'start'}">${d.toLocaleString(undefined, fmt)}</text>`; }
-    if (opts.legend) s += `<text x="${m.l + 4}" y="${m.t + 12}" style="fill:var(--ink)">${opts.legend}</text>`;
+    if (series[0].d.length > 10) { let prev = ''; series.forEach((r, i) => { const day = r.d.slice(0, 10); if (day !== prev) { prev = day; if (i) s += `<line x1="${x(i) - (candle ? band / 2 : 0)}" x2="${x(i) - (candle ? band / 2 : 0)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--line)"/>`; s += `<text x="${x(i)}" y="${H - 6}">${new Date(day + 'T12:00:00').toLocaleString(undefined, {weekday: 'short'})}</text>`; } }); }
+    else for (let i = 0; i < series.length; i += step) { const d = new Date(series[i].d + 'T12:00:00'); s += `<text x="${x(i)}" y="${H - 6}" text-anchor="${i ? 'middle' : 'start'}">${d.toLocaleString(undefined, fmt)}</text>`; }
+    const legend = /your buys/.test(opts.legend || '') && !marks.length ? '' : opts.legend;
+    if (legend) s += `<text x="${m.l + 4}" y="${m.t + 12}" style="fill:var(--ink)">${legend}</text>`;
     if (!candle) s += `<circle cx="${x(series.length - 1)}" cy="${y(last.c)}" r="4" fill="var(--accent)"/>`;
     else s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(last.c)}" y2="${y(last.c)}" stroke="var(--mute)" stroke-dasharray="2 4"/><text x="${W - m.r + 6}" y="${y(last.c) + 4}" style="fill:var(--ink);font-weight:700">${usd(last.c)}</text>`;
     box.innerHTML = `<svg role="img" aria-label="${esc(opts.label)}">${s}</svg>`;
@@ -685,6 +706,19 @@ function renderToday() {
   $('movers').innerHTML = rows.length ? rows.map(i => rowHtml(i, priceRight(i))).join('') : `<li class="mute small" style="padding:8px">Moves appear after the bot scans your watchlist.</li>`;
 }
 function renderStocks() {
+  $('editBtn').setAttribute('aria-pressed', String(editMode)); $('editBtn').textContent = editMode ? 'Done' : 'Edit';
+  document.querySelectorAll('.chips .chip[data-sort]').forEach(x => { x.hidden = editMode; });
+  if (editMode) {
+    const rows = myList().map(info);
+    $('wl').innerHTML = rows.length ? rows.map(i => `<li class="erow"><button class="rm press" type="button" data-rm="${esc(i.t)}" aria-label="Remove ${esc(i.t)}">−</button><span><span class="t" style="font-weight:800">${esc(i.t)}</span><div class="nm small mute">${esc(i.name)}</div></span><span class="chg">${i.price === null ? '' : esc(usd(i.price))}</span></li>`).join('')
+      : `<li class="mute small" style="padding:12px">Your list is empty. Add a ticker above.</li>`;
+    const back = prefs.removed.filter(t => DEFAULT_WATCH[t]);
+    $('restore').hidden = !back.length;
+    $('restore').innerHTML = back.length ? `<div class="small mute">Removed starter stocks. Tap to add back:</div>` + back.map(t => `<button class="chip press" type="button" data-back="${esc(t)}">+ ${esc(t)}</button>`).join('') : '';
+    $('stocksFoot').textContent = 'Tap − to take a stock off your list. Its trades stay in My trades.';
+    return;
+  }
+  $('restore').hidden = true;
   let rows = myList().map(info);
   if (sortMode !== 'list') rows = rows.filter(i => num(i.chg) !== null).sort((a, b) => sortMode === 'gain' ? b.chg - a.chg : a.chg - b.chg);
   $('wl').innerHTML = rows.length ? rows.map(i => rowHtml(i, priceRight(i))).join('') : `<li class="mute small" style="padding:12px">${sortMode === 'list' ? 'Your list is empty. Add a ticker above.' : 'No price moves yet.'}</li>`;
@@ -742,7 +776,7 @@ function renderVoo() {
     stat('Volatility (ann.)', pct(ind['20d volatility (ann.)'])),
   ].join('');
   if (rangeMode === '1D') intraday($('vooFig'), e.ticker, $('vooFigNote'));
-  else { $('vooFigNote').textContent = rangeLabel(); lineChart($('vooFig'), rangeBars(withLive(e.series, e.ticker)), {keys: ['c', 's50', 's200'], candle: chartStyle === 'candle', label: `${e.ticker} price with 50 and 200-day averages`, legend: chartStyle === 'candle' ? '50-day (green) · 200-day (red dashed)' : 'Price · 50-day (green) · 200-day (red dashed)'}); }
+  else { $('vooFigNote').textContent = rangeLabel(); lineChart($('vooFig'), rangeBars(rangeMode === '5D' ? e.series : withLive(e.series, e.ticker), e.ticker), {keys: rangeMode === '5D' ? ['c'] : ['c', 's50', 's200'], candle: chartStyle === 'candle', label: `${e.ticker} price with 50 and 200-day averages`, legend: rangeMode === '5D' ? '' : chartStyle === 'candle' ? '50-day (green) · 200-day (red dashed)' : 'Price · 50-day (green) · 200-day (red dashed)'}); }
   $('vooKey').textContent = styleKey();
   const sc = num(p.trend_score) ?? 0;
   $('score').textContent = (sc > 0 ? '+' : '') + sc; meter($('meter'), sc);
@@ -765,7 +799,7 @@ function renderStock() {
   $('sTrend').textContent = it ? it.trend : 'Pending scan';
   const myTrades = trades.filter(x => x.ticker === t);
   if (rangeMode === '1D') intraday($('sFig'), t, $('sFigNote'));
-  else if (i.series) { $('sFigNote').textContent = rangeLabel(); lineChart($('sFig'), rangeBars(withLive(i.series, t)), {keys: ['c'], candle: chartStyle === 'candle', label: `${t} price`, legend: myTrades.length ? '▲ your buys · ▼ your sells' : '', marks: myTrades.map(x => ({date: x.date, price: x.price, side: x.side}))}); }
+  else if (i.series || (rangeMode === '5D' && fiveDay(t))) { $('sFigNote').textContent = rangeLabel(); lineChart($('sFig'), rangeBars(rangeMode === '5D' ? i.series : withLive(i.series, t), t), {keys: ['c'], candle: chartStyle === 'candle', label: `${t} price`, legend: myTrades.length ? '▲ your buys · ▼ your sells' : '', marks: myTrades.map(x => ({date: x.date, price: x.price, side: x.side}))}); }
   else { $('sFigNote').textContent = ''; $('sFig').innerHTML = `<div class="mute small" style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;border:1px dashed var(--line);border-radius:14px">The chart and the bot's read appear after its next scan.</div>`; }
   $('sKey').textContent = styleKey();
   const ii = i.it;
@@ -791,8 +825,27 @@ function renderStock() {
   $('sNote').textContent = mcp ? (L ? `Latest quote fetched ${new Date(L.at).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'})} (${tierLabel()}). ` : '') + 'Each price check uses 1 of your daily Alpha Vantage lookups.' : '';
 }
 
+/* ---------- Stocks tab: edit (remove / restore) ---------- */
+let toastTimer = 0, undoFn = null;
+function toast(msg, undo) {
+  $('toastMsg').textContent = msg; undoFn = undo || null; $('toastUndo').hidden = !undo;
+  $('toast').classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('show'), 5000);
+}
+$('toastUndo').addEventListener('click', async () => { $('toast').classList.remove('show'); if (undoFn) { const f = undoFn; undoFn = null; await f(); } });
+async function removeTicker(t) {
+  const before = {added: [...prefs.added], removed: [...prefs.removed]};
+  prefs.added = prefs.added.filter(x => x !== t);
+  if (DEFAULT_WATCH[t] && !prefs.removed.includes(t)) prefs.removed = [...prefs.removed, t];
+  invalidate(); await savePrefs();
+  toast(`Removed ${t}`, async () => { prefs = before; invalidate(); await savePrefs(); });
+}
+$('editBtn').addEventListener('click', () => { editMode = !editMode; if (editMode) { sortMode = 'list'; document.querySelectorAll('.chips .chip[data-sort]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.sort === 'list'))); } renderStocks(); });
+$('editFromHome').addEventListener('click', () => { editMode = true; sortMode = 'list'; location.hash = '#stocks'; });
+$('wl').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) removeTicker(b.dataset.rm); });
+$('restore').addEventListener('click', async e => { const b = e.target.closest('[data-back]'); if (!b) return; const t = b.dataset.back; prefs.removed = prefs.removed.filter(x => x !== t); invalidate(); await savePrefs(); toast(`Added ${t} back`); });
+
 /* ---------- Stocks tab: add + sort ---------- */
-document.querySelectorAll('.chips .chip').forEach(b => b.addEventListener('click', () => { sortMode = b.dataset.sort; document.querySelectorAll('.chips .chip').forEach(x => x.setAttribute('aria-pressed', String(x === b))); renderStocks(); }));
+document.querySelectorAll('.chips .chip[data-sort]').forEach(b => b.addEventListener('click', () => { sortMode = b.dataset.sort; document.querySelectorAll('.chips .chip[data-sort]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); renderStocks(); }));
 async function savePrefs() {
   try { localStorage.setItem('watchPrefs', JSON.stringify(prefs)); } catch (e) {}
   if (!db || !uid) return true;
@@ -825,11 +878,8 @@ $('sLive').addEventListener('click', async () => { if (currentStock) { await fet
 $('sRemove').addEventListener('click', async () => {
   const t = currentStock; if (!t) return;
   if (!removeArmed) { removeArmed = true; renderStock(); return; }
-  prefs.added = prefs.added.filter(x => x !== t);
-  if (DEFAULT_WATCH[t] && !prefs.removed.includes(t)) prefs.removed = [...prefs.removed, t];
-  await savePrefs();
-  $('addMsg').className = 'small mute'; $('addMsg').textContent = `Removed ${t}.`;
   location.hash = '#stocks';
+  await removeTicker(t);
 });
 
 /* ---------- trade sheet ---------- */
@@ -1017,6 +1067,7 @@ applyRoute();
   if (!db) { invalidate(); return; }
   const timer = setTimeout(() => { if (!snap) $('todaySub').textContent = 'Can\'t reach the bot\'s data yet. Check your connection.'; }, 10000);
   db.doc('bot/latest').onSnapshot(s => { if (!s.metadata.fromCache) clearTimeout(timer); snap = s.exists ? s.data() : null; invalidate(); }, () => { clearTimeout(timer); $('todaySub').textContent = 'The bot\'s data is unavailable right now.'; });
+  db.doc('bot/week').onSnapshot(s => { weekDoc = s.exists ? s.data() : null; if (rangeMode === '5D') invalidate(); }, () => {});
   db.doc('bot/watch').onSnapshot(s => { watchDoc = s.exists ? s.data() : null; invalidate(); }, () => {});
   db.collection('runs').orderBy('date', 'desc').limit(60).onSnapshot(qs => { runs = qs.docs.map(d => d.data()); invalidate(); }, () => {});
   const user = await claude.use('user');

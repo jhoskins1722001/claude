@@ -96,11 +96,22 @@ def cmd_snapshot(a) -> int:
             failed.append(t)
     watch = snapshot.build_watch(histories, snapshot.DEFAULT_WATCH, failed)
     (out / "watch.json").write_text(snapshot.dumps(watch))
+
+    hourly = {}
+    for t in [a.etf.upper(), a.stock.upper(), *histories]:
+        if t in hourly:
+            continue
+        try:
+            hourly[t] = data.fetch_hourly(t)
+        except data.DataError:
+            pass
+    (out / "week.json").write_text(snapshot.dumps(snapshot.build_week(hourly)))
     p = snap["etf"]["prediction"]
     print(f"{snap['etf']['ticker']} {p['signal']} ({p['trend']}, P(up 20d)={p['prob_up']:.1%}) | "
           f"{snap['stock']['ticker']} ${snap['stock']['quote']['close']:,.2f} {snap['stock']['trend']}")
     print(f"watchlist: {len(watch['items'])} scanned" + (f", not found: {', '.join(failed)}" if failed else ""))
-    print(f"wrote latest.json, run.json and watch.json to {out} (market date {snap['etf']['quote']['as_of']})")
+    print(f"hourly 5-day bars: {len(hourly)} stocks")
+    print(f"wrote latest.json, run.json, watch.json and week.json to {out} (market date {snap['etf']['quote']['as_of']})")
     return 0
 
 
