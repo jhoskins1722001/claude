@@ -1,6 +1,7 @@
 """Price data loading: Yahoo Finance via yfinance, or a local CSV file."""
 from __future__ import annotations
 
+from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
@@ -91,7 +92,6 @@ def fetch_minutes(ticker: str, interval: str = "5m") -> pd.DataFrame:
 
 def completed_sessions(df: pd.DataFrame, now: "datetime | None" = None) -> pd.DataFrame:
     """Drop today's row while the US session is still running, so scans only use finished days."""
-    from datetime import datetime
     from zoneinfo import ZoneInfo
 
     now = now or datetime.now(ZoneInfo("America/New_York"))

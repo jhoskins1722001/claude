@@ -5,7 +5,6 @@ last report). Nothing is invented; when there is nothing notable to say, a secti
 """
 from __future__ import annotations
 
-import math
 from datetime import datetime, timezone
 
 import pandas as pd

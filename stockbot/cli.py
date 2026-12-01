@@ -125,14 +125,24 @@ def cmd_snapshot(a) -> int:
             pass
     (out / "minute.json").write_text(snapshot.dumps(snapshot.build_minutes(minutes)))
 
+    # Evidence-based odds, the ML forecasts, swing setups, options read and the bot's track record.
+    # Runs before the report so every screen shows the same tested odds.
+    from stockbot import analysis
+
+    history.sort(key=lambda r: r.get("date", ""), reverse=True)
+    live_px = {t: float(m["Close"].iloc[-1]) for t, m in minutes.items() if len(m)}
+    ml_hist = {t: df[df.index > df.index[-1] - pd.DateOffset(years=25)] for t, df in longs.items()}
+    daily = dict(histories)
+    daily.setdefault(a.etf.upper(), etf_df)
+    ana = analysis.build(daily, live_px, with_options=not a.no_options, runs=history, long_histories=ml_hist)
+    snapshot.apply_ml(snap, ana)
+    (out / "latest.json").write_text(snapshot.dumps(snap))
+
     # The bot's memory (one entry per market day) and its status report.
     from stockbot import report
 
     run = report.memory_entry(snapshot.run_summary(snap), watch)
     (out / "run.json").write_text(snapshot.dumps(run))
-    history.sort(key=lambda r: r.get("date", ""), reverse=True)
-    daily = dict(histories)
-    daily.setdefault(a.etf.upper(), etf_df)
     sp = None
     try:
         idx = data.fetch_history("^GSPC", period="10y")
@@ -149,12 +159,6 @@ def cmd_snapshot(a) -> int:
     status = report.build(snap, watch, daily, minutes, history, snapshot.DEFAULT_WATCH, sp)
     (out / "report.json").write_text(snapshot.dumps(status))
 
-    # Evidence-based odds, swing setups, options read and the bot's own track record.
-    from stockbot import analysis
-
-    live_px = {t: float(m["Close"].iloc[-1]) for t, m in minutes.items() if len(m)}
-    ml_hist = {t: df[df.index > df.index[-1] - pd.DateOffset(years=25)] for t, df in longs.items()}
-    ana = analysis.build(daily, live_px, with_options=not a.no_options, runs=history, long_histories=ml_hist)
     ana["generated_at"] = status["generated_at"]
     (out / "analysis.json").write_text(snapshot.dumps(ana))
     reports_path = out / "reports.json"

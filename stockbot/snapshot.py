@@ -88,6 +88,24 @@ def build(etf: str, etf_df: pd.DataFrame, stock: str, stock_df: pd.DataFrame, ba
     }
 
 
+def apply_ml(snap: dict, ana: dict) -> None:
+    """Use the tested ML forecast as the ETF's odds everywhere, keeping the old single-stock model's number
+    only for reference. The call (bullish/bearish) still needs the price trend to agree."""
+    etf = snap["etf"]
+    m = ((ana.get("stocks") or {}).get(etf["ticker"]) or {}).get("ml") or {}
+    if not m.get("month"):
+        return
+    p = etf["prediction"]
+    p["prob_up_model"] = p["prob_up"]
+    p["prob_up"] = m["month"]["p"]
+    score = p["trend_score"]
+    p["signal"] = "BULLISH" if p["prob_up"] >= .55 and score >= 1 else "BEARISH" if p["prob_up"] <= .45 and score <= -1 else "NEUTRAL"
+    mm = m["month"]
+    p["backtest"] = {"n_predictions": mm.get("n"), "accuracy": mm.get("acc"), "baseline_accuracy": mm.get("always_up"), "up_precision": None}
+    etf["horizons"] = [{"horizon": v["h"], "prob_up": v["p"], "signal": None, "accuracy": v.get("acc"), "baseline": v.get("always_up")}
+                       for k, v in m.items() if k in ("week", "month", "year")]
+
+
 def run_summary(snap: dict) -> dict:
     """Small per-day record for the signal history list."""
     p = snap["etf"]["prediction"]
