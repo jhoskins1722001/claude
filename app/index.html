@@ -1427,11 +1427,13 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopP
 })();
 
 /* ---------- boot ---------- */
+// Inside Claude these unlock sign-in sync and live quotes; on a plain website they resolve to null and the app runs on its own.
+const useCap = name => { try { return window.claude && window.claude.use ? window.claude.use(name) : Promise.resolve(null); } catch (e) { return Promise.resolve(null); } };
 try { const s = JSON.parse(localStorage.getItem('watchPrefs') || 'null'); if (s && Array.isArray(s.added) && Array.isArray(s.removed)) prefs = {added: s.added.filter(x => typeof x === 'string' && TICK_RE.test(x)), removed: s.removed.filter(x => typeof x === 'string')}; } catch (e) {}
 syncToggles();
 applyRoute();
 // Live quotes are an extra for viewers who have the Alpha Vantage connector; everyone else sees the bot's scan.
-(async () => { mcp = await claude.use('mcp'); invalidate(); if (mcp) { await pollOnce(false); ensurePrices(); schedule(); } })();
+(async () => { mcp = await useCap('mcp'); invalidate(); if (mcp) { await pollOnce(false); ensurePrices(); schedule(); } })();
 // The bot's scan is published with the page, so anyone with the link sees it, signed in or not.
 (async () => {
   const get = async f => { const r = await fetch('data/' + f, {cache: 'no-cache'}); if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); };
@@ -1445,8 +1447,8 @@ applyRoute();
 // Each viewer's own trades and list: private cloud space when signed in to Claude, this device otherwise.
 (async () => {
   trades = loadLocalTrades(); tradesReady = true; invalidate();
-  db = await claude.use('db');
-  const user = db ? await claude.use('user') : null;
+  db = await useCap('db');
+  const user = db ? await useCap('user') : null;
   try { uid = user ? await user.id() : null; } catch (e) { uid = null; }
   if (!db || !uid) { invalidate(); return; }
   db.doc(`data/users/${uid}/watchlist`).onSnapshot(s => {
