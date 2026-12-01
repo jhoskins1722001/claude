@@ -160,6 +160,16 @@ details.nums[open] summary::after{content:"−"}
 .stage canvas:active{cursor:grabbing}
 .stage .hud{position:absolute;left:0;right:0;top:12px;display:flex;justify-content:space-between;padding:0 16px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#9aa6b1;pointer-events:none}
 .stage .hud b{color:#eef1f4;letter-spacing:.08em}
+.readout{padding:14px 16px 16px;border-top:1px solid rgb(255 255 255 / .08);display:grid;gap:12px}
+.ro-main{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.ro-main b{font-size:clamp(34px,9vw,44px);font-weight:800;letter-spacing:-.02em;line-height:1;color:#ffe0a8}
+.ro-main span{font-size:13px;color:#cfd6dc;max-width:230px}
+.lobes{display:grid;gap:7px}
+.lobes div{display:grid;grid-template-columns:minmax(0,1fr) 92px 52px;gap:10px;align-items:center;font-size:13px;color:#cfd6dc}
+.lobes small{display:block;color:#8d98a3;font-size:11px}
+.lobes .bar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:rgb(255 255 255 / .1)}
+.lobes .bar i{display:block;height:100%}
+.lobes em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;color:#eef1f4;font-size:12px}
 .stage .core-read{position:absolute;left:50%;top:calc(50% - 20px);transform:translate(-50%,-50%);text-align:center;pointer-events:none;text-shadow:0 0 18px rgb(0 0 0 / .9)}
 .stage .core-read b{display:block;font-size:clamp(30px,9vw,46px);font-weight:800;letter-spacing:-.02em;line-height:1}
 .stage .core-read span{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#cfd6dc;margin-top:4px;max-width:150px}
@@ -340,8 +350,8 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <div class="stage">
     <canvas id="coreCanvas" aria-label="The bot's signal network: each stock's checks send green (up) or red (down) signals into a core that holds its probability"></canvas>
     <div class="hud"><span>Olympus core</span><span id="coreStatus"><b>Online</b></span></div>
-    <div class="core-read"><b id="coreProb">–</b><span id="coreLbl">chance VOO is higher in a month</span></div>
-    <div class="legend"><span><i style="background:#3ecf8e"></i>check pointing up</span><span><i style="background:#ff7a66"></i>check pointing down</span><span>drag to spin</span></div>
+    <div class="legend"><span><i style="background:#3ecf8e"></i>neuron reads up</span><span><i style="background:#ff7a66"></i>neuron reads down</span><span><i style="background:#ffe0a8"></i>decision center</span><span>drag to turn</span></div>
+    <div class="readout"><div class="ro-main"><b id="coreProb">–</b><span>Brain's output: chance VOO is higher in a month</span></div><div class="lobes" id="lobes"></div></div>
   </div>
   <div class="cols">
     <div class="panel">
@@ -991,25 +1001,50 @@ function networkInputs() {
   });
   return out;
 }
-const core = {raf: 0, built: '', nodes: [], hidden: [], pulses: [], rx: -0.35, ry: 0, vx: 0, vy: 0.0035, flash: 0, drag: null, w: 0, h: 0, dpr: 1};
+// Each of the five checks lives in its own brain region; every stock places one neuron in each.
+const LOBES = [
+  {lobe: 'Back (occipital)', check: 'Compared with its 1-year average', c: [0, .18, -1]},
+  {lobe: 'Top (parietal)', check: 'Long-term direction', c: [0, 1, -.15]},
+  {lobe: 'Sides (temporal)', check: 'Last few weeks', c: [1, -.25, .15]},
+  {lobe: 'Front (frontal)', check: 'Speed of the move', c: [0, .35, 1]},
+  {lobe: 'Cerebellum', check: 'Past 3 months', c: [0, -.62, -.72]},
+];
+const core = {raf: 0, built: '', cloud: [], neurons: [], pulses: [], sparks: [], tags: [], rx: .28, ry: .85, vy: .0001, flash: 0, drag: null};
+const seeded = str => { let h = 2166136261; for (const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)) >>> 0) / 4294967296; };
+// Brain surface: two hemispheres (wider front-to-back), a groove down the middle, folds, flat underside, cerebellum at the back.
+function brainPoint(dx, dy, dz, rnd) {
+  const L = Math.hypot(dx, dy, dz) || 1; dx /= L; dy /= L; dz /= L;
+  const fold = 1 + .07 * Math.sin(11 * Math.atan2(dz, dx) + 3 * dy) * Math.sin(9 * Math.asin(Math.max(-1, Math.min(1, dy))) + 2 * dx);
+  let x = dx * .92 * fold, y = dy * .74 * fold, z = dz * 1.12 * fold;
+  if (Math.abs(dx) < .07) { x *= .5; y -= .05; }
+  x += Math.sign(dx || (rnd() - .5)) * .045;
+  if (y < -.42) y = -.42 - (y + .42) * .15;
+  return {x, y: y + .08, z};
+}
+function cerebellumPoint(rnd) {
+  const u = rnd() * 2 - 1, t = rnd() * Math.PI * 2, r = Math.sqrt(1 - u * u);
+  return {x: Math.cos(t) * r * .5, y: -.5 + u * .2 * (1 + .1 * Math.sin(20 * u)), z: -.72 + Math.sin(t) * r * .3};
+}
 function buildCore() {
   const ins = networkInputs(), key = ins.map(x => x.t + x.sig.join('')).join('|');
   if (key === core.built) return; core.built = key;
-  const n = Math.max(ins.length, 1), ga = Math.PI * (3 - Math.sqrt(5));
-  core.nodes = []; core.hidden = [];
-  for (let h = 0; h < 14; h++) { const y = 1 - 2 * (h + .5) / 14, r = Math.sqrt(1 - y * y), a = h * ga; core.hidden.push({x: Math.cos(a) * r * .48, y: y * .48, z: Math.sin(a) * r * .48}); }
+  const rnd = seeded('olympus-brain');
+  core.cloud = [];
+  for (let i = 0; i < 1500; i++) { const u = rnd() * 2 - 1, t = rnd() * Math.PI * 2, r = Math.sqrt(1 - u * u); core.cloud.push(brainPoint(Math.cos(t) * r, u, Math.sin(t) * r, rnd)); }
+  for (let i = 0; i < 260; i++) core.cloud.push(cerebellumPoint(rnd));
+  core.neurons = [];
   ins.forEach((s, k) => {
-    const y = 1 - 2 * (k + .5) / n, r = Math.sqrt(1 - y * y), a = k * ga, cx = Math.cos(a) * r, cz = Math.sin(a) * r;
-    // a small cluster of five check-nodes around each stock's spot on the outer shell
+    const r2 = seeded(s.t);
     s.sig.forEach((v, j) => {
-      const off = (j - 2) * .09, ox = -Math.sin(a) * off, oz = Math.cos(a) * off, oy = ((j % 2) ? .06 : -.06);
-      const p = {x: cx + ox, y: y + oy, z: cz + oz, v, t: s.t, lead: j === 2};
-      const L = Math.hypot(p.x, p.y, p.z); p.x /= L; p.y /= L; p.z /= L;
-      let best = 0, bd = 9; core.hidden.forEach((h, hi) => { const d = (h.x - p.x) ** 2 + (h.y - p.y) ** 2 + (h.z - p.z) ** 2; if (d < bd) { bd = d; best = hi; } });
-      p.h = best; core.nodes.push(p);
+      const L = LOBES[j];
+      let p;
+      if (j === 4) p = cerebellumPoint(r2);
+      else { const side = j === 2 ? (k % 2 ? 1 : -1) : (r2() < .5 ? 1 : -1); const c = [L.c[0] * side || (r2() - .5) * .9 * side, L.c[1], L.c[2]]; p = brainPoint(c[0] + (r2() - .5) * .7, c[1] + (r2() - .5) * .55, c[2] + (r2() - .5) * .55, r2); }
+      core.neurons.push({...p, v, t: s.t, lobe: j, next: r2() * 4000});
     });
   });
-  core.pulses = [];
+  core.neurons.forEach(n => { n.near = core.neurons.filter(m => m !== n && m.lobe === n.lobe).sort((a, b) => ((a.x - n.x) ** 2 + (a.y - n.y) ** 2 + (a.z - n.z) ** 2) - ((b.x - n.x) ** 2 + (b.y - n.y) ** 2 + (b.z - n.z) ** 2)).slice(0, 2); });
+  core.pulses = []; core.sparks = []; core.tags = [];
 }
 function stopCore() { cancelAnimationFrame(core.raf); core.raf = 0; }
 function startCore() {
@@ -1017,9 +1052,9 @@ function startCore() {
   const cv = $('coreCanvas'); if (!cv) return;
   if (!cv._bound) {
     cv._bound = true;
-    cv.addEventListener('pointerdown', e => { core.drag = {x: e.clientX, y: e.clientY}; cv.setPointerCapture(e.pointerId); });
-    cv.addEventListener('pointermove', e => { if (!core.drag) return; const dx = e.clientX - core.drag.x, dy = e.clientY - core.drag.y; core.drag = {x: e.clientX, y: e.clientY}; core.ry += dx * .008; core.rx = Math.max(-1.3, Math.min(1.3, core.rx + dy * .008)); core.vy = dx * .0015; });
-    const up = () => { if (core.drag) { core.drag = null; if (Math.abs(core.vy) < .001) core.vy = .0035; core.flash = 1; nextBrief(); } };
+    cv.addEventListener('pointerdown', e => { core.drag = {x: e.clientX, y: e.clientY, moved: 0}; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => { if (!core.drag) return; const dx = e.clientX - core.drag.x, dy = e.clientY - core.drag.y; core.drag.x = e.clientX; core.drag.y = e.clientY; core.drag.moved += Math.abs(dx) + Math.abs(dy); core.ry += dx * .007; core.rx = Math.max(-1.2, Math.min(1.2, core.rx + dy * .007)); });
+    const up = () => { if (!core.drag) return; if (core.drag.moved < 6) nextBrief(); core.drag = null; };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   }
   if (reduceMotion) { drawCore(0); return; }
@@ -1031,46 +1066,63 @@ function drawCore(dt) {
   const W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-  if (!core.drag) { core.ry += core.vy * dt; core.vy += (.0035 * Math.sign(core.vy || 1) - core.vy) * .02; }
-  const cx = W / 2, cy = H / 2, R = Math.min(W, H) * .36, f = 3.2;
+  if (!core.drag) core.ry += core.vy * dt;
+  const R = Math.min(W, H) * .37, cx = W / 2, cy = H * .5 + R * .2, f = 3.4;
   const sx = Math.sin(core.rx), cxr = Math.cos(core.rx), sy = Math.sin(core.ry), cyr = Math.cos(core.ry);
-  const proj = p => { const x1 = p.x * cyr + p.z * sy, z1 = -p.x * sy + p.z * cyr, y1 = p.y * cxr - z1 * sx, z2 = p.y * sx + z1 * cxr, k = f / (f - z2); return {x: cx + x1 * R * k, y: cy + y1 * R * k, z: z2, k}; };
-  const prob = snap && snap.etf ? num(snap.etf.prediction.prob_up) : null;
-  const UP = [62, 207, 142], DN = [255, 122, 102], MID = [246, 194, 91];
-  const col = (v, a) => { const c = v > 0 ? UP : v < 0 ? DN : MID; return `rgba(${c[0]},${c[1]},${c[2]},${a})`; };
-  const H2 = core.hidden.map(proj), N2 = core.nodes.map(proj), C = {x: cx, y: cy};
-  // core glow, brighter when signals land
-  core.flash *= Math.pow(.96, dt / 16);
-  const mood = core.nodes.reduce((s, p) => s + p.v, 0), mc = mood > 4 ? UP : mood < -4 ? DN : MID;
-  const gr = R * (.42 + .18 * core.flash);
-  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, gr * 2.2);
-  g.addColorStop(0, `rgba(255,255,255,${.55 + .35 * core.flash})`); g.addColorStop(.18, `rgba(${mc[0]},${mc[1]},${mc[2]},${.45 + .3 * core.flash})`); g.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, gr * 2.2, 0, 7); ctx.fill();
-  // synapses: outer check -> hidden node -> core
-  ctx.lineWidth = 1;
-  N2.forEach((q, i) => { const h = H2[core.nodes[i].h], a = .05 + .12 * (q.z + 1) / 2; ctx.strokeStyle = col(core.nodes[i].v, a); ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(h.x, h.y); ctx.stroke(); });
-  H2.forEach(h => { ctx.strokeStyle = `rgba(200,210,220,${.06 + .1 * (h.z + 1) / 2})`; ctx.beginPath(); ctx.moveTo(h.x, h.y); ctx.lineTo(C.x, C.y); ctx.stroke(); });
-  // fire new signals from random checks
-  if (core.nodes.length && core.pulses.length < 160) for (let s = 0; s < Math.max(1, Math.round(dt / 16 * 2)); s++) { const i = Math.random() * core.nodes.length | 0; core.pulses.push({i, t: 0, sp: .0006 + Math.random() * .0006}); }
-  const lerp = (a, b, t) => ({x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t});
+  const proj = p => { const x1 = p.x * cyr + p.z * sy, z1 = -p.x * sy + p.z * cyr, y2 = p.y * cxr - z1 * sx, z2 = p.y * sx + z1 * cxr, k = f / (f - z2); return {x: cx + x1 * R * k, y: cy - y2 * R * k, z: z2, k}; };
+  const UP = '62,207,142', DN = '255,122,102', MID = '246,194,91', tone = v => v > 0 ? UP : v < 0 ? DN : MID;
+  const C = proj({x: 0, y: -.12, z: -.05});
+  // the decision center glows a little each time a signal arrives
+  core.flash *= Math.pow(.965, dt / 16);
+  const g = ctx.createRadialGradient(C.x, C.y, 0, C.x, C.y, R * (.32 + .12 * core.flash));
+  g.addColorStop(0, `rgba(255,236,190,${.5 + .4 * core.flash})`); g.addColorStop(1, 'rgba(255,200,120,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(C.x, C.y, R * (.32 + .12 * core.flash), 0, 7); ctx.fill();
+  // brain tissue as a point cloud, drawn in three depth bands
+  const P = core.cloud.map(proj);
+  [[-9, -.25, .16], [-.25, .3, .34], [.3, 9, .6]].forEach(([a, b, al]) => { ctx.fillStyle = `rgba(200,212,226,${al})`; P.forEach(q => { if (q.z >= a && q.z < b) ctx.fillRect(q.x - .8, q.y - .8, 1.7 * q.k, 1.7 * q.k); }); });
+  // neurons fire on their own clock; each firing sends a signal to the center and sometimes to a neighbour
+  const N = core.neurons.map(proj);
+  core.neurons.forEach((n, i) => {
+    n.next -= dt;
+    if (n.next <= 0) {
+      n.next = 2500 + Math.random() * 5500;
+      core.sparks.push({i, age: 0});
+      core.pulses.push({from: i, to: -1, t: 0, sp: .00045 + Math.random() * .0002});
+      if (n.near.length && Math.random() < .45) core.pulses.push({from: i, to: core.neurons.indexOf(n.near[Math.random() * n.near.length | 0]), t: 0, sp: .0012});
+      if (N[i].z > .05 && core.tags.length < 5) core.tags.push({i, age: 0});
+    }
+  });
+  const bez = (a, c, b, t) => ({x: (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * c.x + t * t * b.x, y: (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * c.y + t * t * b.y});
+  ctx.lineCap = 'round';
   core.pulses = core.pulses.filter(pu => {
-    pu.t += pu.sp * dt; if (pu.t >= 1) { core.flash = Math.min(1, core.flash + .025); return false; }
-    const q = N2[pu.i], h = H2[core.nodes[pu.i].h], pos = pu.t < .6 ? lerp(q, h, pu.t / .6) : lerp(h, C, (pu.t - .6) / .4);
-    const tail = pu.t < .6 ? lerp(q, h, Math.max(0, pu.t - .05) / .6) : lerp(h, C, Math.max(0, pu.t - .65) / .4);
-    ctx.strokeStyle = col(core.nodes[pu.i].v, .9); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(tail.x, tail.y); ctx.lineTo(pos.x, pos.y); ctx.stroke();
-    ctx.fillStyle = col(core.nodes[pu.i].v, 1); ctx.beginPath(); ctx.arc(pos.x, pos.y, 2.2, 0, 7); ctx.fill();
+    pu.t += pu.sp * dt;
+    const a = N[pu.from], b = pu.to < 0 ? C : N[pu.to];
+    if (pu.t >= 1) { if (pu.to < 0) core.flash = Math.min(1, core.flash + .06); else core.sparks.push({i: pu.to, age: 0, weak: true}); return false; }
+    const ctl = {x: (a.x + b.x) / 2 + (cy - (a.y + b.y) / 2) * .15, y: (a.y + b.y) / 2 - R * .12};
+    const v = core.neurons[pu.from].v, p1 = bez(a, ctl, b, pu.t), p0 = bez(a, ctl, b, Math.max(0, pu.t - .12));
+    ctx.strokeStyle = `rgba(${tone(v)},${pu.to < 0 ? .85 : .5})`; ctx.lineWidth = pu.to < 0 ? 2 : 1.2;
+    ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.quadraticCurveTo((p0.x + p1.x) / 2, (p0.y + p1.y) / 2, p1.x, p1.y); ctx.stroke();
+    ctx.fillStyle = `rgba(${tone(v)},1)`; ctx.beginPath(); ctx.arc(p1.x, p1.y, pu.to < 0 ? 2.2 : 1.5, 0, 7); ctx.fill();
     return true;
   });
-  // nodes, far ones first
-  const order = N2.map((q, i) => i).sort((a, b) => N2[a].z - N2[b].z);
-  H2.forEach(h => { ctx.fillStyle = `rgba(230,236,242,${.25 + .5 * (h.z + 1) / 2})`; ctx.beginPath(); ctx.arc(h.x, h.y, 2.6 * h.k, 0, 7); ctx.fill(); });
-  ctx.font = '600 11px ui-monospace,SFMono-Regular,Menlo,monospace'; ctx.textAlign = 'center';
-  order.forEach(i => {
-    const q = N2[i], p = core.nodes[i], a = .3 + .7 * (q.z + 1) / 2;
-    ctx.fillStyle = col(p.v, a); ctx.beginPath(); ctx.arc(q.x, q.y, (2.2 + 1.6 * (q.z + 1) / 2) * q.k, 0, 7); ctx.fill();
-    if (p.lead && q.z > -.1) { ctx.fillStyle = `rgba(238,241,244,${.35 + .65 * (q.z + .1)})`; ctx.fillText(p.t, q.x, q.y - 9 * q.k); }
+  // resting neurons, then firing flashes
+  const order = N.map((q, i) => i).sort((a, b) => N[a].z - N[b].z);
+  order.forEach(i => { const q = N[i], a = .35 + .55 * (q.z + 1.2) / 2.4; ctx.fillStyle = `rgba(${tone(core.neurons[i].v)},${a})`; ctx.beginPath(); ctx.arc(q.x, q.y, 2.4 * q.k, 0, 7); ctx.fill(); });
+  core.sparks = core.sparks.filter(sp => {
+    sp.age += dt; const k = sp.age / 600; if (k >= 1) return false;
+    const q = N[sp.i], c = tone(core.neurons[sp.i].v);
+    ctx.strokeStyle = `rgba(${c},${(1 - k) * (sp.weak ? .4 : .9)})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(q.x, q.y, (3 + 14 * k) * q.k, 0, 7); ctx.stroke();
+    ctx.fillStyle = `rgba(255,255,255,${(1 - k) * .9})`; ctx.beginPath(); ctx.arc(q.x, q.y, 2.6 * q.k, 0, 7); ctx.fill();
+    return true;
   });
-  $('coreProb').textContent = prob === null ? '–' : Math.round(prob * 100) + '%';
+  // a brief label on front-facing neurons as they fire
+  ctx.font = '600 11px ui-monospace,SFMono-Regular,Menlo,monospace'; ctx.textAlign = 'center';
+  core.tags = core.tags.filter(tg => {
+    tg.age += dt; const k = tg.age / 1600; if (k >= 1) return false;
+    const q = N[tg.i], n = core.neurons[tg.i], a = Math.min(1, (1 - k) * 2) * Math.max(0, Math.min(1, q.z + .3));
+    ctx.fillStyle = `rgba(${tone(n.v)},${a})`; ctx.fillText(`${n.t} ${n.v > 0 ? '▲' : n.v < 0 ? '▼' : '–'}`, q.x, q.y - 10 - 10 * k);
+    return true;
+  });
 }
 let briefLines = [], briefIdx = 0, briefTimer = 0;
 function buildBrief() {
@@ -1108,6 +1160,10 @@ function renderBot() {
   $('sigTxt').textContent = `${b.up} signals up · ${b.fl} flat · ${b.dn} down`;
   const t = snap && new Date(snap.generated_at);
   $('briefTime').textContent = t && !isNaN(t) ? 'Scanned ' + t.toLocaleString(undefined, {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : '';
+  const ins2 = networkInputs();
+  $('coreProb').textContent = snap && snap.etf && num(snap.etf.prediction.prob_up) !== null ? Math.round(snap.etf.prediction.prob_up * 100) + '%' : '–';
+  $('lobes').innerHTML = LOBES.map((L, j) => { const v = ins2.map(x => x.sig[j]), u = v.filter(x => x > 0).length, d = v.filter(x => x < 0).length, n = v.length || 1;
+    return `<div><span>${esc(L.check)}<small>${esc(L.lobe)}</small></span><span class="bar"><i style="width:${u / n * 100}%;background:#3ecf8e"></i><i style="width:${(n - u - d) / n * 100}%;background:#6c757d"></i><i style="width:${d / n * 100}%;background:#ff7a66"></i></span><em>${u}▲ ${d}▼</em></div>`; }).join('');
   $('coreStatus').innerHTML = snap ? `<b>Online</b> · ${esc(new Date(snap.etf.quote.as_of + 'T12:00:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric'}))} close` : '<b>Loading</b>';
   const bt = snap && snap.etf && snap.etf.prediction.backtest, ins = networkInputs();
   $('infra').innerHTML = [
