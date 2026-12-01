@@ -51,6 +51,11 @@ def main() -> None:
 <body>
 """
     body = body.replace("<title>Olympus Stockbot</title>", f"<title>{TITLE}</title>", 1)
+    # A visible build stamp so anyone can tell whether they are seeing the latest version.
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    stamp = datetime.now(ZoneInfo("America/New_York")).strftime("%b %-d, %-I:%M %p ET")
+    body = body.replace("<footer>Not financial advice · no brokerage access", f"<footer>Site updated {stamp} · Not financial advice · no brokerage access", 1)
     if SITE.exists():
         shutil.rmtree(SITE)
     (SITE / "data").mkdir(parents=True)

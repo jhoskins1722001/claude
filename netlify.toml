@@ -6,3 +6,14 @@
   for = "/data/*"
   [headers.values]
     Cache-Control = "no-cache"
+
+# Always check for a fresh page so phones don't keep showing an old version.
+[[headers]]
+  for = "/"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
