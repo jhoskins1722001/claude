@@ -1,86 +1,154 @@
 <title>Stockbot Monitor</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<link rel="artifact-thumbnail" href="thumb.png">
 <style>
-/* VOICE work: a pocket market brief, read on a phone
-   IDEA the front page of a financial paper's markets section, trimmed to one fund and one stock
-   PICTURE VOO's year as a solid price mass with its 50/200-day lines, the bot's verdict on top
-   COLOUR white ground, ink #101418, yellow slab #ffd84a behind the verdict, green/red for moves
-   TYPE system sans, heavy for figures
-   LAYOUT laptop: verdict + chart left, the bot's checklist right; phone: stacked, verdict first */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--mute:light-dark(#5b6670,#9aa6b1);--line:light-dark(#e3e6e9,#2a3138);--panel:light-dark(#f6f7f8,#171d23);--slab:#ffd84a;--slabInk:#101418;--up:light-dark(#0a7d43,#3ecf8e);--down:light-dark(#c4321e,#ff7a66);--mass:light-dark(#dfe7ee,#22303c);--accent:light-dark(#101418,#eef1f4)}
+/* VOICE work: a pocket market app, checked on a phone between other things
+   IDEA a brokerage-style watch screen: one tap per ticker, the bot's verdict stamped on each
+   PICTURE the VOO year as a solid price mass with its 50/200-day lines; sparklines on the Today cards
+   COLOUR white ground, ink #101418, yellow slab #ffd84a for the verdict, green/red for moves
+   TYPE system sans, heavy tabular figures
+   LAYOUT phone: app bar, one view at a time, bottom tab bar; laptop: tabs under the app bar, two columns */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1216);--ink:light-dark(#101418,#eef1f4);--mute:light-dark(#5b6670,#9aa6b1);--line:light-dark(#e3e6e9,#262d34);--panel:light-dark(#f5f6f7,#161c22);--slab:#ffd84a;--slabInk:#101418;--up:light-dark(#0a7d43,#3ecf8e);--down:light-dark(#c4321e,#ff7a66);--mass:light-dark(#dfe7ee,#1f2c37);--accent:light-dark(#101418,#eef1f4)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip;margin:0}
-.band{padding-block:20px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-.wrap{max-width:1180px;margin:0 auto}
-nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-block:10px}
-nav .wrap{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-nav a{color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;padding:8px 12px;border-radius:999px;border:1px solid var(--line)}
-nav .fresh{margin-left:auto;font-size:13px;color:var(--mute)}
-h1{font-size:clamp(30px,6vw,44px);line-height:1.05;letter-spacing:-.02em;margin:6px 0 4px}
-h2{font-size:24px;letter-spacing:-.01em;margin:0 0 12px;line-height:1.15}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg)}
+body{color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip;margin:0;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+.pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:9}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:10px;min-height:56px}
+.brand{font-weight:800;font-size:19px;letter-spacing:-.02em}
+.status{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);white-space:nowrap}
+.icon{width:40px;height:40px;min-height:40px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);display:grid;place-items:center;padding:0;cursor:pointer}
+.icon svg{width:18px;height:18px}
+.icon.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mute);display:inline-block}
+.dot.on{background:var(--up);animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--up) 60%,transparent)}100%{box-shadow:0 0 0 8px transparent}}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav.tabs a{display:grid;justify-items:center;gap:2px;padding:9px 0 8px;font-size:12px;font-weight:600;color:var(--mute);text-decoration:none}
+nav.tabs a svg{width:22px;height:22px}
+nav.tabs a[aria-current=page]{color:var(--ink)}
+@media(min-width:720px){body{padding-bottom:0}nav.tabs{position:sticky;top:calc(env(safe-area-inset-top,0px) + 57px);bottom:auto;display:flex;gap:4px;justify-content:center;border-top:0;border-bottom:1px solid var(--line);padding:8px 16px}nav.tabs a{display:flex;gap:6px;align-items:center;padding:7px 14px;border-radius:999px;font-size:14px}nav.tabs a[aria-current=page]{background:var(--panel)}nav.tabs a svg{width:16px;height:16px}}
+main{padding-block:16px 28px}
+.view{animation:in .22s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.view,.dot.on,.icon.spin svg,.flash{animation:none!important}}
+h1{font-size:clamp(28px,6vw,40px);line-height:1.08;letter-spacing:-.02em;margin:4px 0 10px}
+h2{font-size:20px;letter-spacing:-.01em;margin:0 0 10px;line-height:1.2}
 h3{font-size:16px;margin:0 0 8px}
 p{margin:0 0 8px}
 .mute{color:var(--mute)}.small{font-size:13px}
 .up{color:var(--up)}.down{color:var(--down)}
-.grid{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
-@media(min-width:860px){.grid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}}
-.verdict{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;margin-bottom:12px}
-.slab{background:var(--slab);color:var(--slabInk);padding:6px 14px;font-weight:800;font-size:clamp(28px,7vw,40px);letter-spacing:-.02em;line-height:1.1}
-.fig{position:relative;min-height:260px}
+.cols{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.cols{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}}
+.cards{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:720px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{display:block;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;color:inherit;text-decoration:none;transition:transform .15s ease,border-color .15s}
+a.card:active{transform:scale(.985)}
+a.card:hover{border-color:var(--mute)}
+.card .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.tick{font-weight:800;font-size:18px}
+.px{font-size:clamp(30px,8vw,38px);font-weight:800;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap;border-radius:6px}
+.chg{font-weight:700;font-variant-numeric:tabular-nums}
+.slab{display:inline-block;background:var(--slab);color:var(--slabInk);padding:3px 10px;font-weight:800;letter-spacing:-.01em}
+.slab.quiet{background:var(--line);color:var(--ink)}
+.slab.big{font-size:clamp(26px,7vw,36px);padding:4px 14px;line-height:1.15}
+.spark{position:relative;height:70px;margin:10px 0 8px}
+.spark>svg{position:absolute;inset:0;width:100%;height:100%}
+.flash{animation:flash 1.2s ease-out}
+@keyframes flash{0%{background:color-mix(in srgb,var(--slab) 55%,transparent)}100%{background:transparent}}
+.fig{position:relative;min-height:250px}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:12px 16px;margin:12px 0}
-.stat b{display:block;font-size:22px;letter-spacing:-.01em;white-space:nowrap}
+.stat b{display:block;font-size:21px;letter-spacing:-.01em;white-space:nowrap;font-variant-numeric:tabular-nums}
 .stat span{font-size:13px;color:var(--mute)}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
 .meter{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin:6px 0 4px}
-.meter i{height:12px;background:var(--line)}
+.meter i{height:10px;border-radius:2px;background:var(--line)}
 .checks{list-style:none;padding:0;margin:0}
-.checks li{display:grid;grid-template-columns:22px 1fr;gap:6px;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
+.checks li{display:grid;grid-template-columns:22px 1fr;gap:6px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
 th{font-weight:600;color:var(--mute);font-size:13px}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
-form.trade{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;align-items:end}
 label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
-input,select,button{font:inherit;font-size:16px;min-height:44px;border-radius:8px}
-input,select{border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 10px;width:100%}
-button{border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:700;padding:8px 16px;cursor:pointer}
-button.ghost{background:transparent;color:var(--ink);border-color:var(--line);min-height:36px;font-size:14px;padding:4px 10px}
-button.danger{background:var(--down);border-color:var(--down);color:#fff;min-height:36px;font-size:14px;padding:4px 10px}
+input,select,button{font:inherit;font-size:16px;min-height:46px;border-radius:12px}
+input,select{border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 12px;width:100%}
+button{border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:700;padding:8px 18px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line);min-height:38px;font-size:14px;padding:4px 12px}
+button.danger{background:var(--down);border-color:var(--down);color:#fff;min-height:38px;font-size:14px;padding:4px 12px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button{background:var(--bg);color:var(--ink);border-color:var(--line)}
+.seg button.buy[aria-pressed=true]{background:var(--up);border-color:var(--up);color:#fff}
+.seg button.sell[aria-pressed=true]{background:var(--down);border-color:var(--down);color:#fff}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .msg{font-size:14px;min-height:20px;margin-top:8px}
-.empty{padding:28px 16px;text-align:center;border:1px dashed var(--line);border-radius:10px;color:var(--mute)}
-.live{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:14px;padding-block:8px;border-bottom:1px solid var(--line);background:var(--panel)}
-.live .wrap{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;width:100%}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--mute);display:inline-block;margin-right:6px}
-.dot.on{background:var(--up);box-shadow:0 0 0 0 var(--up);animation:pulse 2s infinite}
-@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--up) 60%,transparent)}100%{box-shadow:0 0 0 8px transparent}}
-@media(prefers-reduced-motion:reduce){.dot.on{animation:none}}
-.live select{min-height:36px;width:auto;font-size:14px;padding:4px 8px}
-.live .q{white-space:nowrap;font-variant-numeric:tabular-nums}
-.live .note{flex-basis:100%;font-size:13px;color:var(--mute)}
-footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
+.skel{display:inline-block;width:5em;height:.9em;border-radius:6px;background:linear-gradient(90deg,var(--line),var(--panel),var(--line));background-size:200% 100%;animation:sh 1.2s infinite linear;vertical-align:middle}
+@keyframes sh{to{background-position:-200% 0}}
+.scrim{position:fixed;inset:0;background:rgb(0 0 0 / .35);z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.open{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--bg);border-radius:20px 20px 0 0;border-top:1px solid var(--line);padding:10px max(5vw,16px) calc(20px + env(safe-area-inset-bottom,0px));transform:translateY(105%);transition:transform .25s ease-out;max-height:92svh;overflow:auto;visibility:hidden}
+.sheet.open{transform:none;visibility:visible}
+.sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+.sheet form{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));max-width:560px;margin:0 auto}
+.sheet .full{grid-column:1/-1}
+@media(min-width:720px){.sheet{left:50%;right:auto;width:min(600px,92vw);bottom:auto;top:50%;border-radius:20px;border:1px solid var(--line);transform:translate(-50%,-44%);opacity:0;transition:opacity .2s,transform .2s,visibility .2s}.sheet.open{transform:translate(-50%,-50%);opacity:1}}
+.fab{width:100%}
+footer{color:var(--mute);font-size:13px;margin-top:22px}
 svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
-@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.hn{display:none}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:7px 4px}.hn{display:none}}
 </style>
 
-<nav class="band"><div class="wrap"><a href="#voo">VOO</a><a href="#nvda">NVDA</a><a href="#history">History</a><span class="fresh" id="fresh">Loading…</span></div></nav>
-<div class="live band" id="liveBar"><div class="wrap">
-  <b><span class="dot" id="liveDot"></span><span id="liveState">Live prices</span></b>
-  <span class="q" id="liveNVDA"></span><span class="q" id="liveVOO"></span>
-  <label style="display:flex;gap:6px;align-items:center;color:var(--ink)">Update<select id="liveEvery"><option value="0">Only when I tap</option><option value="60000">Every 1 min</option><option value="300000" selected>Every 5 min</option><option value="900000">Every 15 min</option></select></label>
-  <button class="ghost" id="liveRefresh" type="button">Refresh</button>
-  <span class="note" id="liveNote"></span>
-</div></div>
+<header class="pad"><div class="wrap">
+  <span class="brand">Stockbot</span>
+  <span class="status"><span class="dot" id="liveDot"></span><span id="liveState">Loading</span></span>
+  <button class="icon" id="liveRefresh" type="button" aria-label="Refresh prices" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg></button>
+</div></header>
 
-<main>
-<section class="band" id="voo"><div class="wrap">
-  <p class="mute small" id="vooSub">VOO · Vanguard S&amp;P 500 ETF</p>
+<nav class="tabs" aria-label="Sections">
+  <a href="#today" data-v="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Today</a>
+  <a href="#voo" data-v="voo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>VOO</a>
+  <a href="#nvda" data-v="nvda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>NVDA</a>
+  <a href="#history" data-v="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</a>
+</nav>
+
+<main class="pad"><div class="wrap">
+
+<section class="view" id="v-today">
+  <p class="mute small" id="todaySub">Loading the bot's latest scan…</p>
+  <div class="cards">
+    <a class="card" href="#voo">
+      <div class="top"><div><div class="tick">VOO</div><div class="mute small">S&amp;P 500 ETF · bot verdict</div></div><span class="slab" id="cVooSig">…</span></div>
+      <div class="spark" id="cVooSpark"></div>
+      <div class="row"><span class="px" id="cVooPx"><span class="skel"></span></span><span class="chg" id="cVooChg"></span></div>
+      <div class="mute small" id="cVooNote"></div>
+    </a>
+    <a class="card" href="#nvda">
+      <div class="top"><div><div class="tick">NVDA</div><div class="mute small" id="cNvdaHold">Your position</div></div><span class="slab quiet" id="cNvdaTrend">…</span></div>
+      <div class="spark" id="cNvdaSpark"></div>
+      <div class="row"><span class="px" id="cNvdaPx"><span class="skel"></span></span><span class="chg" id="cNvdaChg"></span></div>
+      <div class="mute small" id="cNvdaNote"></div>
+    </a>
+  </div>
+  <div class="panel" style="margin-top:14px">
+    <div class="row"><h3 style="margin:0">Live prices</h3>
+      <label id="everyWrap" style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px" hidden>Update <select id="liveEvery" style="width:auto;min-height:38px;font-size:14px"><option value="0">Only when I tap ↻</option><option value="60000">Every 1 min</option><option value="300000" selected>Every 5 min</option><option value="900000">Every 15 min</option></select></label>
+    </div>
+    <p class="small mute" id="liveNote" style="margin:8px 0 0">Checking for live prices…</p>
+  </div>
+</section>
+
+<section class="view" id="v-voo" hidden>
+  <p class="mute small" id="vooSub">VOO</p>
   <h1 id="vooHead">Waiting for the bot's latest scan</h1>
-  <div class="grid">
+  <div class="cols">
     <div>
-      <div class="verdict"><span class="slab" id="signal">–</span><div><div class="mute small">Chance VOO is higher in 20 trading days</div><b id="prob" style="font-size:28px">–</b></div></div>
+      <div class="row" style="justify-content:flex-start;gap:14px 22px;margin-bottom:10px"><span class="slab big" id="signal">…</span><div><div class="mute small">Chance VOO is higher in 20 trading days</div><b id="prob" style="font-size:26px">–</b></div></div>
       <div class="fig" id="vooFig"></div>
       <div class="stats" id="vooStats"></div>
     </div>
@@ -94,42 +162,57 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
       <p class="small mute" style="margin-top:8px" id="edgeNote"></p>
     </div>
   </div>
-</div></section>
+</section>
 
-<section class="band" id="nvda"><div class="wrap">
-  <h2 id="nvdaHead">NVDA position</h2>
-  <div class="grid">
+<section class="view" id="v-nvda" hidden>
+  <p class="mute small">Your trades are private. Only you see them.</p>
+  <h1 id="nvdaHead">Your NVDA position</h1>
+  <div class="cols">
     <div>
       <div class="stats" id="posStats"></div>
+      <button class="fab" id="openSheet" type="button">+ Record a trade</button>
+      <p class="msg" id="tMsg"></p>
       <div class="fig" id="nvdaFig" style="min-height:220px"></div>
       <p class="small mute" id="nvdaTrend"></p>
     </div>
-    <div class="panel">
-      <h3>Record a trade</h3>
-      <form class="trade" id="tradeForm">
-        <label>Side<select id="tSide"><option value="BUY">Buy</option><option value="SELL">Sell</option></select></label>
-        <label>Shares<input id="tShares" type="number" step="any" min="0" inputmode="decimal" required></label>
-        <label>Price per share<input id="tPrice" type="number" step="any" min="0" inputmode="decimal" required></label>
-        <label>Date<input id="tDate" type="date" required></label>
-        <label>Fees<input id="tFees" type="number" step="any" min="0" value="0" inputmode="decimal"></label>
-        <button type="submit">Save trade</button>
-      </form>
-      <div class="msg" id="tMsg"></div>
+    <div>
+      <h3>Open lots</h3>
+      <div class="scroll"><table><thead><tr><th>Bought</th><th class="n">Shares</th><th class="n">Cost/sh</th><th class="n">Gain</th></tr></thead><tbody id="lots"></tbody></table></div>
+      <h3 style="margin-top:18px">Trades</h3>
+      <div class="scroll"><table><thead><tr><th>Date</th><th>Side</th><th class="n">Shares</th><th class="n">Price</th><th class="n hn">Fees</th><th></th></tr></thead><tbody id="trades"></tbody></table></div>
     </div>
   </div>
-  <h3 style="margin-top:20px">Open lots</h3>
-  <div class="scroll"><table><thead><tr><th>Bought</th><th class="n">Shares</th><th class="n">Cost/sh</th><th class="n">Gain</th></tr></thead><tbody id="lots"></tbody></table></div>
-  <h3 style="margin-top:20px">Trades</h3>
-  <div class="scroll"><table><thead><tr><th>Date</th><th>Side</th><th class="n">Shares</th><th class="n">Price</th><th class="n">Fees</th><th></th></tr></thead><tbody id="trades"></tbody></table></div>
-</div></section>
+</section>
 
-<section class="band" id="history"><div class="wrap">
-  <h2>Signal history</h2>
+<section class="view" id="v-history" hidden>
+  <h1>Signal history</h1>
   <div class="scroll"><table><thead><tr><th>Date</th><th>Signal</th><th>Trend</th><th class="n">P(up 20d)</th><th class="n">VOO</th><th class="n hn">NVDA</th></tr></thead><tbody id="runs"></tbody></table></div>
-</div></section>
-</main>
+  <div class="panel" style="margin-top:18px">
+    <h3>About this app</h3>
+    <p class="small">The bot scans VOO and NVDA after the market close and posts its verdict here. Live prices come from your own Alpha Vantage connector while the app is open. Trades you record are visible only to you. There is no brokerage connection, so nothing here can place an order.</p>
+    <p class="small mute" style="margin:0">Not financial advice. Short-term index moves are close to random.</p>
+  </div>
+</section>
 
-<footer class="band"><div class="wrap">Shows the bot's daily scans, live quotes from your Alpha Vantage connector while this page is open, and your own trade log. It has no brokerage connection and cannot place orders. Not financial advice: short-term index moves are close to random.</div></footer>
+<footer>Not financial advice · no brokerage access<span id="fresh"></span></footer>
+</div></main>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="grab"></div>
+  <form id="tradeForm">
+    <h2 class="full" id="sheetTitle" style="margin:0">Record an NVDA trade</h2>
+    <div class="seg full" role="group" aria-label="Side"><button type="button" class="buy" data-side="BUY" aria-pressed="true">Buy</button><button type="button" class="sell" data-side="SELL" aria-pressed="false">Sell</button></div>
+    <label>Shares<input id="tShares" type="number" step="any" min="0" inputmode="decimal" required></label>
+    <label>Price per share<input id="tPrice" type="number" step="any" min="0" inputmode="decimal" required></label>
+    <label>Date<input id="tDate" type="date" required></label>
+    <label>Fees<input id="tFees" type="number" step="any" min="0" value="0" inputmode="decimal"></label>
+    <p class="full small mute" id="tPreview" style="margin:0;min-height:20px"></p>
+    <button type="button" class="ghost" id="closeSheet" style="min-height:46px">Cancel</button>
+    <button type="submit">Save</button>
+    <p class="msg full" id="sMsg" style="margin:0"></p>
+  </form>
+</div>
 
 <script>
 {
@@ -138,41 +221,52 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const num = v => (typeof v === 'number' && isFinite(v)) ? v : null;
 const usd = v => num(v) === null ? '–' : '$' + v.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
 const pct = (v, sign) => num(v) === null ? '–' : (sign && v > 0 ? '+' : '') + (v * 100).toFixed(1) + '%';
+const pct2 = v => num(v) === null ? '' : (v > 0 ? '+' : '') + (v * 100).toFixed(2) + '%';
 const signed = v => num(v) === null ? '–' : (v >= 0 ? '+' : '−') + usd(Math.abs(v));
 const cls = v => v > 0 ? 'up' : v < 0 ? 'down' : '';
 const stat = (label, value, c) => `<div class="stat"><b class="${c || ''}">${esc(value)}</b><span>${esc(label)}</span></div>`;
-
-let snap = null, trades = [], runs = [], db = null, pendingDelete = null;
-const AV = 'Alpha Vantage MCP Server', SYMS = ['NVDA', 'VOO'];
-let mcp = null, live = {}, liveMsg = '', liveStopped = false, unwatch = [], wasOpen = null;
-const livePx = t => live[t] && num(live[t].price) !== null ? live[t] : null;
-function withLive(series, t) {
-  const L = livePx(t);
-  if (!series || !L || !L.day || !series.length || L.day <= series[series.length - 1].d) return series;
-  return [...series, {d: L.day, c: L.price}];
+function setPx(id, t) {
+  const el = $(id), had = !el.querySelector('.skel') && el.textContent;
+  if (el.textContent === t) return;
+  el.textContent = t;
+  if (had) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
 }
+
+let snap = null, trades = [], runs = [], db = null, uid = null, pendingDelete = null, side = 'BUY', tradesReady = false;
 try { $('tDate').value = new Date().toISOString().slice(0, 10); } catch (e) {}
+
+/* ---------- views ---------- */
+const VIEWS = ['today', 'voo', 'nvda', 'history'];
+function route() {
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'today';
+  VIEWS.forEach(n => { $('v-' + n).hidden = n !== v; });
+  document.querySelectorAll('nav.tabs a').forEach(a => { if (a.dataset.v === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  window.scrollTo(0, 0);
+  ['vooFig', 'nvdaFig', 'cVooSpark', 'cNvdaSpark'].forEach(id => { const b = $(id); if (b._draw) b._draw(); });
+}
+addEventListener('hashchange', route);
 
 /* ---------- charts ---------- */
 function lineChart(box, series, opts) {
   const draw = () => {
     const W = box.clientWidth, H = box.clientHeight;
     if (!series || series.length < 2 || !W) { box.innerHTML = ''; return; }
-    const m = {l: 8, r: 54, t: 12, b: 24};
+    const spark = !!opts.spark, m = spark ? {l: 0, r: 0, t: 4, b: 4} : {l: 8, r: 54, t: 12, b: 24};
     const keys = opts.keys;
     let lo = Infinity, hi = -Infinity;
     series.forEach(r => keys.forEach(k => { const v = r[k]; if (num(v) !== null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }));
     (opts.marks || []).forEach(t => { lo = Math.min(lo, t.price); hi = Math.max(hi, t.price); });
-    const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+    const pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
     const x = i => m.l + i * (W - m.l - m.r) / (series.length - 1);
     const y = v => m.t + (hi - v) * (H - m.t - m.b) / (hi - lo);
     const path = k => series.map((r, i) => num(r[k]) === null ? null : [x(i), y(r[k])]).filter(Boolean).map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
-    const main = path('c');
-    let s = `<path d="${main}L${x(series.length - 1)} ${H - m.b}L${m.l} ${H - m.b}Z" fill="var(--mass)"/>`;
-    for (let i = 0; i < 4; i++) { const v = lo + (hi - lo) * (i + .5) / 4; s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${W - m.r + 6}" y="${y(v) + 4}">${Math.round(v)}</text>`; }
+    const main = path('c'), last = series[series.length - 1];
+    const tone = spark ? (last.c >= series[0].c ? 'var(--up)' : 'var(--down)') : 'var(--accent)';
+    let s = `<path d="${main}L${x(series.length - 1)} ${H - m.b}L${m.l} ${H - m.b}Z" fill="${spark ? `color-mix(in srgb,${tone} 14%,transparent)` : 'var(--mass)'}"/>`;
+    if (!spark) for (let i = 0; i < 4; i++) { const v = lo + (hi - lo) * (i + .5) / 4; s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${W - m.r + 6}" y="${y(v) + 4}">${Math.round(v)}</text>`; }
     if (keys.includes('s200')) s += `<path d="${path('s200')}" fill="none" stroke="var(--down)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
     if (keys.includes('s50')) s += `<path d="${path('s50')}" fill="none" stroke="var(--up)" stroke-width="1.5"/>`;
-    s += `<path d="${main}" fill="none" stroke="var(--accent)" stroke-width="2"/>`;
+    s += `<path d="${main}" fill="none" stroke="${tone}" stroke-width="2" stroke-linejoin="round"/>`;
     const idx = new Map(series.map((r, i) => [r.d, i]));
     (opts.marks || []).forEach(t => {
       let i = idx.get(t.date);
@@ -180,14 +274,15 @@ function lineChart(box, series, opts) {
       const X = x(i), Y = y(t.price), up = t.side === 'BUY';
       s += `<path d="M${X} ${up ? Y - 1 : Y + 1}l-6 ${up ? 10 : -10}h12z" fill="var(--${up ? 'up' : 'down'})" stroke="var(--bg)"/>`;
     });
-    const step = Math.max(1, Math.floor(series.length / (W < 520 ? 3 : 6)));
-    for (let i = 0; i < series.length; i += step) { const d = new Date(series[i].d + 'T12:00:00'); s += `<text x="${x(i)}" y="${H - 6}" text-anchor="${i ? 'middle' : 'start'}">${d.toLocaleString(undefined, {month: 'short'})}</text>`; }
-    const last = series[series.length - 1];
-    s += `<circle cx="${x(series.length - 1)}" cy="${y(last.c)}" r="4" fill="var(--accent)"/>`;
-    if (opts.legend) s += `<text x="${m.l + 4}" y="${m.t + 12}" style="fill:var(--ink)">${opts.legend}</text>`;
+    if (!spark) {
+      const step = Math.max(1, Math.floor(series.length / (W < 520 ? 3 : 6)));
+      for (let i = 0; i < series.length; i += step) { const d = new Date(series[i].d + 'T12:00:00'); s += `<text x="${x(i)}" y="${H - 6}" text-anchor="${i ? 'middle' : 'start'}">${d.toLocaleString(undefined, {month: 'short'})}</text>`; }
+      if (opts.legend) s += `<text x="${m.l + 4}" y="${m.t + 12}" style="fill:var(--ink)">${opts.legend}</text>`;
+    }
+    s += `<circle cx="${x(series.length - 1)}" cy="${y(last.c)}" r="${spark ? 3.5 : 4}" fill="${tone}"/>`;
     box.innerHTML = `<svg role="img" aria-label="${esc(opts.label)}">${s}</svg>`;
   };
-  if (!box._ro) { box._ro = new ResizeObserver(() => box._draw()); box._ro.observe(box); }
+  if (!box._ro) { box._ro = new ResizeObserver(() => box._draw && box._draw()); box._ro.observe(box); }
   box._draw = draw; draw();
 }
 
@@ -198,7 +293,7 @@ function position(list) {
   for (const t of sorted) {
     if (t.side === 'BUY') { lots.push({date: t.date, shares: t.shares, cost: (t.shares * t.price + (t.fees || 0)) / t.shares}); continue; }
     const held = lots.reduce((s, l) => s + l.shares, 0);
-    if (t.shares > held + 1e-9) return {error: `Sell on ${t.date} is more than the ${+held.toFixed(4)} shares held then.`};
+    if (t.shares > held + 1e-9) return {error: `The sale on ${t.date} is more than the ${+held.toFixed(4)} shares held then.`};
     let rem = t.shares, cost = 0;
     while (rem > 1e-9) { const l = lots[0], take = Math.min(l.shares, rem); cost += take * l.cost; l.shares -= take; rem -= take; if (l.shares <= 1e-9) lots.shift(); }
     sales.push({pnl: t.shares * t.price - (t.fees || 0) - cost});
@@ -207,19 +302,57 @@ function position(list) {
   return {lots, shares, basis, realized: sales.reduce((s, x) => s + x.pnl, 0)};
 }
 
+/* ---------- live quote state ---------- */
+const AV = 'Alpha Vantage MCP Server', SYMS = ['NVDA', 'VOO'];
+let mcp = null, live = {}, liveMsg = '', liveStopped = false, unwatch = [], wasOpen = null, busy = 0;
+const livePx = t => live[t] && num(live[t].price) !== null ? live[t] : null;
+function withLive(series, t) {
+  const L = livePx(t);
+  if (!series || !L || !L.day || !series.length || L.day <= series[series.length - 1].d) return series;
+  return [...series, {d: L.day, c: L.price}];
+}
+function quote(kind) {
+  const st = snap && snap[kind]; if (!st) return null;
+  const q = st.quote || {}, L = livePx(st.ticker);
+  return {ticker: st.ticker, price: L ? L.price : q.close, chg: L ? L.chg : q.change_1d, live: !!L};
+}
+
 /* ---------- render ---------- */
+function renderToday() {
+  const v = quote('etf'), n = quote('stock');
+  if (!snap) $('todaySub').textContent = db === null ? 'Sign in to Claude to see the bot\'s scans.' : 'Waiting for the bot\'s first scan.';
+  else { const t = new Date(snap.generated_at); $('todaySub').textContent = `Bot scan from the ${snap.etf.quote.as_of} close` + (isNaN(t) ? '' : `, run ${t.toLocaleString(undefined, {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})}`); }
+  if (v) {
+    const p = snap.etf.prediction || {};
+    $('cVooSig').textContent = p.signal || '–';
+    setPx('cVooPx', usd(v.price));
+    $('cVooChg').className = 'chg ' + cls(v.chg); $('cVooChg').textContent = pct2(v.chg) + (v.live ? ' today' : '');
+    $('cVooNote').textContent = `${p.trend || ''} · ${pct(p.prob_up)} chance higher in 20 days`;
+    lineChart($('cVooSpark'), withLive(snap.etf.series, v.ticker).slice(-130), {keys: ['c'], spark: true, label: 'VOO six-month trend'});
+  }
+  if (n) {
+    const st = snap.stock, pos = position(trades);
+    $('cNvdaTrend').textContent = st.trend || '–';
+    setPx('cNvdaPx', usd(n.price));
+    $('cNvdaChg').className = 'chg ' + cls(n.chg); $('cNvdaChg').textContent = pct2(n.chg) + (n.live ? ' today' : '');
+    if (pos.error) { $('cNvdaHold').textContent = 'Your position'; $('cNvdaNote').textContent = 'Check your trades: ' + pos.error; }
+    else if (pos.shares > 0 && num(n.price) !== null) { const val = pos.shares * n.price, un = val - pos.basis; $('cNvdaHold').textContent = `You hold ${+pos.shares.toFixed(4)} sh · ${usd(val)}`; $('cNvdaNote').innerHTML = `Unrealized <b class="${cls(un)}">${esc(signed(un))}</b> (${esc(pct(un / pos.basis, true))})`; }
+    else { $('cNvdaHold').textContent = 'Your position'; $('cNvdaNote').textContent = tradesReady ? (uid ? 'No shares recorded yet. Tap to add a trade.' : 'Sign in to track your own trades.') : ''; }
+    lineChart($('cNvdaSpark'), withLive(st.series, n.ticker).slice(-130), {keys: ['c'], spark: true, label: 'NVDA six-month trend'});
+  }
+}
+
 function renderVoo() {
   if (!snap || !snap.etf) return;
-  const e = snap.etf, p = e.prediction || {}, q = e.quote || {};
-  $('vooSub').textContent = livePx(e.ticker) ? `${e.ticker} · live price · bot scan from close of ${q.as_of || ''}` : `${e.ticker} · last close ${q.as_of || ''}`;
+  const e = snap.etf, p = e.prediction || {}, q = e.quote || {}, v = quote('etf');
+  $('vooSub').textContent = v.live ? `${e.ticker} · live price · bot scan from the ${q.as_of} close` : `${e.ticker} · last close ${q.as_of || ''}`;
   const trendWord = {Uptrend: 'is in an uptrend', Downtrend: 'is in a downtrend', Sideways: 'is moving sideways'}[p.trend] || 'trend unknown';
-  const LV = livePx(e.ticker), vPx = LV ? LV.price : q.close, vChg = LV ? LV.chg : q.change_1d;
-  $('vooHead').textContent = `${e.ticker} ${trendWord} at ${usd(vPx)}`;
+  $('vooHead').textContent = `${e.ticker} ${trendWord} at ${usd(v.price)}`;
   $('signal').textContent = p.signal || '–';
   $('prob').textContent = pct(p.prob_up);
   const ind = p.indicators || {};
   $('vooStats').innerHTML = [
-    stat(LV ? 'Day change (live)' : 'Day change', pct(vChg, true), cls(vChg)),
+    stat(v.live ? 'Day change (live)' : 'Day change', pct(v.chg, true), cls(v.chg)),
     stat('From 52-week high', pct(ind['From 52w high'], true), cls(ind['From 52w high'])),
     stat('RSI (14)', num(ind['RSI 14']) === null ? '–' : ind['RSI 14'].toFixed(0)),
     stat('Volatility (ann.)', pct(ind['20d volatility (ann.)'])),
@@ -228,7 +361,7 @@ function renderVoo() {
   const sc = num(p.trend_score) ?? 0;
   $('score').textContent = (sc > 0 ? '+' : '') + sc;
   $('meter').innerHTML = Array.from({length: 10}, (_, i) => {
-    const v = i - 5 + (i >= 5 ? 1 : 0), on = sc < 0 ? (v < 0 && v >= sc) : (v > 0 && v <= sc);
+    const val = i - 5 + (i >= 5 ? 1 : 0), on = sc < 0 ? (val < 0 && val >= sc) : (val > 0 && val <= sc);
     return `<i style="${on ? `background:var(--${sc < 0 ? 'down' : 'up'})` : ''}"></i>`;
   }).join('');
   $('checks').innerHTML = (p.reasons || []).map(r => {
@@ -244,20 +377,21 @@ function renderVoo() {
 }
 
 function renderNvda() {
-  const st = snap && snap.stock, q = (st && st.quote) || {};
-  const ticker = (st && st.ticker) || 'NVDA', LN = livePx(ticker);
-  const price = LN ? LN.price : num(q.close), dayChg = LN ? LN.chg : q.change_1d;
+  const st = snap && snap.stock, n = quote('stock') || {}, price = num(n.price);
+  const ticker = (st && st.ticker) || 'NVDA';
   const pos = position(trades);
-  $('nvdaHead').textContent = `${ticker} position`;
-  if (pos.error) { $('posStats').innerHTML = `<p class="down">${esc(pos.error)} Delete or fix that trade below.</p>`; }
+  $('nvdaHead').textContent = `Your ${ticker} position`;
+  $('openSheet').disabled = !uid;
+  if (!uid && tradesReady) { $('tMsg').className = 'msg mute'; $('tMsg').textContent = 'Sign in to Claude to record your own trades.'; }
+  if (pos.error) { $('posStats').innerHTML = `<p class="down">${esc(pos.error)} Remove or fix that trade below.</p>`; }
   else {
     const value = price !== null ? pos.shares * price : null, unreal = value !== null ? value - pos.basis : null;
     $('posStats').innerHTML = [
-      stat(LN ? `${ticker} live` : `${ticker} last close`, usd(price)),
-      stat('Day change', pct(dayChg, true), cls(dayChg)),
+      stat(n.live ? `${ticker} live` : `${ticker} last close`, usd(price)),
+      stat('Day change', pct(n.chg, true), cls(n.chg)),
       stat('Shares held', +pos.shares.toFixed(4)),
       stat('Average cost', pos.shares ? usd(pos.basis / pos.shares) : '–'),
-      stat('Market value', usd(value)),
+      stat('Market value', pos.shares ? usd(value) : '–'),
       stat(unreal === null || !pos.shares ? 'Unrealized' : `Unrealized (${pct(unreal / pos.basis, true)})`, unreal === null || !pos.shares ? '–' : signed(unreal), cls(unreal)),
       stat('Realized', signed(pos.realized), cls(pos.realized)),
     ].join('');
@@ -269,51 +403,62 @@ function renderNvda() {
     $('nvdaTrend').textContent = `Bot's read on ${ticker}: ${st.trend} (score ${st.trend_score > 0 ? '+' : ''}${st.trend_score} of ±5), RSI ${st.rsi}. ` + (st.reasons || []).map(r => String(r).slice(2)).join('; ') + '.';
   }
   const sorted = [...trades].sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : (b.created || 0) - (a.created || 0));
-  $('trades').innerHTML = sorted.length ? sorted.map(t => `<tr><td>${esc(t.date)}</td><td class="${t.side === 'BUY' ? 'up' : 'down'}">${t.side === 'BUY' ? 'Buy' : 'Sell'}</td><td class="n">${+(+t.shares).toFixed(4)}</td><td class="n">${usd(+t.price)}</td><td class="n">${usd(+t.fees || 0)}</td><td class="n">${pendingDelete === t.id
-      ? `<button class="danger" data-del="${esc(t.id)}">Delete?</button> <button class="ghost" data-cancel>Keep</button>`
-      : `<button class="ghost" data-ask="${esc(t.id)}">Remove</button>`}</td></tr>`).join('')
-    : `<tr><td colspan="6" class="mute">No trades yet. Record your first ${esc(ticker)} buy above.</td></tr>`;
+  $('trades').innerHTML = sorted.length ? sorted.map(t => `<tr><td>${esc(t.date)}</td><td class="${t.side === 'BUY' ? 'up' : 'down'}">${t.side === 'BUY' ? 'Buy' : 'Sell'}</td><td class="n">${+t.shares.toFixed(4)}</td><td class="n">${usd(t.price)}</td><td class="n hn">${usd(t.fees || 0)}</td><td class="n">${pendingDelete === t.id
+      ? `<button class="danger" data-del="${esc(t.id)}">Delete</button> <button class="ghost" data-cancel>Keep</button>`
+      : `<button class="ghost" data-ask="${esc(t.id)}" aria-label="Remove trade">✕</button>`}</td></tr>`).join('')
+    : `<tr><td colspan="6" class="mute">No trades yet.</td></tr>`;
 }
 
 function renderRuns() {
   $('runs').innerHTML = runs.length ? runs.map(r => `<tr><td>${esc(r.date)}</td><td><b>${esc(r.signal)}</b></td><td>${esc(r.trend)}</td><td class="n">${pct(num(r.prob_up))}</td><td class="n">${usd(num(r.etf_close))}</td><td class="n hn">${usd(num(r.stock_close))}</td></tr>`).join('')
     : `<tr><td colspan="6" class="mute">The bot's daily scans will list here.</td></tr>`;
 }
+function renderAll() { renderToday(); renderVoo(); renderNvda(); }
 
-function renderFresh(note) {
-  if (note) { $('fresh').textContent = note; return; }
-  if (!snap) { $('fresh').textContent = 'No scan yet'; return; }
-  const t = new Date(snap.generated_at);
-  $('fresh').textContent = 'Scanned ' + (isNaN(t) ? '' : t.toLocaleString(undefined, {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}));
+/* ---------- trade sheet ---------- */
+function openSheet(open) {
+  $('sheet').classList.toggle('open', open); $('scrim').classList.toggle('open', open);
+  if (open) { $('sMsg').textContent = ''; preview(); setTimeout(() => { try { $('tShares').focus({preventScroll: true}); } catch (e) {} }, 260); }
 }
-
-/* ---------- trade form + deletes ---------- */
+function preview() {
+  const sh = +$('tShares').value, pr = +$('tPrice').value, fee = +$('tFees').value || 0;
+  $('tPreview').textContent = sh > 0 && pr > 0 ? `${side === 'BUY' ? 'Total cost' : 'Proceeds'}: ${usd(side === 'BUY' ? sh * pr + fee : sh * pr - fee)}` : '';
+}
+$('openSheet').addEventListener('click', () => openSheet(true));
+$('closeSheet').addEventListener('click', () => openSheet(false));
+$('scrim').addEventListener('click', () => openSheet(false));
+addEventListener('keydown', e => { if (e.key === 'Escape') openSheet(false); });
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { side = b.dataset.side; document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); preview(); }));
+['tShares', 'tPrice', 'tFees'].forEach(id => $(id).addEventListener('input', preview));
 $('tradeForm').addEventListener('submit', async ev => {
   ev.preventDefault();
-  const msg = $('tMsg');
-  const t = {side: $('tSide').value, shares: +$('tShares').value, price: +$('tPrice').value, date: $('tDate').value, fees: +$('tFees').value || 0, ticker: 'NVDA', created: Date.now()};
-  if (!(t.shares > 0) || !(t.price > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(t.date) || t.fees < 0) { msg.className = 'msg down'; msg.textContent = 'Enter positive shares and price, and a date.'; return; }
+  const msg = $('sMsg');
+  const t = {side, shares: +$('tShares').value, price: +$('tPrice').value, date: $('tDate').value, fees: +$('tFees').value || 0, ticker: 'NVDA', created: Date.now()};
+  if (!(t.shares > 0) || !(t.price > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(t.date) || t.fees < 0) { msg.className = 'msg full down'; msg.textContent = 'Enter positive shares and price, and a date.'; return; }
   const check = position([...trades, t]);
-  if (check.error) { msg.className = 'msg down'; msg.textContent = check.error; return; }
-  if (!db) { msg.className = 'msg down'; msg.textContent = 'Saving is not available in this view.'; return; }
-  msg.className = 'msg mute'; msg.textContent = 'Saving…';
-  try { await db.collection('trades').add(t); msg.className = 'msg up'; msg.textContent = `Saved ${t.side === 'BUY' ? 'buy' : 'sell'} of ${t.shares} @ ${usd(t.price)}.`; $('tShares').value = ''; $('tPrice').value = ''; }
-  catch (e) { msg.className = 'msg down'; msg.textContent = 'Could not save: ' + (e && e.code === 'not_granted' ? 'only the owner can record trades.' : 'try again.'); }
+  if (check.error) { msg.className = 'msg full down'; msg.textContent = check.error; return; }
+  if (!db || !uid) { msg.className = 'msg full down'; msg.textContent = 'Sign in to Claude to save trades.'; return; }
+  msg.className = 'msg full mute'; msg.textContent = 'Saving…';
+  try {
+    await db.collection(`data/users/${uid}/portfolio/trades`).add(t);
+    openSheet(false); $('tShares').value = ''; $('tPrice').value = ''; $('tFees').value = '0';
+    $('tMsg').className = 'msg up'; $('tMsg').textContent = `Saved: ${t.side === 'BUY' ? 'bought' : 'sold'} ${t.shares} @ ${usd(t.price)}.`;
+  } catch (e) { msg.className = 'msg full down'; msg.textContent = 'Could not save. If this was shared with you as view-only, ask the owner for access that lets you use it.'; }
 });
 $('trades').addEventListener('click', async ev => {
   const b = ev.target.closest('button'); if (!b) return;
   if (b.dataset.ask) { pendingDelete = b.dataset.ask; renderNvda(); return; }
   if (b.hasAttribute('data-cancel')) { pendingDelete = null; renderNvda(); return; }
-  if (b.dataset.del && db) {
-    const id = b.dataset.del, rest = trades.filter(t => t.id !== id);
-    const check = position(rest);
+  if (b.dataset.del && db && uid) {
+    const id = b.dataset.del;
     pendingDelete = null;
-    if (check.error) { $('tMsg').className = 'msg down'; $('tMsg').textContent = 'Removing that buy would leave a sale without shares. Remove the sale first.'; renderNvda(); return; }
-    try { await db.collection('trades').doc(id).delete(); } catch (e) { $('tMsg').className = 'msg down'; $('tMsg').textContent = 'Could not remove that trade.'; }
+    if (position(trades.filter(t => t.id !== id)).error) { $('tMsg').className = 'msg down'; $('tMsg').textContent = 'Removing that buy would leave a sale without shares. Remove the sale first.'; renderNvda(); return; }
+    try { await db.collection(`data/users/${uid}/portfolio/trades`).doc(id).delete(); $('tMsg').textContent = ''; }
+    catch (e) { $('tMsg').className = 'msg down'; $('tMsg').textContent = 'Could not remove that trade.'; }
   }
 });
 
-/* ---------- live prices (Alpha Vantage connector, only while the page is open) ---------- */
+/* ---------- live prices (Alpha Vantage connector, only while the app is open) ---------- */
 function marketOpen() {
   try {
     const parts = new Intl.DateTimeFormat('en-US', {timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23'}).formatToParts(new Date());
@@ -338,17 +483,17 @@ function parseQuote(res) {
 function take(sym, res) {
   const q = parseQuote(res);
   if (!q) return;
-  if (q.limit) { stopLive(); liveStopped = true; liveMsg = /premium|limit|rate|frequency/i.test(q.limit) ? 'Alpha Vantage lookup limit reached for now, so live updates are paused. They resume tomorrow, or sooner on a paid plan.' : 'Alpha Vantage: ' + q.limit.slice(0, 160); }
+  if (q.limit) { stopLive(); liveStopped = true; liveMsg = /premium|limit|rate|frequency/i.test(q.limit) ? 'Alpha Vantage lookup limit reached for today, so live updates are paused. The daily scan still shows.' : 'Alpha Vantage: ' + q.limit.slice(0, 160); }
   else { live[sym] = q; liveMsg = ''; }
-  renderLive(); renderVoo(); renderNvda();
+  renderLive(); renderAll();
 }
 function onLiveError(e) {
   const c = e && e.code;
-  const deny = {needs_reauth: 'Reconnect Alpha Vantage in claude.ai → Settings → Connectors to see live prices.', server_not_connected: 'Add the Alpha Vantage connector in claude.ai → Settings → Connectors to see live prices.', selection_required: 'Choose which Alpha Vantage connection to use when Claude asks, then tap Refresh.', not_in_manifest: 'Live prices are turned off for this page. Tap Refresh to allow them.', approval_required: 'Live prices need your OK. Tap Refresh to allow them.', blocked_by_policy: 'Your organization blocks this connector, so only the daily scan is shown.', not_granted: 'Live prices are not available in this view.', capability_disabled: 'Live prices are not available in this view.'};
+  const deny = {needs_reauth: 'Reconnect Alpha Vantage in claude.ai → Settings → Connectors to see live prices.', server_not_connected: 'Live prices need the Alpha Vantage connector on your own Claude account (claude.ai → Settings → Connectors). The daily scan still shows.', selection_required: 'Choose which Alpha Vantage connection to use when Claude asks, then tap ↻.', not_in_manifest: 'Live prices are off for this app. Tap ↻ to allow them.', approval_required: 'Live prices need your OK. Tap ↻ to allow them.', blocked_by_policy: 'Your organization blocks this connector, so only the daily scan shows.', not_granted: 'Live prices are not available in this view.', capability_disabled: 'Live prices are not available in this view.'};
   if (deny[c]) { live = {}; liveMsg = deny[c]; stopLive(); }
   else if (c === 'server_unavailable' || c === 'rate_limited') liveMsg = 'Alpha Vantage is not responding right now; showing the last prices received.';
   else liveMsg = 'Live prices are unavailable right now; showing the daily scan.';
-  renderLive(); renderVoo(); renderNvda();
+  renderLive(); renderAll();
   return !!deny[c];
 }
 function stopLive() { unwatch.forEach(u => { try { u(); } catch (e) {} }); unwatch = []; }
@@ -358,50 +503,54 @@ async function startLive(force) {
   const iv = every(), open = marketOpen(); wasOpen = open;
   const stale = force ? 0 : (open && iv ? Math.max(iv - 5000, 30000) : 1800000);
   const cache = force ? {refresh: true, staleTime: 0, gcTime: 3600000} : {staleTime: stale, gcTime: Math.max(stale, 3600000)};
-  liveStopped = false;
-  for (const s of SYMS) {
-    try { take(s, await mcp.callTool(AV, 'GLOBAL_QUOTE', {symbol: s, datatype: 'json'}, {cache})); }
-    catch (e) { if (onLiveError(e)) return; }
-    if (liveStopped) return;
-  }
-  if (open && iv) SYMS.forEach(s => unwatch.push(mcp.watchTool(AV, 'GLOBAL_QUOTE', {symbol: s, datatype: 'json'}, ev => {
-    if (ev.type === 'data') take(s, ev.result); else onLiveError(ev.error);
-  }, {cache: {staleTime: stale, gcTime: Math.max(stale, 3600000)}, refetchInterval: iv})));
-  renderLive();
+  liveStopped = false; busy++; renderLive();
+  try {
+    for (const s of SYMS) {
+      try { take(s, await mcp.callTool(AV, 'GLOBAL_QUOTE', {symbol: s, datatype: 'json'}, {cache})); }
+      catch (e) { if (onLiveError(e)) return; }
+      if (liveStopped) return;
+    }
+    if (open && iv) SYMS.forEach(s => unwatch.push(mcp.watchTool(AV, 'GLOBAL_QUOTE', {symbol: s, datatype: 'json'}, ev => {
+      if (ev.type === 'data') take(s, ev.result); else onLiveError(ev.error);
+    }, {cache: {staleTime: stale, gcTime: Math.max(stale, 3600000)}, refetchInterval: iv})));
+  } finally { busy--; renderLive(); }
 }
 function renderLive() {
   const open = marketOpen(), polling = unwatch.length > 0, any = SYMS.some(livePx);
-  $('liveDot').className = 'dot' + (polling && any ? ' on' : '');
-  $('liveState').textContent = !mcp ? 'Daily scan only' : polling && any ? 'Live' : any ? (open ? 'Live (paused)' : 'Market closed') : 'Live prices';
-  SYMS.forEach(s => { const L = livePx(s); $('live' + s).innerHTML = L ? `${esc(s)} <b>${usd(L.price)}</b> <span class="${cls(L.chg)}">${pct(L.chg, true)}</span>` : ''; });
   const t = SYMS.map(livePx).filter(Boolean).map(L => L.at).sort().pop();
   const when = t ? new Date(t).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'}) : '';
-  $('liveNote').textContent = liveMsg || (!mcp ? 'Connect Alpha Vantage to see live prices here.' : any ? `Updated ${when}. Quotes may be delayed up to 15 minutes on Alpha Vantage's standard plans. Each refresh uses 2 of your daily lookups.` + (open ? '' : ' Market is closed; showing the last trade.') : 'Loading live prices…');
+  $('liveDot').className = 'dot' + (polling && any ? ' on' : '');
+  $('liveState').textContent = busy && !any ? 'Updating…' : !mcp ? 'Daily scan' : any ? (polling ? `Live · ${when}` : open ? `Updated ${when}` : 'Market closed') : 'Daily scan';
+  $('liveRefresh').classList.toggle('spin', busy > 0);
   $('liveRefresh').hidden = !mcp;
-  $('liveEvery').parentElement.hidden = !mcp;
+  $('everyWrap').hidden = !mcp;
+  $('liveNote').textContent = liveMsg || (!mcp ? 'Live prices appear when your Claude account has the Alpha Vantage connector. Until then you see the bot\'s daily scan.' : any ? `Last update ${when}. Quotes can be delayed up to 15 minutes on Alpha Vantage's standard plans. Each update uses 2 of your daily lookups.` + (open ? '' : ' The market is closed, so this is the last trade.') : 'Loading live prices…');
+  $('fresh').textContent = snap ? ` · bot scan ${snap.etf.quote.as_of}` : '';
 }
 $('liveRefresh').addEventListener('click', () => { liveMsg = ''; startLive(true); });
 $('liveEvery').addEventListener('change', ev => { try { localStorage.setItem('liveEvery', ev.target.value); } catch (e) {} startLive(false); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && mcp && !liveStopped && wasOpen !== marketOpen()) startLive(false); });
-renderLive();
-(async () => { mcp = await claude.use('mcp'); renderLive(); if (mcp) startLive(false); })();
 
-/* ---------- data ---------- */
-renderVoo(); renderNvda(); renderRuns();
+/* ---------- boot ---------- */
+route(); renderAll(); renderRuns(); renderLive();
+(async () => { mcp = await claude.use('mcp'); renderLive(); if (mcp) startLive(false); })();
 (async () => {
   db = await claude.use('db');
-  if (!db) { renderFresh('Sign in to Claude to load data'); return; }
-  const timer = setTimeout(() => renderFresh(snap ? 'May be out of date' : 'Can\'t reach data yet'), 10000);
+  if (!db) { renderAll(); return; }
+  const timer = setTimeout(() => { if (!snap) $('todaySub').textContent = 'Can\'t reach the bot\'s data yet. Check your connection.'; }, 10000);
   db.doc('bot/latest').onSnapshot(s => {
     if (!s.metadata.fromCache) clearTimeout(timer);
     snap = s.exists ? s.data() : null;
-    renderFresh(); renderVoo(); renderNvda();
-  }, () => { clearTimeout(timer); renderFresh('Data unavailable'); });
-  db.collection('trades').onSnapshot(qs => {
-    trades = qs.docs.map(d => ({...d.data(), id: d.id})).filter(t => (t.side === 'BUY' || t.side === 'SELL') && +t.shares > 0 && +t.price > 0).map(t => ({...t, shares: +t.shares, price: +t.price, fees: +t.fees || 0}));
-    renderNvda();
-  }, () => {});
+    renderAll(); renderLive();
+  }, () => { clearTimeout(timer); $('todaySub').textContent = 'The bot\'s data is unavailable right now.'; });
   db.collection('runs').orderBy('date', 'desc').limit(60).onSnapshot(qs => { runs = qs.docs.map(d => d.data()); renderRuns(); }, () => {});
+  const user = await claude.use('user');
+  try { uid = user ? await user.id() : null; } catch (e) { uid = null; }
+  if (!uid) { tradesReady = true; renderAll(); return; }
+  db.collection(`data/users/${uid}/portfolio/trades`).onSnapshot(qs => {
+    trades = qs.docs.map(d => ({...d.data(), id: d.id})).filter(t => (t.side === 'BUY' || t.side === 'SELL') && +t.shares > 0 && +t.price > 0).map(t => ({...t, shares: +t.shares, price: +t.price, fees: +t.fees || 0}));
+    tradesReady = true; renderAll();
+  }, () => { tradesReady = true; renderAll(); });
 })();
 }
 </script>
