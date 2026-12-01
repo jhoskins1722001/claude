@@ -1183,7 +1183,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopP
 try { const s = JSON.parse(localStorage.getItem('watchPrefs') || 'null'); if (s && Array.isArray(s.added) && Array.isArray(s.removed)) prefs = {added: s.added.filter(x => typeof x === 'string' && TICK_RE.test(x)), removed: s.removed.filter(x => typeof x === 'string')}; } catch (e) {}
 syncToggles();
 applyRoute();
-// Live quotes stay off: the shared link has no per-viewer data connector. The bot's scan is the price source.
+// Live quotes are an extra for viewers who have the Alpha Vantage connector; everyone else sees the bot's scan.
+(async () => { mcp = await claude.use('mcp'); invalidate(); if (mcp) { await pollOnce(false); ensurePrices(); schedule(); } })();
 // The bot's scan is published with the page, so anyone with the link sees it, signed in or not.
 (async () => {
   const get = async f => { const r = await fetch('data/' + f, {cache: 'no-cache'}); if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); };
