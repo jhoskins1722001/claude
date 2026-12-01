@@ -175,3 +175,37 @@ def build_minutes(bars: dict) -> dict:
     """5-minute bars for the latest session, for the chart's Min view."""
     out = build_week(bars)
     return out
+
+
+LONG_PERIODS = {"1M": 21, "3M": 63, "1Y": 252, "5Y": 1260, "10Y": 2520, "20Y": 5040}
+
+
+def _bars(df: pd.DataFrame, rule: str) -> dict:
+    g = df.resample(rule).agg({"Open": "first", "High": "max", "Low": "min", "Close": "last", "Volume": "sum"}).dropna(subset=["Close"])
+    return {
+        "t": [i.strftime("%Y-%m-%d") for i in g.index],
+        "o": [_r(v, 2) for v in g["Open"]], "h": [_r(v, 2) for v in g["High"]],
+        "l": [_r(v, 2) for v in g["Low"]], "c": [_r(v, 2) for v in g["Close"]],
+        "v": [int(v) if v == v else 0 for v in g["Volume"]],
+    }
+
+
+def build_long(histories: dict) -> dict:
+    """Weekly bars for 5 years, monthly bars for 20 years, and returns over 1M to 20Y."""
+    items = {}
+    for t, df in histories.items():
+        if len(df) < 30:
+            continue
+        cut20 = df.index[-1] - pd.DateOffset(years=20)
+        cut5 = df.index[-1] - pd.DateOffset(years=5)
+        d20, d5 = df[df.index > cut20], df[df.index > cut5]
+        c = df["Close"]
+        rets = {k: (_r(c.iloc[-1] / c.iloc[-1 - n] - 1) if len(c) > n else None) for k, n in LONG_PERIODS.items()}
+        rets["MAX"] = _r(c.iloc[-1] / c.iloc[0] - 1)
+        weekly, monthly = _bars(d5, "W-FRI"), _bars(d20, "ME")
+        # label each week by its last trading day, and each month by its last trading day
+        weekly["t"] = [d5.index[d5.index <= pd.Timestamp(x)][-1].strftime("%Y-%m-%d") for x in weekly["t"]]
+        monthly["t"] = [d20.index[d20.index <= pd.Timestamp(x)][-1].strftime("%Y-%m-%d") for x in monthly["t"]]
+        items[t.upper()] = {"w": weekly, "m": monthly, "ret": rets,
+                            "since": df.index[0].strftime("%Y-%m-%d"), "years": _r((df.index[-1] - df.index[0]).days / 365.25, 1)}
+    return {"generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "items": items}

@@ -176,3 +176,12 @@ def test_analysis_odds_swing_and_learning():
     buckets = [{"range": "65–75%", "said": 0.7, "happened": 0.5, "n": 300}]
     assert analysis.calibrate(0.7, buckets) < 0.6 and analysis.calibrate(0.3, buckets) == 0.3
     assert analysis.shrink(0.9, 0, 0.6) == 0.6  # no evidence -> base rate
+
+
+def test_build_long_bars_and_returns():
+    from stockbot import snapshot
+    df = synthetic_prices(n=1500)
+    out = snapshot.build_long({"abc": df})["items"]["ABC"]
+    assert out["ret"]["1M"] is not None and out["ret"]["20Y"] is None  # not enough history for 20 years
+    assert len(out["m"]["t"]) == len(out["m"]["c"]) > 60 and len(out["w"]["c"]) > 200
+    assert out["w"]["t"][-1] == df.index[-1].strftime("%Y-%m-%d")

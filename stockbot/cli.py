@@ -13,6 +13,8 @@ import argparse
 import json
 import sys
 
+import pandas as pd
+
 from stockbot import data, portfolio, predict
 
 
@@ -90,17 +92,20 @@ def cmd_snapshot(a) -> int:
 
     tickers = [t.strip().upper() for t in a.watch.split(",") if t.strip()]
     tickers += [t.strip().upper() for t in (a.extra or "").split(",") if t.strip() and t.strip().upper() not in tickers]
-    histories, failed = {}, []
+    histories, longs, failed = {}, {}, []
     for t in tickers:
         if not t.replace("-", "").replace(".", "").isalnum() or len(t) > 10:
             failed.append(t)
             continue
         try:
-            histories[t] = data.completed_sessions(data.fetch_history(t, period="10y"))
+            full = data.completed_sessions(data.fetch_history(t, period="max"))
+            longs[t] = full
+            histories[t] = full[full.index > full.index[-1] - pd.DateOffset(years=10)]
         except data.DataError:
             failed.append(t)
     watch = snapshot.build_watch(histories, snapshot.DEFAULT_WATCH, failed)
     (out / "watch.json").write_text(snapshot.dumps(watch))
+    (out / "long.json").write_text(snapshot.dumps(snapshot.build_long(longs)))
 
     hourly = {}
     for t in [a.etf.upper(), a.stock.upper(), *histories]:
@@ -166,7 +171,7 @@ def cmd_snapshot(a) -> int:
     print(f"watchlist: {len(watch['items'])} scanned" + (f", not found: {', '.join(failed)}" if failed else ""))
     print(f"hourly 5-day bars: {len(hourly)} stocks · 5-minute bars: {len(minutes)} stocks")
     print(f"report: {status['headline']}")
-    print(f"wrote latest.json, run.json, runs.json, watch.json, week.json, minute.json, report.json, reports.json and analysis.json to {out} (market date {snap['etf']['quote']['as_of']})")
+    print(f"wrote latest.json, run.json, runs.json, watch.json, week.json, minute.json, report.json, reports.json, analysis.json and long.json to {out} (market date {snap['etf']['quote']['as_of']})")
     return 0
 
 

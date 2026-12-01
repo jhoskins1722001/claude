@@ -118,6 +118,9 @@ p{margin:0 0 8px}
 .stylebar{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin:8px 0 4px}
 .stylebar .mute{flex:1 1 200px}
 @media(max-width:420px){.range button{padding:2px 9px}.figbar{gap:6px}}
+.range.tf{display:flex;max-width:100%;overflow-x:auto;scrollbar-width:none;flex:1 1 100%}
+.range.tf::-webkit-scrollbar{display:none}
+.range.tf button{flex:1 0 auto;padding:2px 10px}
 .figbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 6px;flex-wrap:wrap}
 .livedot{animation:ldot 1.6s ease-out infinite;transform-box:fill-box;transform-origin:center}
 @keyframes ldot{0%{opacity:.5;transform:scale(1)}100%{opacity:0;transform:scale(3.2)}}
@@ -559,7 +562,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
         <div class="odds"><div class="dots" id="vooDots" aria-hidden="true"></div><p class="small" id="vooOdds" style="margin:0"></p></div>
         <p class="small mute" id="vooCaveat" style="margin:0"></p>
       </div>
-      <div class="figbar"><span class="mute small" id="vooFigNote"></span><span class="range" data-range role="group" aria-label="Time frame"><button type="button" data-r="MIN" aria-pressed="false">Min</button><button type="button" data-r="5D" aria-pressed="false">Hour</button><button type="button" data-r="3M" aria-pressed="true">Day</button><button type="button" data-r="WK" aria-pressed="false">Week</button></span></div>
+      <div class="figbar"><span class="mute small" id="vooFigNote"></span><span class="range tf" data-range role="group" aria-label="Time frame"><button type="button" data-r="MIN" aria-pressed="false">1D</button><button type="button" data-r="5D" aria-pressed="false">5D</button><button type="button" data-r="1M" aria-pressed="false">1M</button><button type="button" data-r="3M" aria-pressed="true">3M</button><button type="button" data-r="1Y" aria-pressed="false">1Y</button><button type="button" data-r="5Y" aria-pressed="false">5Y</button><button type="button" data-r="10Y" aria-pressed="false">10Y</button><button type="button" data-r="20Y" aria-pressed="false">20Y</button></span></div>
       <div class="fig" id="vooFig"></div>
       <div class="stylebar"><span class="range" data-style role="group" aria-label="Chart style"><button type="button" data-s="line" aria-pressed="true">Line</button><button type="button" data-s="candle" aria-pressed="false">Candles</button></span><span class="mute small" id="vooKey"></span></div>
       <div class="stats" id="vooStats"></div>
@@ -613,7 +616,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
           </div>
           <div class="readline"><b id="sRead">–</b><span id="sReadDate"></span></div>
           <div class="fig" id="sFig"></div>
-          <div class="figbar" style="margin-top:8px"><span class="range" data-range role="group" aria-label="Time frame"><button type="button" data-r="MIN" aria-pressed="false">Min</button><button type="button" data-r="5D" aria-pressed="false">Hour</button><button type="button" data-r="3M" aria-pressed="true">Day</button><button type="button" data-r="WK" aria-pressed="false">Week</button></span><span class="range" data-style role="group" aria-label="Chart style"><button type="button" data-s="line" aria-pressed="true">Line</button><button type="button" data-s="candle" aria-pressed="false">Candles</button></span></div>
+          <div class="figbar" style="margin-top:8px"><span class="range tf" data-range role="group" aria-label="Time frame"><button type="button" data-r="MIN" aria-pressed="false">1D</button><button type="button" data-r="5D" aria-pressed="false">5D</button><button type="button" data-r="1M" aria-pressed="false">1M</button><button type="button" data-r="3M" aria-pressed="true">3M</button><button type="button" data-r="1Y" aria-pressed="false">1Y</button><button type="button" data-r="5Y" aria-pressed="false">5Y</button><button type="button" data-r="10Y" aria-pressed="false">10Y</button><button type="button" data-r="20Y" aria-pressed="false">20Y</button></span><span class="range" data-style role="group" aria-label="Chart style"><button type="button" data-s="line" aria-pressed="true">Line</button><button type="button" data-s="candle" aria-pressed="false">Candles</button></span></div>
           <p class="mute small" style="margin:8px 0 0"><span id="sFigNote"></span><span id="sKey" hidden></span></p>
         </div>
         <div class="panel" id="sPos" hidden style="margin-bottom:14px">
@@ -655,7 +658,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <div class="stats" id="sStats" hidden></div>
 </section>
 
-<footer>Site updated Dec 1, 2:10 PM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
+<footer>Site updated Dec 1, 2:18 PM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
 </div></main>
 
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
@@ -695,7 +698,7 @@ const TICK_RE = /^[A-Z][A-Z0-9\-]{0,9}$/;
 const normTick = v => String(v || '').trim().toUpperCase().replace(/^\$/, '').replace(/\./g, '-');
 const DEFAULT_WATCH = {VOO: 'Vanguard S&P 500 ETF', QQQ: 'Invesco QQQ (Nasdaq-100)', NVDA: 'NVIDIA', AAPL: 'Apple', MSFT: 'Microsoft', AMZN: 'Amazon', GOOGL: 'Alphabet', META: 'Meta Platforms', TSLA: 'Tesla', AVGO: 'Broadcom', AMD: 'AMD', NFLX: 'Netflix', JPM: 'JPMorgan Chase', 'BRK-B': 'Berkshire Hathaway', COST: 'Costco', PLTR: 'Palantir'};
 
-let weekDoc = null, minuteDoc = null, reportDoc = null, analysisDoc = null, editMode = false;
+let weekDoc = null, minuteDoc = null, reportDoc = null, analysisDoc = null, longDoc = null, editMode = false;
 let dataError = false;
 let snap = null, watchDoc = null, trades = [], runs = [], db = null, uid = null, tradesReady = false;
 let prefs = {added: [], removed: []}, sortMode = 'list', view = 'today', currentStock = null, removeArmed = false, pendingDelete = null, side = 'BUY', rangeMode = '3M';
@@ -743,11 +746,23 @@ function minuteBars(t) {
   const w = minuteDoc && minuteDoc.items && minuteDoc.items[t];
   return w && Array.isArray(w.t) && w.t.length > 1 ? w.t.map((d, i) => ({d, o: w.o[i], h: w.h[i], l: w.l[i], c: w.c[i], v: w.v ? w.v[i] : 0})) : null;
 }
+function longBars(t, kind, months) {
+  const L = longDoc && longDoc.items && longDoc.items[t], b = L && L[kind];
+  if (!b || !Array.isArray(b.t) || b.t.length < 2) return null;
+  let rows = b.t.map((d, i) => ({d, o: b.o[i], h: b.h[i], l: b.l[i], c: b.c[i], v: b.v ? b.v[i] : 0, wk: kind === 'w', mo: kind === 'm'}));
+  if (months) rows = rows.slice(-months);
+  return rows;
+}
 function rangeBars(series, t) {
   if (rangeMode === 'MIN') return minuteBars(t) || fiveDay(t, series);
   if (rangeMode === '5D') return fiveDay(t, series);
+  if (rangeMode === '5Y') return longBars(t, 'w') || series;
+  if (rangeMode === '10Y') return longBars(t, 'm', 120) || series;
+  if (rangeMode === '20Y') return longBars(t, 'm') || series;
   if (!series) return series;
+  if (rangeMode === '1M') return series.slice(-21);
   if (rangeMode === '3M') return series.slice(-63);
+  if (chartStyle !== 'candle') return series;
   const out = []; let cur = null, wk = '';
   series.forEach(r => {
     const d = new Date(r.d + 'T12:00:00'), mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7));
@@ -758,7 +773,7 @@ function rangeBars(series, t) {
   });
   return out;
 }
-const rangeLabel = () => ({MIN: 'Latest trading day · every 5 minutes', '5D': 'Past 5 trading days · every hour', '3M': 'Past 3 months · every day', WK: 'Past year · every week'})[rangeMode] || '';
+const rangeLabel = () => ({MIN: 'Latest trading day · every 5 minutes', '5D': 'Past 5 trading days · every hour', '1M': 'Past month · every day', '3M': 'Past 3 months · every day', '1Y': 'Past year · ' + (chartStyle === 'candle' ? 'every week' : 'every day'), '5Y': 'Past 5 years · every week', '10Y': 'Past 10 years · every month', '20Y': 'Past 20 years · every month'})[rangeMode] || '';
 // Hourly bars for the 5D view (from the bot's scan), falling back to the last 5 daily bars.
 function fiveDay(t, daily) {
   const w = weekDoc && weekDoc.items && weekDoc.items[t];
@@ -850,9 +865,10 @@ function lineChart(box, series, opts) {
       s += `<path d="M${X} ${up ? Y - 1 : Y + 1}l-6 ${up ? 10 : -10}h12z" fill="var(--${up ? 'up' : 'down'})" stroke="var(--bg)"/>`;
     });
     const step = Math.max(1, Math.floor(series.length / (W < 520 ? 3 : 6)));
-    const fmt = series.length <= 90 && rangeMode !== 'WK' ? {month: 'short', day: 'numeric'} : {month: 'short'};
+    const longView = ['5Y', '10Y', '20Y'].includes(rangeMode), fmt = longView ? {year: 'numeric'} : series.length <= 90 ? {month: 'short', day: 'numeric'} : {month: 'short'};
     if (series[0].d.length > 10 && series[0].d.slice(0, 10) === last.d.slice(0, 10)) { let lastH = -1, lastX = -99; series.forEach((r, i) => { const hh = +r.d.slice(11, 13), mm = +r.d.slice(14, 16); if (hh !== lastH && (mm === 0 || i === 0) && x(i) - lastX > 46) { lastH = hh; lastX = x(i); const lbl = new Date(r.d.replace(' ', 'T')).toLocaleTimeString(undefined, {hour: 'numeric', minute: mm ? '2-digit' : undefined}); if (x(i) < W - m.r - 16) s += `<text x="${x(i)}" y="${H - 6}" text-anchor="${i ? 'middle' : 'start'}">${lbl}</text>`; } }); }
     else if (series[0].d.length > 10) { let prev = ''; series.forEach((r, i) => { const day = r.d.slice(0, 10); if (day !== prev) { prev = day; if (i) s += `<line x1="${x(i) - (candle ? band / 2 : 0)}" x2="${x(i) - (candle ? band / 2 : 0)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--line)"/>`; s += `<text x="${x(i)}" y="${H - 6}">${new Date(day + 'T12:00:00').toLocaleString(undefined, {weekday: 'short'})}</text>`; } }); }
+    else if (longView) { let lastY = '', lastX = -99; series.forEach((r, i) => { const yv = r.d.slice(0, 4); if (yv !== lastY && x(i) - lastX > (W < 520 ? 44 : 36)) { if (lastY && x(i) < W - m.r - 10 && x(i) > m.l + 16) { s += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${yv}</text>`; lastX = x(i); } lastY = yv; } }); }
     else for (let i = 0; i < series.length; i += step) { const d = new Date(series[i].d + 'T12:00:00'); s += `<text x="${x(i)}" y="${H - 6}" text-anchor="${i ? 'middle' : 'start'}">${d.toLocaleString(undefined, fmt)}</text>`; }
     const legend = /your buys/.test(opts.legend || '') && !marks.length ? '' : opts.legend;
     if (legend) s += `<text x="${m.l + 4}" y="${m.t + 12}" style="fill:var(--ink)">${legend}</text>`;
@@ -1191,7 +1207,7 @@ function renderVoo() {
     stat('Below its 1-year high', num(ind['From 52w high']) === null ? '–' : pct(Math.abs(ind['From 52w high'])), ''),
   ].join('');
   if (rangeMode === '1D') intraday($('vooFig'), e.ticker, $('vooFigNote'));
-  else { $('vooFigNote').textContent = rangeLabel(); lineChart($('vooFig'), rangeBars(rangeMode === '5D' || rangeMode === 'MIN' ? e.series : withLive(e.series, e.ticker), e.ticker), {keys: rangeMode === '5D' || rangeMode === 'MIN' ? ['c'] : ['c', 's50', 's200'], candle: chartStyle === 'candle', label: `${e.ticker} price with 50 and 200-day averages`, legend: rangeMode === '5D' || rangeMode === 'MIN' ? '' : chartStyle === 'candle' ? 'Green line: 50-day average · red dashed: 200-day' : 'Price · green: 50-day average · red dashed: 200-day'}); }
+  else { $('vooFigNote').textContent = rangeLabel(); lineChart($('vooFig'), rangeBars(['1M', '3M', '1Y'].includes(rangeMode) ? withLive(e.series, e.ticker) : e.series, e.ticker), {keys: ['1M', '3M', '1Y'].includes(rangeMode) ? ['c', 's50', 's200'] : ['c'], candle: chartStyle === 'candle', label: `${e.ticker} price with 50 and 200-day averages`, legend: !['1M', '3M', '1Y'].includes(rangeMode) ? '' : chartStyle === 'candle' ? 'Green line: 50-day average · red dashed: 200-day' : 'Price · green: 50-day average · red dashed: 200-day'}); }
   $('vooKey').textContent = styleKey();
   $('vooWhy').innerHTML = whyHtml(plainWhy(p.reasons, ind['From 52w high'] !== undefined ? (e.series && e.series.length > 63 ? e.series[e.series.length - 1].c / e.series[e.series.length - 64].c - 1 : null) : null));
   $('vooNums').innerHTML = [stat('RSI (14)', num(ind['RSI 14']) === null ? '–' : ind['RSI 14'].toFixed(0)), stat('Volatility (yearly)', pct(ind['20d volatility (ann.)'])), stat('From 52-week high', pct(ind['From 52w high'], true), cls(ind['From 52w high']))].join('');
@@ -1217,7 +1233,14 @@ function readLine(r) {
   if (!r) return;
   const c = chartStyle === 'candle' && num(r.o) !== null ? `O ${usd(r.o)} · H ${usd(r.h)} · L ${usd(r.l)} · C ${usd(r.c)}` : `C: ${usd(r.c)}`;
   $('sRead').textContent = c + (r.v && r.d.length <= 10 ? `, V: ${fmtVol(r.v)}` : '');
-  $('sReadDate').textContent = (r.wk ? 'Week ending ' : '') + fmtWhen(r.d);
+  $('sReadDate').textContent = r.mo ? 'Month of ' + new Date(r.d + 'T12:00:00').toLocaleDateString(undefined, {month: 'long', year: 'numeric'}) : (r.wk ? 'Week ending ' : '') + fmtWhen(r.d);
+}
+function retRow(t) {
+  const L = longDoc && longDoc.items && longDoc.items[t]; if (!L || !L.ret) return '';
+  const R = L.ret, cells = [['1M', R['1M']], ['1Y', R['1Y']], ['5Y', R['5Y']], ['10Y', R['10Y']], ['20Y', R['20Y']]];
+  const firstMissing = cells.find(([, v]) => num(v) === null);
+  if (firstMissing && num(R.MAX) !== null) cells.splice(cells.indexOf(firstMissing), cells.length, ['Since ' + L.since.slice(0, 4), R.MAX]);
+  return `<div class="lbl" style="font-weight:600;font-size:15px;margin:12px 0 8px">Returns</div><div class="retgrid" style="grid-template-columns:repeat(${cells.length > 4 ? 5 : cells.length},minmax(0,1fr));margin-top:0">${cells.map(([k, v]) => `<div><span>${esc(k)}</span><b class="${cls(v)}" style="font-size:14px">${num(v) === null ? '–' : v >= 9 ? '×' + esc((1 + v).toFixed(0)) : esc(sg(v))}</b></div>`).join('')}</div>`;
 }
 function rangeHtml(label, lo, hi, cur) {
   if ([lo, hi, cur].some(v => num(v) === null) || hi <= lo) return '';
@@ -1296,10 +1319,10 @@ function renderStock() {
   const myTrades = trades.filter(x => x.ticker === t);
   if (stockTab === 'over') {
     if (rangeMode === '1D') intraday($('sFig'), t, $('sFigNote'));
-    else if (i.series || ((rangeMode === '5D' || rangeMode === 'MIN') && (fiveDay(t) || minuteBars(t)))) {
-      const bars = rangeBars(rangeMode === '5D' || rangeMode === 'MIN' ? i.series : withLive(i.series, t), t), lastBar = bars[bars.length - 1];
+    else if (i.series || ((rangeMode === '5D' || rangeMode === 'MIN') && (fiveDay(t) || minuteBars(t))) || longBars(t, 'm')) {
+      const bars = rangeBars(['1M', '3M', '1Y'].includes(rangeMode) ? withLive(i.series, t) : i.series, t), lastBar = bars[bars.length - 1];
       $('sFigNote').textContent = rangeLabel();
-      lineChart($('sFig'), bars, {keys: ['c'], candle: chartStyle === 'candle', tone: true, volume: chartOpts.vol && (rangeMode === '3M' || rangeMode === 'WK'), scrub: chartOpts.scrub, baseline: chartOpts.base && bars[0] ? (num(bars[0].o) ?? bars[0].c) : undefined, label: `${t} price`, legend: myTrades.length ? '▲ your buys · ▼ your sells' : '', marks: myTrades.map(x => ({date: x.date, price: x.price, side: x.side})), onScrub: r => readLine(r || lastBar)});
+      lineChart($('sFig'), bars, {keys: ['c'], candle: chartStyle === 'candle', tone: true, volume: chartOpts.vol && rangeMode !== 'MIN' && rangeMode !== '5D', scrub: chartOpts.scrub, baseline: chartOpts.base && bars[0] ? (num(bars[0].o) ?? bars[0].c) : undefined, label: `${t} price`, legend: myTrades.length ? '▲ your buys · ▼ your sells' : '', marks: myTrades.map(x => ({date: x.date, price: x.price, side: x.side})), onScrub: r => readLine(r || lastBar)});
       readLine(lastBar);
     } else { $('sFigNote').textContent = ''; $('sRead').textContent = '–'; $('sReadDate').textContent = ''; $('sFig').innerHTML = `<div class="mute small" style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;border:1px dashed var(--line);border-radius:14px">The chart appears after the bot's next scan.</div>`; }
     $('sKey').textContent = chartStyle === 'candle' ? 'Green candle: closed higher; red: lower; wick: high and low.' : 'Dashed line: where this range started.';
@@ -1309,6 +1332,7 @@ function renderStock() {
       const last = n - 1, yrLo = Math.min(...(ii.l || ii.c).slice(-252)), yrHi = Math.max(...(ii.h || ii.c).slice(-252));
       const vols = (ii.v || []).slice(-63).filter(v => v > 0), avgV = vols.length ? vols.reduce((a, b) => a + b, 0) / vols.length : null;
       $('sQuote').innerHTML = rangeHtml('Day range', ii.l ? ii.l[last] : null, ii.h ? ii.h[last] : null, ii.c[last]) + rangeHtml('52-week range', yrLo, yrHi, i.price ?? ii.c[last])
+        + retRow(t)
         + `<div class="qgrid">${[['Open', usd(ii.o ? ii.o[last] : null)], ['Previous close', usd(n > 1 ? ii.c[last - 1] : null)], ['Volume', fmtVol(ii.v ? ii.v[last] : null)], ['Avg. volume (3 mo)', fmtVol(avgV)], ['Past 3 months', pct(ii.ret_3m, true)], ['Below 1-year high', num(ii.from_high) === null ? '–' : pct(Math.abs(ii.from_high))], ['As of', new Date(ii.as_of + 'T12:00:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric'}) + ' close']].map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>`;
     } else $('sQuote').innerHTML = `<p class="mute small" style="margin:6px 0">${i.price !== null ? `Last price ${esc(usd(i.price))}. ` : ''}Full quote details appear after the bot's next scan.</p>`;
     // your position in this stock
@@ -1857,7 +1881,8 @@ applyRoute();
 // While the market is open the page re-checks every 5 minutes, so new data shows up without a reload.
 async function loadBotData() {
   const get = async f => { const r = await fetch('data/' + f + '?t=' + Math.floor(Date.now() / 60000), {cache: 'no-cache'}); if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); };
-  const [L, W, K, R, M, P, A, X] = await Promise.allSettled([get('latest.json'), get('watch.json'), get('week.json'), get('runs.json'), get('minute.json'), get('report.json'), get('reports.json'), get('analysis.json')]);
+  const [L, W, K, R, M, P, A, X, G] = await Promise.allSettled([get('latest.json'), get('watch.json'), get('week.json'), get('runs.json'), get('minute.json'), get('report.json'), get('reports.json'), get('analysis.json'), get('long.json')]);
+  if (G.status === 'fulfilled' && G.value && G.value.items) longDoc = G.value;
   if (X.status === 'fulfilled' && X.value && X.value.stocks) analysisDoc = X.value;
   if (A.status === 'fulfilled' && Array.isArray(A.value)) reportsArchive = A.value;
   if (P.status === 'fulfilled' && P.value && P.value.headline) reportDoc = P.value;
