@@ -65,7 +65,7 @@ h3{font-size:16px;margin:0 0 8px}
 p{margin:0 0 8px}
 .mute{color:var(--mute)}.small{font-size:13px}
 .up{color:var(--up)}.down{color:var(--down)}
-.cols{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.cols{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);align-items:start}
 @media(min-width:900px){.cols{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}}
 .cards{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:720px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -127,6 +127,33 @@ p{margin:0 0 8px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px;font-weight:600;min-height:34px;padding:4px 12px;border-radius:999px;cursor:pointer}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.readcard{display:grid;gap:14px;margin-bottom:14px}
+.rc-top{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;align-items:center}
+@media(max-width:380px){.rc-top{grid-template-columns:118px minmax(0,1fr);gap:12px}}
+.gauge svg{width:100%;height:auto;display:block}
+.gauge text{font-size:16px;font-weight:600;stroke-width:3px;stroke:var(--panel)}
+.verdict{font-size:clamp(24px,6vw,30px);font-weight:800;letter-spacing:-.02em;line-height:1.08;margin:2px 0 6px}
+.verdict.up,.trend.up{color:var(--up)}.verdict.down,.trend.down{color:var(--down)}.verdict.mid,.trend.mid{color:light-dark(#8a6100,#f6c25b)}
+.odds{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:14px;align-items:center;padding-top:12px;border-top:1px solid var(--line)}
+.dots{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.dots i{aspect-ratio:1;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--up)}
+.plain{list-style:none;margin:0;padding:0}
+.plain li{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--line);font-size:15px}
+.plain li:first-child{border-top:0}
+.plain b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.ic{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:800;line-height:1}
+.ic.good{background:var(--up)}.ic.bad{background:var(--down)}.ic.warn{background:#c98a00}.ic.flat{background:var(--mute)}
+details.nums{margin-top:12px;border-top:1px solid var(--line);padding-top:4px}
+details.nums summary{cursor:pointer;font-weight:700;font-size:14px;padding:10px 0;list-style:none;display:flex;justify-content:space-between}
+details.nums summary::-webkit-details-marker{display:none}
+details.nums summary::after{content:"+";font-size:18px;line-height:1}
+details.nums[open] summary::after{content:"−"}
+.trend{font-size:12px;font-weight:700;white-space:nowrap}
+.intro{display:grid;gap:10px;margin-bottom:14px;padding:16px;border-radius:18px;background:var(--ink);color:var(--bg)}
+.intro ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:15px}
+.intro li{display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:center}
+.intro button{justify-self:start;background:var(--bg);color:var(--ink);border-color:var(--bg);min-height:40px}
 .erow{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 8px;border-bottom:1px solid var(--line)}
 .rm{width:32px;height:32px;min-height:32px;border-radius:50%;padding:0;border:0;background:var(--down);color:#fff;font-size:22px;line-height:1;display:grid;place-items:center}
 .restore{margin-top:14px}
@@ -223,10 +250,19 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
 <main class="pad"><div class="wrap">
 
 <section class="view" id="v-today">
+  <div class="intro" id="intro" hidden>
+    <b style="font-size:17px">New here? Three things to know</b>
+    <ul>
+      <li><span class="ic good">▲</span><span><b>Green</b> means a price went up. <b>Red</b> means it went down.</span></li>
+      <li><span class="ic flat">◐</span><span>The <b>dial</b> on each stock shows how the bot reads the trend, from red (falling) to green (rising).</span></li>
+      <li><span class="ic warn">!</span><span>The bot looks at past prices only. It is a guide, not advice, and it can be wrong.</span></li>
+    </ul>
+    <button type="button" class="press" id="introOk">Got it</button>
+  </div>
   <p class="mute small" id="todaySub">Loading the bot's latest scan…</p>
   <div class="cards">
     <a class="card press rp" href="#voo">
-      <div class="top"><div><div class="tick">VOO</div><div class="mute small">S&amp;P 500 ETF · bot verdict</div></div><span class="slab" id="cVooSig">…</span></div>
+      <div class="top"><div><div class="tick">VOO</div><div class="mute small">The 500 biggest US companies</div></div><span class="trend" id="cVooSig" style="font-size:15px">…</span></div>
       <div class="spark" id="cVooSpark"></div>
       <div class="row"><span><span class="px" id="cVooPx"><span class="skel"></span></span> <span class="delta" id="cVooD"></span></span><span class="chg" id="cVooChg"></span></div>
       <div class="mute small" id="cVooNote"></div>
@@ -279,7 +315,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
 
 <section class="view" id="v-history" hidden>
   <h1>Signal history</h1>
-  <div class="scroll"><table><thead><tr><th>Date</th><th>VOO signal</th><th>Trend</th><th class="n">P(up 20d)</th><th class="n">VOO</th><th class="n hn">NVDA</th></tr></thead><tbody id="runs"></tbody></table></div>
+  <div class="scroll"><table><thead><tr><th>Date</th><th>Bot's call on VOO</th><th>Trend</th><th class="n">P(up 20d)</th><th class="n">VOO</th><th class="n hn">NVDA</th></tr></thead><tbody id="runs"></tbody></table></div>
   <div class="panel" style="margin-top:18px">
     <h3>About this app</h3>
     <p class="small">Built for Olympus Acquisitions. The bot scans VOO and every stock on the watchlist after the market close and posts its read here. Live prices come from your own Alpha Vantage connector while the app is open. Your trades and your watchlist are private to you. There is no brokerage connection, so nothing here can place an order.</p>
@@ -293,20 +329,28 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <h1 id="vooHead">Waiting for the bot's latest scan</h1>
   <div class="cols">
     <div>
-      <div class="row" style="justify-content:flex-start;gap:14px 22px;margin-bottom:10px"><span class="slab big" id="signal">…</span><div><div class="mute small">Chance VOO is higher in 20 trading days</div><b id="prob" style="font-size:26px">–</b></div></div>
+      <div class="panel readcard">
+        <div class="rc-top"><div class="gauge" id="vooGauge"></div><div><div class="mute small">The bot's read</div><div class="verdict" id="vooVerdict">…</div><p class="small" id="vooPlain" style="margin:0"></p></div></div>
+        <div class="odds"><div class="dots" id="vooDots" aria-hidden="true"></div><p class="small" id="vooOdds" style="margin:0"></p></div>
+        <p class="small mute" id="vooCaveat" style="margin:0"></p>
+      </div>
       <div class="figbar"><span class="mute small" id="vooFigNote"></span><span class="range" data-range><button type="button" data-r="1D" aria-pressed="false">1D</button><button type="button" data-r="5D" aria-pressed="false">5D</button><button type="button" data-r="3M" aria-pressed="false">3M</button><button type="button" data-r="1Y" aria-pressed="true">1Y</button></span></div>
       <div class="fig" id="vooFig"></div>
       <div class="stylebar"><span class="range" data-style role="group" aria-label="Chart style"><button type="button" data-s="line" aria-pressed="true">Line</button><button type="button" data-s="candle" aria-pressed="false">Candles</button></span><span class="mute small" id="vooKey"></span></div>
       <div class="stats" id="vooStats"></div>
     </div>
     <div class="panel">
-      <h3>What the bot checked</h3>
-      <div class="mute small">Trend score <b id="score">–</b> of ±5</div>
-      <div class="meter" id="meter"></div>
-      <ul class="checks" id="checks"></ul>
-      <h3 style="margin-top:16px">Outlook by horizon</h3>
-      <div class="scroll"><table><thead><tr><th>Horizon</th><th class="n">P(up)</th><th class="n">Model hit rate</th><th class="n">“Always up”</th></tr></thead><tbody id="horizons"></tbody></table></div>
-      <p class="small mute" style="margin-top:8px" id="edgeNote"></p>
+      <h3>Why the bot thinks this</h3>
+      <ul class="plain" id="vooWhy"></ul>
+      <details class="nums"><summary>Show the numbers</summary>
+        <div class="stats" id="vooNums"></div>
+        <div class="mute small">Trend score <b id="score">–</b> of ±5</div>
+        <div class="meter" id="meter"></div>
+        <ul class="checks" id="checks"></ul>
+        <h3 style="margin-top:16px">Outlook by horizon</h3>
+        <div class="scroll"><table><thead><tr><th>Horizon</th><th class="n">P(up)</th><th class="n">Model hit rate</th><th class="n">“Always up”</th></tr></thead><tbody id="horizons"></tbody></table></div>
+        <p class="small mute" style="margin-top:8px" id="edgeNote"></p>
+      </details>
     </div>
   </div>
 </section>
@@ -315,10 +359,13 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <a class="back press" href="#stocks" id="stockBack"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>Stocks</a>
   <p class="mute small" id="sSub" style="margin-top:6px"></p>
   <h1 id="sHead"></h1>
-  <a class="banner press" href="#voo" id="sVooBanner" hidden><span><b>Bot's 20-day prediction for VOO:</b> <span id="sVooSig"></span></span><span class="mute small">Full analysis ›</span></a>
+  <a class="banner press" href="#voo" id="sVooBanner" hidden><span><b>Bot's one-month call:</b> <span id="sVooSig"></span></span><span class="mute small">Full analysis ›</span></a>
   <div class="cols">
     <div>
-      <div class="row" style="justify-content:flex-start;gap:12px 20px;margin-bottom:6px"><span class="px" id="sPx"></span><span class="delta" id="sD"></span><span class="chg" id="sChg"></span><span class="slab quiet" id="sTrend"></span></div>
+      <div class="row" style="justify-content:flex-start;gap:12px 20px;margin-bottom:6px"><span class="px" id="sPx"></span><span class="delta" id="sD"></span><span class="chg" id="sChg"></span></div>
+      <div class="panel readcard" style="margin-top:10px">
+        <div class="rc-top"><div class="gauge" id="sGauge"></div><div><div class="mute small">The bot's read</div><div class="verdict" id="sVerdict">…</div><p class="small" id="sPlain" style="margin:0"></p></div></div>
+      </div>
       <div class="figbar"><span class="mute small" id="sFigNote"></span><span class="range" data-range><button type="button" data-r="1D" aria-pressed="false">1D</button><button type="button" data-r="5D" aria-pressed="false">5D</button><button type="button" data-r="3M" aria-pressed="false">3M</button><button type="button" data-r="1Y" aria-pressed="true">1Y</button></span></div>
       <div class="fig" id="sFig"></div>
       <div class="stylebar"><span class="range" data-style role="group" aria-label="Chart style"><button type="button" data-s="line" aria-pressed="true">Line</button><button type="button" data-s="candle" aria-pressed="false">Candles</button></span><span class="mute small" id="sKey"></span></div>
@@ -330,10 +377,14 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
       </div>
     </div>
     <div class="panel">
-      <h3>What the bot checked</h3>
-      <div class="mute small">Trend score <b id="sScore">–</b> of ±5</div>
-      <div class="meter" id="sMeter"></div>
-      <ul class="checks" id="sChecks"></ul>
+      <h3>Why the bot thinks this</h3>
+      <ul class="plain" id="sWhy"></ul>
+      <details class="nums"><summary>Show the numbers</summary>
+        <div class="stats" id="sNums"></div>
+        <div class="mute small">Trend score <b id="sScore">–</b> of ±5</div>
+        <div class="meter" id="sMeter"></div>
+        <ul class="checks" id="sChecks"></ul>
+      </details>
       <div class="row" style="margin-top:14px;justify-content:flex-start">
         <button class="ghost press rp" id="sLive" type="button">Get latest price</button>
         <button class="ghost press" id="sTrade2" type="button">+ Record a trade</button>
@@ -659,6 +710,44 @@ function portfolio() {
   return {rows, value, basis, realized, dayAbs, priced, open, err};
 }
 
+/* ---------- plain-language layer: words, dial and dots instead of jargon ---------- */
+function mood(sc) {
+  if (num(sc) === null) return {w: 'Not scanned yet', c: 'mid', a: '·', short: 'New'};
+  if (sc >= 3) return {w: 'Strong uptrend', c: 'up', a: '↗', short: 'Rising'};
+  if (sc >= 2) return {w: 'Trending up', c: 'up', a: '↗', short: 'Rising'};
+  if (sc <= -3) return {w: 'Strong downtrend', c: 'down', a: '↘', short: 'Falling'};
+  if (sc <= -2) return {w: 'Trending down', c: 'down', a: '↘', short: 'Falling'};
+  return {w: 'Mixed signals', c: 'mid', a: '→', short: 'Mixed'};
+}
+const callWord = sig => ({BULLISH: {w: 'Leaning up', c: 'up'}, BEARISH: {w: 'Leaning down', c: 'down'}})[sig] || {w: 'Mixed signals', c: 'mid'};
+const moodLine = sc => num(sc) === null ? 'The bot scans this stock after the next market close.' : sc >= 2 ? 'Most signs point up right now.' : sc <= -2 ? 'Most signs point down right now.' : 'Some signs point up and some point down. No clear direction yet.';
+function gaugeSVG(sc) {
+  const P = f => [100 - 80 * Math.cos(f * Math.PI), 100 - 80 * Math.sin(f * Math.PI)].map(v => v.toFixed(1));
+  const arc = (a, b, col) => { const [x1, y1] = P(a), [x2, y2] = P(b); return `<path d="M${x1} ${y1}A80 80 0 0 1 ${x2} ${y2}" fill="none" stroke="${col}" stroke-width="18"/>`; };
+  const v = num(sc) === null ? 0 : Math.max(-5, Math.min(5, sc)), f = (v + 5) / 10, ang = f * Math.PI;
+  const nx = (100 - 62 * Math.cos(ang)).toFixed(1), ny = (100 - 62 * Math.sin(ang)).toFixed(1);
+  return `<svg viewBox="0 0 200 126" role="img" aria-label="Trend dial: ${esc(mood(sc).w)}">${arc(0, .345, 'var(--down)')}${arc(.355, .645, 'light-dark(#e8c547,#c9a227)')}${arc(.655, 1, 'var(--up)')}
+    <line x1="100" y1="100" x2="${nx}" y2="${ny}" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="100" r="8" fill="var(--ink)"/>
+    <text x="4" y="117">Falling</text><text x="196" y="117" text-anchor="end">Rising</text></svg>`;
+}
+const dotsHtml = n => Array.from({length: 20}, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
+// Turn the bot's technical checks into short plain rows: [icon, label, value].
+function plainWhy(reasons, ret3m) {
+  const rows = [], R = (reasons || []).map(String), has = re => R.some(r => re.test(r));
+  const r3 = num(ret3m);
+  if (r3 !== null) rows.push([r3 > 0.02 ? 'good' : r3 < -0.02 ? 'bad' : 'flat', 'Past 3 months', Math.abs(r3) < 0.02 ? 'About flat' : (r3 > 0 ? 'Up ' : 'Down ') + Math.abs(r3 * 100).toFixed(1) + '%']);
+  else { const m = R.map(r => r.match(/3-month return ([+-][\d.]+)%/)).find(Boolean); if (m) rows.push([+m[1] > 0 ? 'good' : 'bad', 'Past 3 months', (+m[1] > 0 ? 'Up ' : 'Down ') + Math.abs(+m[1]).toFixed(1) + '%']); }
+  if (has(/above 20-day/)) rows.push(['good', 'Last few weeks', 'Holding up']); else if (has(/below 20-day/)) rows.push(['bad', 'Last few weeks', 'Slipping']);
+  if (has(/above 200-day SMA/)) rows.push(['good', 'Compared with its 1-year average', 'Higher']); else if (has(/below 200-day SMA/)) rows.push(['bad', 'Compared with its 1-year average', 'Lower']);
+  if (has(/50-day SMA above/)) rows.push(['good', 'Long-term direction', 'Pointing up']); else if (has(/50-day SMA below/)) rows.push(['bad', 'Long-term direction', 'Pointing down']);
+  if (has(/MACD above/)) rows.push(['good', 'Speed of the move', 'Picking up']); else if (has(/MACD below/)) rows.push(['bad', 'Speed of the move', 'Slowing down']);
+  if (has(/overbought/)) rows.push(['warn', 'Heads-up', 'Rose fast lately, could cool off']);
+  if (has(/oversold/)) rows.push(['warn', 'Heads-up', 'Fell fast lately, could bounce']);
+  return rows;
+}
+const whyHtml = rows => rows.length ? rows.map(([k, l, v]) => `<li><span class="ic ${k}">${{good: '▲', bad: '▼', warn: '!', flat: '–'}[k]}</span><span>${esc(l)}</span><b class="${k === 'good' ? 'up' : k === 'bad' ? 'down' : ''}">${esc(v)}</b></li>`).join('') : '<li><span class="ic flat">…</span><span>Waiting for the bot\'s first scan of this stock.</span><b></b></li>';
+const trendChip = i => { const sc = i.it ? i.it.trend_score : (snap && snap.stock && snap.stock.ticker === i.t ? snap.stock.trend_score : null); if (num(sc) === null) return ''; const m = mood(sc); return `<span class="trend ${m.c}">${m.a} ${m.short}</span> · `; };
+
 /* ---------- renderers (only the visible screen) ---------- */
 function renderCurrent() {
   renderLive();
@@ -670,7 +759,7 @@ function renderCurrent() {
   else if (view === 'stock') renderStock();
 }
 function rowHtml(i, right, sub) {
-  return `<li><a class="press" href="#s/${encodeURIComponent(i.t)}"><span><span class="t">${esc(i.t)}</span><div class="nm">${esc(sub ?? (i.name || (i.it ? '' : 'Scans after next close')))}</div></span>
+  return `<li><a class="press" href="#s/${encodeURIComponent(i.t)}"><span><span class="t">${esc(i.t)}</span><div class="nm">${sub ? '' : trendChip(i)}${esc(sub ?? (i.name || (i.it ? '' : 'Scans after next close')))}</div></span>
     <span class="mini">${sparkSVG(i.series ? i.series.slice(-60).map(r => r.c) : [], i.t)}</span>
     <span class="pr" data-t="${esc(i.t)}" data-v="${i.price ?? ''}">${right}</span></a></li>`;
 }
@@ -679,14 +768,15 @@ function flashRows(ul) {
   ul.querySelectorAll('.pr[data-t]').forEach(el => { const k = el.dataset.t, v = parseFloat(el.dataset.v), old = lastRowPx[k]; if (num(old) !== null && num(v) !== null && Math.abs(v - old) >= 0.005 && !reduceMotion) el.classList.add(v > old ? 'tick-up' : 'tick-down'); if (num(v) !== null) lastRowPx[k] = v; });
 }
 function renderToday() {
+  try { $('intro').hidden = localStorage.getItem('introDone') === '1'; } catch (e) { $('intro').hidden = false; }
   if (!snap) $('todaySub').textContent = db === null ? 'Sign in to Claude to see the bot\'s scans.' : 'Waiting for the bot\'s first scan.';
   else { const t = new Date(snap.generated_at); $('todaySub').textContent = `Bot scan from the ${snap.etf.quote.as_of} close` + (isNaN(t) ? '' : `, run ${t.toLocaleString(undefined, {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})}`); }
   if (snap && snap.etf) {
     const v = info('VOO'), p = snap.etf.prediction || {};
-    $('cVooSig').textContent = p.signal || '–';
+    const cw = callWord(p.signal); $('cVooSig').className = 'trend ' + cw.c; $('cVooSig').textContent = cw.w;
     setPx('cVooPx', v.price, 'cVooD');
     $('cVooChg').className = 'chg ' + cls(v.chg); $('cVooChg').textContent = fmtChg(v.abs, v.chg) + (v.live ? ' today' : '');
-    $('cVooNote').textContent = `${p.trend || ''} · ${pct(p.prob_up)} chance higher in 20 days`;
+    $('cVooNote').textContent = num(p.prob_up) === null ? '' : `Bot's odds it's higher in a month: about ${Math.round(p.prob_up * 20)} in 20`;
     const sv = (snap.etf.series || []).slice(-130).map(r => r.c); if (v.live) sv.push(v.price);
     $('cVooSpark').innerHTML = sparkSVG(sv, 'VOO-card');
   }
@@ -699,7 +789,7 @@ function renderToday() {
   else {
     setPx('cPfVal', pf.value, 'cPfD');
     const un = pf.value - pf.basis;
-    $('cPfUn').className = 'chg ' + cls(un); $('cPfUn').textContent = `${signed(un)} (${pct(un / pf.basis, true)}) unrealized`;
+    $('cPfUn').className = 'chg ' + cls(un); $('cPfUn').textContent = `You're ${un >= 0 ? 'up' : 'down'} ${usd(Math.abs(un))} (${pct(Math.abs(un / pf.basis))})`;
     $('cPfNote').textContent = (num(pf.dayAbs) !== null && pf.dayAbs ? `${signed(pf.dayAbs)} on the latest day · ` : '') + pf.rows.map(r => r.t).slice(0, 4).join(', ') + (pf.rows.length > 4 ? '…' : '') + (pf.priced ? '' : ' · some prices pending');
   }
   const rows = myList().filter(t => t !== 'VOO').map(info).filter(i => num(i.chg) !== null).sort((a, b) => Math.abs(b.chg) - Math.abs(a.chg)).slice(0, 4);
@@ -734,11 +824,11 @@ function renderTrades() {
   else {
     const un = pf.value - pf.basis;
     $('pfStats').innerHTML = [
-      stat('Market value', pf.open ? usd(pf.value) : usd(0)),
-      stat('Cost basis', pf.open ? usd(pf.basis) : '–'),
-      stat(pf.open ? `Unrealized (${pct(un / pf.basis, true)})` : 'Unrealized', pf.open ? signed(un) : '–', cls(un)),
-      stat('Realized', signed(pf.realized), cls(pf.realized)),
-      stat('Latest day', pf.open ? signed(pf.dayAbs) : '–', cls(pf.dayAbs)),
+      stat('Worth now', pf.open ? usd(pf.value) : usd(0)),
+      stat('You paid', pf.open ? usd(pf.basis) : '–'),
+      stat(pf.open ? `Gain if you sold now (${pct(un / pf.basis, true)})` : 'Gain if you sold now', pf.open ? signed(un) : '–', cls(un)),
+      stat('Gain from past sales', signed(pf.realized), cls(pf.realized)),
+      stat('Latest day\'s move', pf.open ? signed(pf.dayAbs) : '–', cls(pf.dayAbs)),
     ].join('');
   }
   $('holdings').innerHTML = pf.rows.length ? pf.rows.map(r => rowHtml(r.i,
@@ -753,7 +843,7 @@ function renderTrades() {
     : `<tr><td colspan="7" class="mute">No trades yet.</td></tr>`;
 }
 function renderRuns() {
-  $('runs').innerHTML = runs.length ? runs.map(r => `<tr><td>${esc(r.date)}</td><td><b>${esc(r.signal)}</b></td><td>${esc(r.trend)}</td><td class="n">${pct(num(r.prob_up))}</td><td class="n">${usd(num(r.etf_close))}</td><td class="n hn">${usd(num(r.stock_close))}</td></tr>`).join('')
+  $('runs').innerHTML = runs.length ? runs.map(r => `<tr><td>${esc(r.date)}</td><td><b class="trend ${callWord(r.signal).c}" style="font-size:14px">${esc(callWord(r.signal).w)}</b></td><td>${esc(mood(r.trend_score).w)}</td><td class="n">${pct(num(r.prob_up))}</td><td class="n">${usd(num(r.etf_close))}</td><td class="n hn">${usd(num(r.stock_close))}</td></tr>`).join('')
     : `<tr><td colspan="6" class="mute">The bot's daily scans will list here.</td></tr>`;
 }
 function meter(el, sc) {
@@ -762,30 +852,34 @@ function meter(el, sc) {
 const checksHtml = reasons => (reasons || []).map(r => { const s = String(r), mark = s[0], txt = s.slice(2); return `<li>${mark === '+' ? '<b class="up">▲</b>' : mark === '-' ? '<b class="down">▼</b>' : '<b>!</b>'}<span>${esc(txt)}</span></li>`; }).join('');
 function renderVoo() {
   if (!snap || !snap.etf) return;
-  const e = snap.etf, p = e.prediction || {}, q = e.quote || {}, v = info('VOO');
-  $('vooSub').textContent = v.live ? `${e.ticker} · live price · bot scan from the ${q.as_of} close` : `${e.ticker} · last close ${v.asOf || q.as_of || ''}`;
-  const trendWord = {Uptrend: 'is in an uptrend', Downtrend: 'is in a downtrend', Sideways: 'is moving sideways'}[p.trend] || 'trend unknown';
-  $('vooHead').textContent = `${e.ticker} ${trendWord} at ${usd(v.price)}`;
-  $('signal').textContent = p.signal || '–';
-  $('prob').textContent = pct(p.prob_up);
+  const e = snap.etf, p = e.prediction || {}, q = e.quote || {}, v = info('VOO'), b = p.backtest;
+  $('vooSub').textContent = 'VOO · tracks the 500 biggest US companies · ' + (v.live ? 'live price' : `last close ${v.asOf || q.as_of || ''}`);
+  $('vooHead').textContent = `VOO is ${v.chg > 0 ? 'up' : v.chg < 0 ? 'down' : 'flat'} ${num(v.abs) === null ? '' : usd(Math.abs(v.abs))} at ${usd(v.price)}`;
+  const cw = callWord(p.signal), sc = num(p.trend_score) ?? 0;
+  $('vooGauge').innerHTML = gaugeSVG(sc);
+  $('vooVerdict').className = 'verdict ' + cw.c; $('vooVerdict').textContent = cw.w;
+  $('vooPlain').textContent = p.signal === 'BULLISH' ? 'The price trend and the bot\'s model both point up.' : p.signal === 'BEARISH' ? 'The price trend and the bot\'s model both point down.' : moodLine(sc) + ' The bot would wait for a clearer picture.';
+  const n = num(p.prob_up) === null ? 0 : Math.round(p.prob_up * 20);
+  $('vooDots').innerHTML = dotsHtml(n);
+  $('vooOdds').innerHTML = num(p.prob_up) === null ? '' : `In past setups like today's, VOO was higher a month later about <b>${n} in 20</b> times.`;
+  const base = b && num(b.baseline_accuracy) !== null ? Math.round(b.baseline_accuracy * 20) : null;
+  $('vooCaveat').textContent = b && num(b.accuracy) !== null && b.accuracy - b.baseline_accuracy <= 0.01
+    ? `Heads-up: VOO rises in most months anyway (about ${base} in 20), and the bot doesn't beat that simple rule. Treat this like a weather forecast, not a promise.`
+    : 'This is a guide based on past prices, not a promise.';
   const ind = p.indicators || {};
   $('vooStats').innerHTML = [
-    stat(v.live ? 'Day change (live)' : 'Day change', num(v.abs) === null ? pct(v.chg, true) : `${signed(v.abs)} (${pct(v.chg, true)})`, cls(v.chg)),
-    stat('From 52-week high', pct(ind['From 52w high'], true), cls(ind['From 52w high'])),
-    stat('RSI (14)', num(ind['RSI 14']) === null ? '–' : ind['RSI 14'].toFixed(0)),
-    stat('Volatility (ann.)', pct(ind['20d volatility (ann.)'])),
+    stat(v.live ? 'Today' : 'Latest day', num(v.abs) === null ? pct(v.chg, true) : `${signed(v.abs)} (${pct(v.chg, true)})`, cls(v.chg)),
+    stat('Below its 1-year high', num(ind['From 52w high']) === null ? '–' : pct(Math.abs(ind['From 52w high'])), ''),
   ].join('');
   if (rangeMode === '1D') intraday($('vooFig'), e.ticker, $('vooFigNote'));
-  else { $('vooFigNote').textContent = rangeLabel(); lineChart($('vooFig'), rangeBars(rangeMode === '5D' ? e.series : withLive(e.series, e.ticker), e.ticker), {keys: rangeMode === '5D' ? ['c'] : ['c', 's50', 's200'], candle: chartStyle === 'candle', label: `${e.ticker} price with 50 and 200-day averages`, legend: rangeMode === '5D' ? '' : chartStyle === 'candle' ? '50-day (green) · 200-day (red dashed)' : 'Price · 50-day (green) · 200-day (red dashed)'}); }
+  else { $('vooFigNote').textContent = rangeLabel(); lineChart($('vooFig'), rangeBars(rangeMode === '5D' ? e.series : withLive(e.series, e.ticker), e.ticker), {keys: rangeMode === '5D' ? ['c'] : ['c', 's50', 's200'], candle: chartStyle === 'candle', label: `${e.ticker} price with 50 and 200-day averages`, legend: rangeMode === '5D' ? '' : chartStyle === 'candle' ? 'Green line: 50-day average · red dashed: 200-day' : 'Price · green: 50-day average · red dashed: 200-day'}); }
   $('vooKey').textContent = styleKey();
-  const sc = num(p.trend_score) ?? 0;
+  $('vooWhy').innerHTML = whyHtml(plainWhy(p.reasons, ind['From 52w high'] !== undefined ? (e.series && e.series.length > 63 ? e.series[e.series.length - 1].c / e.series[e.series.length - 64].c - 1 : null) : null));
+  $('vooNums').innerHTML = [stat('RSI (14)', num(ind['RSI 14']) === null ? '–' : ind['RSI 14'].toFixed(0)), stat('Volatility (yearly)', pct(ind['20d volatility (ann.)'])), stat('From 52-week high', pct(ind['From 52w high'], true), cls(ind['From 52w high']))].join('');
   $('score').textContent = (sc > 0 ? '+' : '') + sc; meter($('meter'), sc);
   $('checks').innerHTML = checksHtml(p.reasons);
   $('horizons').innerHTML = (e.horizons || []).map(h => `<tr><td>${esc(h.horizon)} days</td><td class="n">${pct(h.prob_up)}</td><td class="n">${pct(h.accuracy)}</td><td class="n">${pct(h.baseline)}</td></tr>`).join('');
-  const b = p.backtest;
-  $('edgeNote').textContent = b && num(b.accuracy) !== null ? (b.accuracy - b.baseline_accuracy > 0.01
-    ? `Over ${Math.round(b.n_predictions)} past test calls the 20-day model beat the "always up" baseline by ${pct(b.accuracy - b.baseline_accuracy)}.`
-    : `Over ${Math.round(b.n_predictions)} past test calls the model did not beat simply assuming VOO rises, so weigh the trend checks more than the percentage.`) : '';
+  $('edgeNote').textContent = b && num(b.accuracy) !== null ? `Tested on ${Math.round(b.n_predictions)} past calls it never trained on: right ${pct(b.accuracy)} of the time, versus ${pct(b.baseline_accuracy)} for simply assuming VOO rises.` : '';
 }
 function renderStock() {
   const t = currentStock; if (!t) return;
@@ -793,17 +887,22 @@ function renderStock() {
   $('sSub').textContent = it ? (i.live ? `Live price · bot scan from the ${it.as_of} close` : `Last close ${i.asOf || it.as_of}`) : (i.asOf ? `Last close ${i.asOf} · not scanned yet` : 'Not scanned yet');
   $('sHead').textContent = i.name ? `${t} · ${i.name}` : t;
   $('sVooBanner').hidden = !(t === 'VOO' && snap && snap.etf);
-  if (t === 'VOO' && snap && snap.etf) $('sVooSig').textContent = `${snap.etf.prediction.signal}, ${pct(snap.etf.prediction.prob_up)} chance higher`;
+  if (t === 'VOO' && snap && snap.etf) $('sVooSig').textContent = `${callWord(snap.etf.prediction.signal).w}, about ${Math.round(snap.etf.prediction.prob_up * 20)} in 20 odds it's higher in a month`;
   setPx('sPx', i.price, 'sD');
   $('sChg').className = 'chg ' + cls(i.chg); $('sChg').textContent = fmtChg(i.abs, i.chg) + (i.live ? ' today' : '');
-  $('sTrend').textContent = it ? it.trend : 'Pending scan';
+  const ms = it ? (num(it.trend_score) ?? 0) : null, mm = mood(ms);
+  $('sGauge').innerHTML = gaugeSVG(ms);
+  $('sVerdict').className = 'verdict ' + mm.c; $('sVerdict').textContent = mm.w;
+  $('sPlain').textContent = moodLine(ms);
+  $('sWhy').innerHTML = whyHtml(it ? plainWhy(it.reasons, i.it ? i.it.ret_3m : null) : []);
   const myTrades = trades.filter(x => x.ticker === t);
   if (rangeMode === '1D') intraday($('sFig'), t, $('sFigNote'));
   else if (i.series || (rangeMode === '5D' && fiveDay(t))) { $('sFigNote').textContent = rangeLabel(); lineChart($('sFig'), rangeBars(rangeMode === '5D' ? i.series : withLive(i.series, t), t), {keys: ['c'], candle: chartStyle === 'candle', label: `${t} price`, legend: myTrades.length ? '▲ your buys · ▼ your sells' : '', marks: myTrades.map(x => ({date: x.date, price: x.price, side: x.side}))}); }
   else { $('sFigNote').textContent = ''; $('sFig').innerHTML = `<div class="mute small" style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;border:1px dashed var(--line);border-radius:14px">The chart and the bot's read appear after its next scan.</div>`; }
   $('sKey').textContent = styleKey();
   const ii = i.it;
-  $('sStats').innerHTML = ii ? [stat('RSI (14)', num(ii.rsi) === null ? '–' : ii.rsi.toFixed(0)), stat('3-month return', pct(ii.ret_3m, true), cls(ii.ret_3m)), stat('From 52-week high', pct(ii.from_high, true), cls(ii.from_high))].join('') : '';
+  $('sStats').innerHTML = ii ? [stat('Past 3 months', pct(ii.ret_3m, true), cls(ii.ret_3m)), stat('Below its 1-year high', num(ii.from_high) === null ? '–' : pct(Math.abs(ii.from_high)))].join('') : '';
+  $('sNums').innerHTML = ii ? [stat('RSI (14)', num(ii.rsi) === null ? '–' : ii.rsi.toFixed(0)), stat('From 52-week high', pct(ii.from_high, true), cls(ii.from_high))].join('') : '';
   const sc = it ? (num(it.trend_score) ?? 0) : 0;
   $('sScore').textContent = it ? (sc > 0 ? '+' : '') + sc : '–'; meter($('sMeter'), sc);
   $('sChecks').innerHTML = it ? checksHtml(it.reasons) : '<li><b>…</b><span>Waiting for the bot\'s first scan of this stock.</span></li>';
@@ -813,7 +912,7 @@ function renderStock() {
   if (p && !p.error) {
     const val = num(i.price) !== null ? p.shares * i.price : null, un = val === null ? null : val - p.basis;
     $('sPosTitle').textContent = `Your ${t} position`;
-    $('sPosStats').innerHTML = [stat('Shares', +p.shares.toFixed(4)), stat('Average cost', p.shares ? usd(p.basis / p.shares) : '–'), stat('Market value', p.shares ? usd(val) : '–'), stat(p.shares && un !== null ? `Unrealized (${pct(un / p.basis, true)})` : 'Unrealized', p.shares && un !== null ? signed(un) : '–', cls(un)), stat('Realized', signed(p.realized), cls(p.realized))].join('');
+    $('sPosStats').innerHTML = [stat('Shares you own', +p.shares.toFixed(4)), stat('You paid per share', p.shares ? usd(p.basis / p.shares) : '–'), stat('Worth now', p.shares ? usd(val) : '–'), stat(p.shares && un !== null ? `Gain if you sold now (${pct(un / p.basis, true)})` : 'Gain if you sold now', p.shares && un !== null ? signed(un) : '–', cls(un)), stat('Gain from past sales', signed(p.realized), cls(p.realized))].join('');
     $('sLots').innerHTML = p.lots.length ? p.lots.map(l => `<tr><td>${esc(l.date)}</td><td class="n">${+l.shares.toFixed(4)}</td><td class="n">${usd(l.cost)}</td><td class="n ${cls(i.price - l.cost)}">${num(i.price) === null ? '–' : pct(i.price / l.cost - 1, true)}</td></tr>`).join('') : `<tr><td colspan="4" class="mute">No open shares.</td></tr>`;
   }
   $('sLive').hidden = !mcp || livePaused;
@@ -824,6 +923,8 @@ function renderStock() {
   const L = livePx(t);
   $('sNote').textContent = mcp ? (L ? `Latest quote fetched ${new Date(L.at).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'})} (${tierLabel()}). ` : '') + 'Each price check uses 1 of your daily Alpha Vantage lookups.' : '';
 }
+
+$('introOk').addEventListener('click', () => { try { localStorage.setItem('introDone', '1'); } catch (e) {} $('intro').hidden = true; });
 
 /* ---------- Stocks tab: edit (remove / restore) ---------- */
 let toastTimer = 0, undoFn = null;
