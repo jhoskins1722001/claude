@@ -672,7 +672,7 @@ const stat = (label, value, c) => `<div class="stat"><b class="${c || ''}">${esc
 const reduceMotion = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
 const TICK_RE = /^[A-Z][A-Z0-9\-]{0,9}$/;
 const normTick = v => String(v || '').trim().toUpperCase().replace(/^\$/, '').replace(/\./g, '-');
-const DEFAULT_WATCH = {VOO: 'Vanguard S&P 500 ETF', QQQ: 'Invesco QQQ (Nasdaq-100)', NVDA: 'NVIDIA', AAPL: 'Apple', MSFT: 'Microsoft', AMZN: 'Amazon', GOOGL: 'Alphabet', META: 'Meta Platforms', TSLA: 'Tesla', AVGO: 'Broadcom', AMD: 'AMD', NFLX: 'Netflix', JPM: 'JPMorgan Chase', 'BRK-B': 'Berkshire Hathaway', COST: 'Costco', PLTR: 'Palantir'};
+const DEFAULT_WATCH = {VOO: 'Vanguard S&P 500 ETF', QQQ: 'Invesco QQQ (Nasdaq-100)', NVDA: 'NVIDIA', AAPL: 'Apple', MSFT: 'Microsoft', AMZN: 'Amazon', GOOGL: 'Alphabet', META: 'Meta Platforms', TSLA: 'Tesla', AVGO: 'Broadcom', AMD: 'AMD', NFLX: 'Netflix', JPM: 'JPMorgan Chase', 'BRK-B': 'Berkshire Hathaway', COST: 'Costco', PLTR: 'Palantir', 'BTC-USD': 'Bitcoin'};
 
 let weekDoc = null, minuteDoc = null, reportDoc = null, analysisDoc = null, longDoc = null, editMode = false;
 let dataError = false;
@@ -803,7 +803,9 @@ function lineChart(box, series, opts) {
   const draw = () => {
     const W = box.clientWidth, H = box.clientHeight;
     if (!series || series.length < 2 || !W) { box.innerHTML = ''; return; }
-    const candle = !!opts.candle, vol = opts.volume && series.some(r => r.v > 0), m = {l: 8, r: candle || opts.baseline !== undefined ? 66 : 54, t: 12, b: vol ? 58 : 24}, keys = opts.keys;
+    const candle = !!opts.candle, vol = opts.volume && series.some(r => r.v > 0), keys = opts.keys;
+    const topPx = Math.max(...series.map(r => num(r.h) ?? r.c)), lblW = Math.ceil(6.4 * usd(topPx).length) + 10;
+    const m = {l: 8, r: candle || opts.baseline !== undefined ? Math.max(66, lblW) : Math.max(54, Math.ceil(6.4 * String(Math.round(topPx)).length) + 14), t: 12, b: vol ? 58 : 24};
     const first = series[0].d.slice(0, 10), marks = (opts.marks || []).filter(t => t.date >= first);
     let lo = Infinity, hi = -Infinity;
     series.forEach(r => keys.forEach(k => { const v = r[k]; if (num(v) !== null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }));
@@ -1251,7 +1253,7 @@ function evidenceHtml(t) {
     h += S.setup ? `<div class="panel ev"><h3>Swing trade setup <small>${esc(S.window_days)}-day window</small></h3>
       <p class="lead"><b>${esc(S.name)}.</b> ${esc(S.why)}</p>
       <div class="tiles"><div><span>Entry around</span><b>${esc(usd(S.entry))}</b></div><div><span>Stop-loss</span><b class="down">${esc(usd(S.stop))}</b></div><div><span>Target</span><b class="up">${esc(usd(S.target))}</b></div><div><span>Reward : risk</span><b>${esc(S.risk_reward)} : 1</b></div></div>
-      <p class="small" style="margin:0">${S.past_cases ? `In this stock's past, this setup hit the target before the stop <b>${esc(pct(S.hit_rate))}</b> of the time (${esc(S.past_cases)} cases, about ${esc(S.avg_days)} days each).` : 'Not enough past cases of this setup to measure it.'}</p>
+      <p class="small" style="margin:0">${S.past_cases ? `In ${esc(t)}'s past, this setup hit the target before the stop <b>${esc(pct(S.hit_rate))}</b> of the time (${esc(S.past_cases)} cases, about ${esc(S.avg_days)} days each).` : 'Not enough past cases of this setup to measure it.'}</p>
       <p class="small mute" style="margin:6px 0 0">Stop is 2× the stock's average daily range below entry; target is 3× above.</p></div>`
       : `<div class="panel ev"><h3>Swing trade setup</h3><p class="small" style="margin:0">No clean swing setup today. The bot looks for three: a <b>pullback in an uptrend</b>, a <b>breakout</b> above the past month's high, and an <b>oversold bounce</b>.</p></div>`;
   }

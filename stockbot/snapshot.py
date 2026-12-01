@@ -112,7 +112,7 @@ DEFAULT_WATCH = {
     "AAPL": "Apple", "MSFT": "Microsoft", "AMZN": "Amazon", "GOOGL": "Alphabet",
     "META": "Meta Platforms", "TSLA": "Tesla", "AVGO": "Broadcom", "AMD": "AMD",
     "NFLX": "Netflix", "JPM": "JPMorgan Chase", "BRK-B": "Berkshire Hathaway",
-    "COST": "Costco", "PLTR": "Palantir",
+    "COST": "Costco", "PLTR": "Palantir", "BTC-USD": "Bitcoin",
 }
 
 
@@ -177,7 +177,13 @@ def build_minutes(bars: dict) -> dict:
     return out
 
 
-LONG_PERIODS = {"1M": 21, "3M": 63, "1Y": 252, "5Y": 1260, "10Y": 2520, "20Y": 5040}
+LONG_PERIODS = {"1M": pd.DateOffset(months=1), "3M": pd.DateOffset(months=3), "1Y": pd.DateOffset(years=1),
+                "5Y": pd.DateOffset(years=5), "10Y": pd.DateOffset(years=10), "20Y": pd.DateOffset(years=20)}
+
+
+def _ret_since(c: pd.Series, offset) -> float | None:
+    then = c[c.index <= c.index[-1] - offset]
+    return _r(c.iloc[-1] / then.iloc[-1] - 1) if len(then) else None
 
 
 def _bars(df: pd.DataFrame, rule: str) -> dict:
@@ -200,7 +206,7 @@ def build_long(histories: dict) -> dict:
         cut5 = df.index[-1] - pd.DateOffset(years=5)
         d20, d5 = df[df.index > cut20], df[df.index > cut5]
         c = df["Close"]
-        rets = {k: (_r(c.iloc[-1] / c.iloc[-1 - n] - 1) if len(c) > n else None) for k, n in LONG_PERIODS.items()}
+        rets = {k: _ret_since(c, off) for k, off in LONG_PERIODS.items()}
         rets["MAX"] = _r(c.iloc[-1] / c.iloc[0] - 1)
         weekly, monthly = _bars(d5, "W-FRI"), _bars(d20, "ME")
         # label each week by its last trading day, and each month by its last trading day

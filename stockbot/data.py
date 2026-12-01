@@ -18,7 +18,8 @@ def _normalize(df: pd.DataFrame) -> pd.DataFrame:
         df["Close"] = df["Adj Close"]
     if "Close" not in df.columns:
         raise DataError("price data has no Close column")
-    df.index = pd.to_datetime(df.index).tz_localize(None) if getattr(df.index, "tz", None) else pd.to_datetime(df.index)
+    idx = pd.to_datetime(df.index)
+    df.index = idx.tz_convert("America/New_York").tz_localize(None) if idx.tz is not None else idx
     df = df.sort_index()
     df = df[~df.index.duplicated(keep="last")]
     df = df.dropna(subset=["Close"])

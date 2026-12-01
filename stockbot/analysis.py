@@ -59,8 +59,16 @@ def shrink(p_setup: float, n: int, p_base: float, k: int = 20) -> float:
     return w * p_setup + (1 - w) * p_base
 
 
-def setup_odds(df: pd.DataFrame, horizon: int = HORIZON) -> dict | None:
+def per_year(df: pd.DataFrame) -> int:
+    """Trading days per year for this asset: about 252 for stocks, 365 for Bitcoin."""
+    idx = df.index
+    recent = idx[idx > idx[-1] - pd.DateOffset(years=1)]
+    return max(200, min(366, len(recent)))
+
+
+def setup_odds(df: pd.DataFrame, horizon: int | None = None) -> dict | None:
     c = df["Close"]
+    horizon = horizon or round(per_year(df) / 12)
     if len(c) < 260:
         return None
     pat = pattern_series(df)
@@ -86,11 +94,12 @@ def long_term(df: pd.DataFrame) -> dict | None:
     c = df["Close"].dropna()
     if len(c) < 400:
         return None
-    yr = (c.shift(-252) / c - 1).dropna()
+    ppy = per_year(df)
+    yr = (c.shift(-ppy) / c - 1).dropna()
     years = (c.index[-1] - c.index[0]).days / 365.25
     cagr = (c.iloc[-1] / c.iloc[0]) ** (1 / years) - 1 if years > 1 else None
     dd = c / c.cummax() - 1
-    vol = float(c.pct_change().std() * math.sqrt(252))
+    vol = float(c.pct_change().std() * math.sqrt(ppy))
     win = float((yr > 0).mean())
     rating = ("Strong record" if win >= .75 and (cagr or 0) > .10 else
               "Weak record" if win < .55 or (cagr or 0) < .02 else "Mixed record")
@@ -207,12 +216,13 @@ def track_record(histories: dict, horizon: int = HORIZON, lookback: int = 252, s
         c = df["Close"]
         if len(c) < 400:
             continue
+        h = round(per_year(df) / 12) if horizon == HORIZON else horizon  # "a month" in this asset's trading days
         pat = pattern_series(df).to_numpy()
-        fwd = (c.shift(-horizon) / c - 1).to_numpy()
+        fwd = (c.shift(-h) / c - 1).to_numpy()
         n_days = len(c)
-        start = max(260, n_days - horizon - lookback)
-        for d in range(start, n_days - horizon, step):
-            known = slice(0, d - horizon)  # outcomes that were already known on day d
+        start = max(260, n_days - h - lookback)
+        for d in range(start, n_days - h, step):
+            known = slice(0, d - h)  # outcomes that were already known on day d
             p_now = pat[d]
             if p_now is None:
                 continue
@@ -269,14 +279,14 @@ def build(histories: dict, prices: dict | None = None, with_options: bool = True
     out = {}
     for t, df in histories.items():
         price = prices.get(t) or float(df["Close"].iloc[-1])
-        rets = df["Close"].pct_change()
-        rv_year = float(rets.tail(252).std() * math.sqrt(252)) if len(df) > 60 else None
-        rv_month = float(rets.tail(21).std() * math.sqrt(252)) if len(df) > 22 else None
+        rets, ppy = df["Close"].pct_change(), per_year(df)
+        rv_year = float(rets.tail(ppy).std() * math.sqrt(ppy)) if len(df) > 60 else None
+        rv_month = float(rets.tail(ppy // 12).std() * math.sqrt(ppy)) if len(df) > 32 else None
         odds = setup_odds(df)
         if odds and odds.get("p_up") is not None:
             odds["p_up_learned"] = _f(calibrate(odds["p_up"], track.get("buckets", [])))
         out[t] = {
             "odds": odds, "long": long_term(df), "swing": swing(df),
-            "options": options_retry(t, price, rv_year, rv_month) if with_options and not t.startswith("^") else None,
+            "options": options_retry(t, price, rv_year, rv_month) if with_options and not t.startswith("^") and not t.endswith("-USD") else None,
         }
     return {"stocks": out, "track": track}
