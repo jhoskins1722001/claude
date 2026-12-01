@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 
 from stockbot import data, portfolio, predict
@@ -81,7 +82,16 @@ def cmd_snapshot(a) -> int:
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / "latest.json").write_text(snapshot.dumps(snap))
-    (out / "run.json").write_text(snapshot.dumps(snapshot.run_summary(snap)))
+    run = snapshot.run_summary(snap)
+    (out / "run.json").write_text(snapshot.dumps(run))
+    history_path = out / "runs.json"
+    try:
+        history = json.loads(history_path.read_text()) if history_path.exists() else []
+    except ValueError:
+        history = []
+    history = [r for r in history if r.get("date") != run["date"]] + [run]
+    history.sort(key=lambda r: r["date"], reverse=True)
+    history_path.write_text(snapshot.dumps(history[:250]))
 
     tickers = [t.strip().upper() for t in a.watch.split(",") if t.strip()]
     tickers += [t.strip().upper() for t in (a.extra or "").split(",") if t.strip() and t.strip().upper() not in tickers]

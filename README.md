@@ -66,10 +66,10 @@ To run it every weekday after the market closes, add a cron entry:
 `app/index.html` is a private dashboard published as a Claude artifact. Open it in the Claude app on your phone and pin it for quick access. It shows:
 
 - VOO's signal, trend score, the checks behind it, a 1-year chart with the 50/200-day averages, and the outlook at 5, 20 and 60 days
-- your NVDA position: shares, average cost, market value, realized and unrealized P&L, open lots, and a chart marking your buys and sells
-- a form to record NVDA trades from your phone, plus a daily signal history
+- each viewer's own trades for any stock (private: saved on their device, or in their Claude account when signed in)
+- a watchlist of 16 starter stocks that viewers can edit, plus a daily signal history
 
-`python -m stockbot snapshot` writes `data/snapshot/latest.json`, `run.json` and `watch.json` (16 starter stocks plus any `--extra` tickers people added in the app). During market hours it skips today's unfinished session. A scheduled Claude task runs it every weekday after the close and loads the results into the dashboard.
+`python -m stockbot snapshot` writes `data/snapshot/latest.json`, `run.json` and `watch.json` (16 starter stocks plus any `--extra` tickers people added in the app). During market hours it skips today's unfinished session. To refresh the app, run it and republish the page with the four JSON files (`latest`, `watch`, `week`, `runs`) as the page's `data/` files. Anyone with the link sees them; no sign-in or connector needed.
 
 The page needs no phone permissions, loads no outside code, has no brokerage connection, and only its owner can change its data.
 

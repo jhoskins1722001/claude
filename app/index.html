@@ -280,7 +280,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
       <ul class="list" id="movers" style="margin-top:4px"></ul>
     </div>
     <div class="panel">
-      <div class="row"><h3 style="margin:0">Live prices <span class="tier" id="tierBadge" hidden></span></h3>
+      <div class="row"><h3 style="margin:0">Prices <span class="tier" id="tierBadge" hidden></span></h3>
         <label id="everyWrap" style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px" hidden>Update <select id="liveEvery" style="width:auto;min-height:38px;font-size:14px"><option value="0">Only when I tap ↻</option><option value="15000">Every 15 sec</option><option value="30000">Every 30 sec</option><option value="60000" selected>Every 1 min</option><option value="300000">Every 5 min</option></select></label>
       </div>
       <p class="small mute" id="liveNote" style="margin:8px 0 0">Checking for live prices…</p>
@@ -302,7 +302,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
 </section>
 
 <section class="view" id="v-trades" hidden>
-  <p class="mute small">Private to you. Nobody else who opens this app can see your trades.</p>
+  <p class="mute small" id="saveWhere">Private to you. Nobody else who opens this link can see your trades.</p>
   <h1>My trades</h1>
   <div class="stats" id="pfStats"></div>
   <button class="fab press rp" id="openSheet" type="button">+ Record a trade</button>
@@ -334,7 +334,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
         <div class="odds"><div class="dots" id="vooDots" aria-hidden="true"></div><p class="small" id="vooOdds" style="margin:0"></p></div>
         <p class="small mute" id="vooCaveat" style="margin:0"></p>
       </div>
-      <div class="figbar"><span class="mute small" id="vooFigNote"></span><span class="range" data-range><button type="button" data-r="1D" aria-pressed="false">1D</button><button type="button" data-r="5D" aria-pressed="false">5D</button><button type="button" data-r="3M" aria-pressed="false">3M</button><button type="button" data-r="1Y" aria-pressed="true">1Y</button></span></div>
+      <div class="figbar"><span class="mute small" id="vooFigNote"></span><span class="range" data-range><button type="button" data-r="1D" aria-pressed="false" hidden>1D</button><button type="button" data-r="5D" aria-pressed="false">5D</button><button type="button" data-r="3M" aria-pressed="false">3M</button><button type="button" data-r="1Y" aria-pressed="true">1Y</button></span></div>
       <div class="fig" id="vooFig"></div>
       <div class="stylebar"><span class="range" data-style role="group" aria-label="Chart style"><button type="button" data-s="line" aria-pressed="true">Line</button><button type="button" data-s="candle" aria-pressed="false">Candles</button></span><span class="mute small" id="vooKey"></span></div>
       <div class="stats" id="vooStats"></div>
@@ -366,7 +366,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
       <div class="panel readcard" style="margin-top:10px">
         <div class="rc-top"><div class="gauge" id="sGauge"></div><div><div class="mute small">The bot's read</div><div class="verdict" id="sVerdict">…</div><p class="small" id="sPlain" style="margin:0"></p></div></div>
       </div>
-      <div class="figbar"><span class="mute small" id="sFigNote"></span><span class="range" data-range><button type="button" data-r="1D" aria-pressed="false">1D</button><button type="button" data-r="5D" aria-pressed="false">5D</button><button type="button" data-r="3M" aria-pressed="false">3M</button><button type="button" data-r="1Y" aria-pressed="true">1Y</button></span></div>
+      <div class="figbar"><span class="mute small" id="sFigNote"></span><span class="range" data-range><button type="button" data-r="1D" aria-pressed="false" hidden>1D</button><button type="button" data-r="5D" aria-pressed="false">5D</button><button type="button" data-r="3M" aria-pressed="false">3M</button><button type="button" data-r="1Y" aria-pressed="true">1Y</button></span></div>
       <div class="fig" id="sFig"></div>
       <div class="stylebar"><span class="range" data-style role="group" aria-label="Chart style"><button type="button" data-s="line" aria-pressed="true">Line</button><button type="button" data-s="candle" aria-pressed="false">Candles</button></span><span class="mute small" id="sKey"></span></div>
       <div class="stats" id="sStats"></div>
@@ -436,6 +436,7 @@ const normTick = v => String(v || '').trim().toUpperCase().replace(/^\$/, '').re
 const DEFAULT_WATCH = {VOO: 'Vanguard S&P 500 ETF', QQQ: 'Invesco QQQ (Nasdaq-100)', NVDA: 'NVIDIA', AAPL: 'Apple', MSFT: 'Microsoft', AMZN: 'Amazon', GOOGL: 'Alphabet', META: 'Meta Platforms', TSLA: 'Tesla', AVGO: 'Broadcom', AMD: 'AMD', NFLX: 'Netflix', JPM: 'JPMorgan Chase', 'BRK-B': 'Berkshire Hathaway', COST: 'Costco', PLTR: 'Palantir'};
 
 let weekDoc = null, editMode = false;
+let dataError = false;
 let snap = null, watchDoc = null, trades = [], runs = [], db = null, uid = null, tradesReady = false;
 let prefs = {added: [], removed: []}, sortMode = 'list', view = 'today', currentStock = null, removeArmed = false, pendingDelete = null, side = 'BUY', rangeMode = '1Y';
 let lastRowPx = {};
@@ -769,7 +770,7 @@ function flashRows(ul) {
 }
 function renderToday() {
   try { $('intro').hidden = localStorage.getItem('introDone') === '1'; } catch (e) { $('intro').hidden = false; }
-  if (!snap) $('todaySub').textContent = db === null ? 'Sign in to Claude to see the bot\'s scans.' : 'Waiting for the bot\'s first scan.';
+  if (!snap) $('todaySub').textContent = dataError ? 'Couldn\'t load the bot\'s data. Check your connection and reopen the link.' : 'Loading the bot\'s latest scan…';
   else { const t = new Date(snap.generated_at); $('todaySub').textContent = `Bot scan from the ${snap.etf.quote.as_of} close` + (isNaN(t) ? '' : `, run ${t.toLocaleString(undefined, {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})}`); }
   if (snap && snap.etf) {
     const v = info('VOO'), p = snap.etf.prediction || {};
@@ -783,7 +784,6 @@ function renderToday() {
   const pf = portfolio();
   $('cPfCount').textContent = tradesReady ? (pf.open ? `${pf.open} stock${pf.open === 1 ? '' : 's'}` : 'Empty') : '…';
   if (!tradesReady) {}
-  else if (!uid) { $('cPfVal').textContent = '–'; $('cPfUn').textContent = ''; $('cPfNote').textContent = 'Sign in to Claude to track your trades.'; }
   else if (pf.err) { $('cPfVal').textContent = '–'; $('cPfUn').textContent = ''; $('cPfNote').textContent = 'Check your trades: ' + pf.err; }
   else if (!pf.open) { $('cPfVal').textContent = usd(0); $('cPfUn').textContent = ''; $('cPfNote').textContent = 'No open positions. Tap to record a trade.'; }
   else {
@@ -818,8 +818,8 @@ function renderStocks() {
 }
 function renderTrades() {
   const pf = portfolio();
-  $('openSheet').disabled = !uid;
-  if (!uid && tradesReady) { $('tMsg').className = 'msg mute'; $('tMsg').textContent = 'Sign in to Claude to record your own trades.'; }
+  $('openSheet').disabled = !tradesReady;
+  $('saveWhere').textContent = whereSaved() + ' Nobody else who opens this link can see your trades.';
   if (pf.err) $('pfStats').innerHTML = `<p class="down">${esc(pf.err)} Remove or fix that trade below.</p>`;
   else {
     const un = pf.value - pf.basis;
@@ -834,7 +834,7 @@ function renderTrades() {
   $('holdings').innerHTML = pf.rows.length ? pf.rows.map(r => rowHtml(r.i,
       `${r.val === null ? '<span class="mute">price pending</span>' : esc(usd(r.val))}<br><span class="pill ${cls(r.un)}">${r.un === null ? '–' : esc(signed(r.un))}</span>`,
       `${+r.p.shares.toFixed(4)} sh · avg ${usd(r.p.basis / r.p.shares)}`)).join('')
-    : `<li class="empty">${tradesReady && uid ? 'No open positions yet. Tap "Record a trade" to add your first buy.' : '…'}</li>`;
+    : `<li class="empty">${tradesReady ? 'No open positions yet. Tap "Record a trade" to add your first buy.' : '…'}</li>`;
   flashRows($('holdings'));
   const sorted = [...trades].sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : (b.created || 0) - (a.created || 0));
   $('trades').innerHTML = sorted.length ? sorted.map(t => `<tr><td>${esc(t.date)}</td><td><a href="#s/${encodeURIComponent(t.ticker)}">${esc(t.ticker)}</a></td><td class="${t.side === 'BUY' ? 'up' : 'down'}">${t.side === 'BUY' ? 'Buy' : 'Sell'}</td><td class="n">${+t.shares.toFixed(4)}</td><td class="n">${usd(t.price)}</td><td class="n hn">${usd(t.fees || 0)}</td><td class="n">${pendingDelete === t.id
@@ -916,7 +916,7 @@ function renderStock() {
     $('sLots').innerHTML = p.lots.length ? p.lots.map(l => `<tr><td>${esc(l.date)}</td><td class="n">${+l.shares.toFixed(4)}</td><td class="n">${usd(l.cost)}</td><td class="n ${cls(i.price - l.cost)}">${num(i.price) === null ? '–' : pct(i.price / l.cost - 1, true)}</td></tr>`).join('') : `<tr><td colspan="4" class="mute">No open shares.</td></tr>`;
   }
   $('sLive').hidden = !mcp || livePaused;
-  $('sTrade2').hidden = !$('sPos').hidden ? true : !uid;
+  $('sTrade2').hidden = !$('sPos').hidden;
   $('sRemove').hidden = !myList().includes(t);
   $('sRemove').textContent = removeArmed ? `Tap again to remove ${t}` : 'Remove from list';
   $('sRemove').className = removeArmed ? 'danger press' : 'ghost press';
@@ -983,6 +983,26 @@ $('sRemove').addEventListener('click', async () => {
   await removeTicker(t);
 });
 
+/* ---------- where a viewer's own data lives: their private cloud space when signed in, else this device ---------- */
+const cloud = () => !!(db && uid);
+function cleanTrades(list) {
+  return list.filter(t => t && (t.side === 'BUY' || t.side === 'SELL') && +t.shares > 0 && +t.price > 0)
+    .map(t => ({...t, ticker: TICK_RE.test(normTick(t.ticker)) ? normTick(t.ticker) : 'NVDA', shares: +t.shares, price: +t.price, fees: +t.fees || 0}));
+}
+function loadLocalTrades() { try { const a = JSON.parse(localStorage.getItem('myTrades') || '[]'); return Array.isArray(a) ? cleanTrades(a) : []; } catch (e) { return []; } }
+function saveLocalTrades(list) { try { localStorage.setItem('myTrades', JSON.stringify(list)); return true; } catch (e) { return false; } }
+async function addTrade(t) {
+  if (cloud()) { await db.collection(`data/users/${uid}/portfolio/trades`).add(t); return; }
+  const list = [...trades, {...t, id: 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)}];
+  if (!saveLocalTrades(list)) throw new Error('storage');
+  trades = list; invalidate();
+}
+async function deleteTrade(id) {
+  if (cloud()) { await db.collection(`data/users/${uid}/portfolio/trades`).doc(id).delete(); return; }
+  const list = trades.filter(x => x.id !== id); saveLocalTrades(list); trades = list; invalidate();
+}
+const whereSaved = () => cloud() ? 'Private to you and synced to your Claude account.' : 'Saved privately on this device only.';
+
 /* ---------- trade sheet ---------- */
 function openSheet(open, ticker) {
   if (open) {
@@ -1014,25 +1034,24 @@ $('tradeForm').addEventListener('submit', async ev => {
   if (!(t.shares > 0) || !(t.price > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(t.date) || t.fees < 0) { msg.className = 'msg full down'; msg.textContent = 'Enter positive shares and price, and a date.'; return; }
   const check = position([...trades.filter(x => x.ticker === t.ticker), t]);
   if (check.error) { msg.className = 'msg full down'; msg.textContent = check.error; return; }
-  if (!db || !uid) { msg.className = 'msg full down'; msg.textContent = 'Sign in to Claude to save trades.'; return; }
   msg.className = 'msg full mute'; msg.textContent = 'Saving…';
   try {
-    await db.collection(`data/users/${uid}/portfolio/trades`).add(t);
+    await addTrade(t);
     openSheet(false); $('tShares').value = ''; $('tPrice').value = ''; $('tFees').value = '0';
     $('tMsg').className = 'msg up'; $('tMsg').textContent = `Saved: ${t.side === 'BUY' ? 'bought' : 'sold'} ${t.shares} ${t.ticker} @ ${usd(t.price)}.`;
     if (!myList().includes(t.ticker)) addToList(t.ticker);
     if (num(info(t.ticker).price) === null && mcp && !livePaused) fetchQuote(t.ticker, false).then(invalidate);
-  } catch (e) { msg.className = 'msg full down'; msg.textContent = 'Could not save. If this was shared with you as view-only, ask the owner for access that lets you use it.'; }
+  } catch (e) { msg.className = 'msg full down'; msg.textContent = cloud() ? 'Could not save. If this was shared with you as view-only, ask the owner for access that lets you use it.' : 'Could not save on this device. Private browsing can block saving.'; }
 });
 $('trades').addEventListener('click', async ev => {
   const b = ev.target.closest('button'); if (!b) return;
   if (b.dataset.ask) { pendingDelete = b.dataset.ask; renderTrades(); return; }
   if (b.hasAttribute('data-cancel')) { pendingDelete = null; renderTrades(); return; }
-  if (b.dataset.del && db && uid) {
+  if (b.dataset.del) {
     const id = b.dataset.del, tr = trades.find(x => x.id === id);
     pendingDelete = null;
     if (tr && position(trades.filter(x => x.ticker === tr.ticker && x.id !== id)).error) { $('tMsg').className = 'msg down'; $('tMsg').textContent = 'Removing that buy would leave a sale without shares. Remove the sale first.'; renderTrades(); return; }
-    try { await db.collection(`data/users/${uid}/portfolio/trades`).doc(id).delete(); $('tMsg').textContent = ''; }
+    try { await deleteTrade(id); $('tMsg').textContent = ''; }
     catch (e) { $('tMsg').className = 'msg down'; $('tMsg').textContent = 'Could not remove that trade.'; }
   }
 });
@@ -1130,15 +1149,17 @@ function renderLive() {
   const key = [open, polling, any, when, busy > 0, tier, liveMsg, !!mcp, snap && snap.etf && snap.etf.quote.as_of].join('|');
   if (key === lastLiveKey) return; lastLiveKey = key;
   $('liveDot').className = 'dot' + (polling && any ? ' on' : '');
-  $('liveState').textContent = busy && !any ? 'Updating…' : !mcp ? 'Daily scan' : any ? (tier === 'eod' ? 'Closing prices' : polling ? `Live · ${when}` : open ? `Updated ${when}` : 'Market closed') : 'Daily scan';
-  $('liveState').dataset.short = busy && !any ? '…' : !mcp ? 'Scan' : any ? (tier === 'eod' ? 'Close' : polling ? 'Live' : open ? when : 'Closed') : 'Scan';
+  const closeLbl = snap ? new Date(snap.etf.quote.as_of + 'T12:00:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric'}) + ' close' : 'Loading';
+  $('liveState').textContent = busy && !any ? 'Updating…' : !mcp ? 'Prices from ' + closeLbl : any ? (tier === 'eod' ? 'Closing prices' : polling ? `Live · ${when}` : open ? `Updated ${when}` : 'Market closed') : 'Daily scan';
+  $('liveState').dataset.short = busy && !any ? '…' : !mcp ? closeLbl : any ? (tier === 'eod' ? 'Close' : polling ? 'Live' : open ? when : 'Closed') : 'Scan';
   $('liveRefresh').classList.toggle('spin', busy > 0);
   $('liveRefresh').hidden = !mcp;
   $('tierBadge').hidden = !mcp || !any; $('tierBadge').textContent = tierLabel(); $('tierBadge').className = 'tier' + (tier === 'eod' ? '' : ' rt');
   $('everyWrap').hidden = !mcp || tier === 'eod';
   $('recheckTier').hidden = !mcp || tier !== 'eod';
   const L0 = livePx('VOO') || Object.values(live)[0];
-  $('liveNote').textContent = liveMsg || (!mcp ? 'Live prices appear when your Claude account has the Alpha Vantage connector. Until then you see the bot\'s daily scan.'
+  document.querySelectorAll('[data-r="1D"]').forEach(b => { b.hidden = !mcp; });
+  $('liveNote').textContent = liveMsg || (!mcp ? (snap ? `Prices come from the bot's scan after the ${snap.etf.quote.as_of} close. Everyone who opens this link sees the same prices.` : 'Loading prices…')
     : !any ? 'Loading prices…'
     : tier === 'eod' ? `Your Alpha Vantage plan is the free one, which gives one closing price per day (latest: ${L0 ? L0.day : ''}). Prices will not move during the day. An Alpha Vantage plan with real-time US data makes prices and the 1D chart move live; the app switches over by itself.`
     : `Prices are ${tierLabel()} and refresh while the app is open. Last update ${when}.` + (open ? '' : ' The market is closed, so this is the last trade.'));
@@ -1162,27 +1183,32 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopP
 try { const s = JSON.parse(localStorage.getItem('watchPrefs') || 'null'); if (s && Array.isArray(s.added) && Array.isArray(s.removed)) prefs = {added: s.added.filter(x => typeof x === 'string' && TICK_RE.test(x)), removed: s.removed.filter(x => typeof x === 'string')}; } catch (e) {}
 syncToggles();
 applyRoute();
-(async () => { mcp = await claude.use('mcp'); invalidate(); if (mcp) { await pollOnce(false); ensurePrices(); schedule(); } })();
+// Live quotes stay off: the shared link has no per-viewer data connector. The bot's scan is the price source.
+// The bot's scan is published with the page, so anyone with the link sees it, signed in or not.
 (async () => {
+  const get = async f => { const r = await fetch('data/' + f, {cache: 'no-cache'}); if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); };
+  const [L, W, K, R] = await Promise.allSettled([get('latest.json'), get('watch.json'), get('week.json'), get('runs.json')]);
+  if (L.status === 'fulfilled' && L.value && L.value.etf) snap = L.value; else dataError = true;
+  if (W.status === 'fulfilled' && W.value && Array.isArray(W.value.items)) watchDoc = W.value;
+  if (K.status === 'fulfilled' && K.value && K.value.items) weekDoc = K.value;
+  if (R.status === 'fulfilled' && Array.isArray(R.value)) runs = R.value.filter(r => r && typeof r.date === 'string').sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 60);
+  invalidate();
+})();
+// Each viewer's own trades and list: private cloud space when signed in to Claude, this device otherwise.
+(async () => {
+  trades = loadLocalTrades(); tradesReady = true; invalidate();
   db = await claude.use('db');
-  if (!db) { invalidate(); return; }
-  const timer = setTimeout(() => { if (!snap) $('todaySub').textContent = 'Can\'t reach the bot\'s data yet. Check your connection.'; }, 10000);
-  db.doc('bot/latest').onSnapshot(s => { if (!s.metadata.fromCache) clearTimeout(timer); snap = s.exists ? s.data() : null; invalidate(); }, () => { clearTimeout(timer); $('todaySub').textContent = 'The bot\'s data is unavailable right now.'; });
-  db.doc('bot/week').onSnapshot(s => { weekDoc = s.exists ? s.data() : null; if (rangeMode === '5D') invalidate(); }, () => {});
-  db.doc('bot/watch').onSnapshot(s => { watchDoc = s.exists ? s.data() : null; invalidate(); }, () => {});
-  db.collection('runs').orderBy('date', 'desc').limit(60).onSnapshot(qs => { runs = qs.docs.map(d => d.data()); invalidate(); }, () => {});
-  const user = await claude.use('user');
+  const user = db ? await claude.use('user') : null;
   try { uid = user ? await user.id() : null; } catch (e) { uid = null; }
-  if (!uid) { tradesReady = true; invalidate(); return; }
+  if (!db || !uid) { invalidate(); return; }
   db.doc(`data/users/${uid}/watchlist`).onSnapshot(s => {
     const d = s.exists ? s.data() : null;
     if (d && Array.isArray(d.added) && Array.isArray(d.removed)) { prefs = {added: d.added.filter(x => typeof x === 'string' && TICK_RE.test(x)), removed: d.removed.filter(x => typeof x === 'string')}; invalidate(); }
   }, () => {});
   db.collection(`data/users/${uid}/portfolio/trades`).onSnapshot(qs => {
-    trades = qs.docs.map(d => ({...d.data(), id: d.id})).filter(t => (t.side === 'BUY' || t.side === 'SELL') && +t.shares > 0 && +t.price > 0)
-      .map(t => ({...t, ticker: TICK_RE.test(normTick(t.ticker)) ? normTick(t.ticker) : 'NVDA', shares: +t.shares, price: +t.price, fees: +t.fees || 0}));
+    trades = cleanTrades(qs.docs.map(d => ({...d.data(), id: d.id})));
     tradesReady = true; invalidate(); ensurePrices();
-  }, () => { tradesReady = true; invalidate(); });
+  }, () => { uid = null; trades = loadLocalTrades(); invalidate(); });
 })();
 }
 </script>
