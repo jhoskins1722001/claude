@@ -184,6 +184,15 @@ details.nums[open] summary::after{content:"−"}
 .stage canvas:active{cursor:grabbing}
 .stage .hud{position:absolute;left:0;right:0;top:12px;display:flex;justify-content:space-between;padding:0 16px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#9aa6b1;pointer-events:none}
 .stage .hud b{color:#eef1f4;letter-spacing:.08em}
+.tape{position:absolute;left:0;right:0;top:34px;overflow:hidden;white-space:nowrap;font:600 12px ui-monospace,SFMono-Regular,Menlo,monospace;pointer-events:none;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.tape div{display:inline-block;padding-left:100%;animation:tape 38s linear infinite}
+.tape span{margin-right:22px}
+.tape .u{color:#36d399}.tape .d{color:#ff6b6b}
+@keyframes tape{to{transform:translateX(-100%)}}
+html.noanim .tape div,html .tape.still div{animation:none;padding-left:16px}
+.burst{position:absolute;left:0;right:0;bottom:12px;text-align:center;font:700 13px ui-monospace,SFMono-Regular,Menlo,monospace;color:#ffe0a8;opacity:0;transition:opacity .4s;pointer-events:none}
+.burst.on{opacity:1}
+.pulsebar{display:grid;grid-template-columns:minmax(0,1fr) 92px 52px;gap:10px;align-items:center;font-size:13px;color:#cfd6dc}
 .readout{padding:14px 16px 16px;border-top:1px solid rgb(255 255 255 / .08);display:grid;gap:12px}
 .ro-main{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
 .ro-main b{font-size:clamp(34px,9vw,44px);font-weight:800;letter-spacing:-.02em;line-height:1;color:#ffe0a8}
@@ -508,8 +517,10 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <div class="stage">
     <canvas id="coreCanvas" aria-label="The bot's signal network: each stock's checks send green (up) or red (down) signals into a core that holds its probability"></canvas>
     <div class="hud"><span>Olympus core</span><span id="coreStatus"><b>Online</b></span></div>
-    <div class="legend"><span><i style="background:#3ecf8e"></i>neuron reads up</span><span><i style="background:#ff7a66"></i>neuron reads down</span><span><i style="background:#ffe0a8"></i>decision center</span><span>drag to turn</span></div>
-    <div class="readout"><div class="ro-main"><b id="coreProb">–</b><span>Brain's output: chance VOO is higher in a month</span></div><div class="lobes" id="lobes"></div></div>
+    <div class="tape" id="tape" aria-hidden="true"></div>
+    <div class="burst" id="burst" aria-live="polite"></div>
+    <div class="legend"><span><i style="background:#3ecf8e"></i>up</span><span><i style="background:#ff7a66"></i>down</span><span><i style="background:#f6c25b"></i>flat</span><span><i style="background:#ffe0a8"></i>decision center</span><span>small dots: each 5-minute move today</span><span>drag to turn</span></div>
+    <div class="readout"><div class="ro-main"><b id="coreProb">–</b><span>Brain's output: chance VOO is higher in a month</span></div><div class="pulsebar" id="pulseRow"></div><div class="lobes" id="lobes"></div></div>
   </div>
   <div class="cols">
     <div class="panel">
@@ -1386,24 +1397,57 @@ function checkSignals(reasons, ret3m) {
   if (r3 !== null) m3 = r3 > 0.02 ? 1 : r3 < -0.02 ? -1 : 0; else m3 = pick(/3-month return \+/, /3-month return -/);
   return [pick(/above 200-day SMA/, /below 200-day SMA/), pick(/50-day SMA above/, /50-day SMA below/), pick(/above 20-day/, /below 20-day/), pick(/MACD above/, /MACD below/), m3];
 }
+// Five readings per stock, one per brain region: right now, today, this week, 3 months, 1 year.
+const READ_TH = [.001, .002, .005, .01, .02];
+function stockReadings(t) {
+  const i = info(t), px = num(i.price);
+  const mb = minuteBars(t), now = mb && mb.length > 6 ? mb[mb.length - 1].c / mb[mb.length - 7].c - 1 : null;
+  const c = i.it && Array.isArray(i.it.c) ? i.it.c : (snap && snap.etf && snap.etf.ticker === t ? snap.etf.series.map(r => r.c) : null);
+  const week = c && px && c.length > 6 ? px / c[c.length - (i.live ? 5 : 6)] - 1 : null;
+  const L = longDoc && longDoc.items && longDoc.items[t] && longDoc.items[t].ret;
+  const m3 = L && num(L['3M']) !== null ? L['3M'] : (i.it ? i.it.ret_3m : null), yr = L ? L['1Y'] : null;
+  const vals = [now, num(i.chg), week, num(m3), num(yr)];
+  return {t, mag: vals, sig: vals.map((v, j) => v === null ? 0 : v > READ_TH[j] ? 1 : v < -READ_TH[j] ? -1 : 0)};
+}
 function networkInputs() {
-  const out = [];
-  myList().slice(0, 24).forEach(t => {
-    const i = info(t);
-    if (t === 'VOO' && snap && snap.etf) out.push({t, sig: checkSignals(snap.etf.prediction.reasons, null)});
-    else if (i.it) out.push({t, sig: checkSignals(i.it.reasons, i.it.ret_3m)});
-  });
-  return out;
+  return myList().slice(0, 24).map(stockReadings).filter(r => r.mag.some(v => v !== null));
 }
 // Each of the five checks lives in its own brain region; every stock places one neuron in each.
 const LOBES = [
-  {lobe: 'Back (occipital)', check: 'Compared with its 1-year average', c: [0, .18, -1]},
-  {lobe: 'Top (parietal)', check: 'Long-term direction', c: [0, 1, -.15]},
-  {lobe: 'Sides (temporal)', check: 'Last few weeks', c: [1, -.25, .15]},
-  {lobe: 'Front (frontal)', check: 'Speed of the move', c: [0, .35, 1]},
-  {lobe: 'Cerebellum', check: 'Past 3 months', c: [0, -.62, -.72]},
+  {lobe: 'Front (frontal)', check: 'Right now (last 30 min)', short: 'now', c: [0, .35, 1], k: 300},
+  {lobe: 'Top (parietal)', check: 'Today', short: 'today', c: [0, 1, -.15], k: 120},
+  {lobe: 'Sides (temporal)', check: 'This week', short: 'week', c: [1, -.25, .15], k: 40},
+  {lobe: 'Back (occipital)', check: 'Past 3 months', short: '3 mo', c: [0, .18, -1], k: 15},
+  {lobe: 'Cerebellum', check: 'Past year', short: 'year', c: [0, -.62, -.72], k: 6},
 ];
-const core = {raf: 0, built: '', cloud: [], neurons: [], pulses: [], sparks: [], tags: [], rx: .28, ry: .85, vy: .0001, flash: 0, drag: null};
+const core = {raf: 0, built: '', cloud: [], neurons: [], pulses: [], sparks: [], tags: [], rx: .28, ry: .85, vy: .0001, flash: 0, drag: null,
+  ring: [], lpulses: [], lsparks: [], ltags: [], orbit: 0, pace: 1, breadth: .5, prevPx: {}, bursts: []};
+// Today's live layer: one neuron per stock on an inner ring, driven by the bot's 5-minute prices.
+function updateLive() {
+  const old = {}; core.ring.forEach(r => { old[r.t] = r; });
+  const ring = [];
+  myList().forEach(t => {
+    const i = info(t); if (num(i.chg) === null) return;
+    const mb = minuteBars(t), recent = mb && mb.length > 7 ? mb[mb.length - 1].c / mb[mb.length - 7].c - 1 : 0;
+    const prev = core.prevPx[t];
+    if (num(prev) !== null && num(i.price) !== null && Math.abs(i.price / prev - 1) >= 0.001) core.bursts.push({t, d: i.price / prev - 1});
+    if (num(i.price) !== null) core.prevPx[t] = i.price;
+    ring.push({t, chg: i.chg, recent, v: Math.sign(i.chg), next: old[t] ? old[t].next : Math.random() * 3000});
+  });
+  ring.forEach((r, k) => { r.a = k / Math.max(1, ring.length) * Math.PI * 2; });
+  core.ring = ring;
+  const moves = ring.map(r => Math.abs(r.chg));
+  const avg = moves.length ? moves.reduce((a, b) => a + b, 0) / moves.length : 0;
+  core.pace = Math.max(.6, Math.min(2.4, .6 + avg * 90));
+  core.breadth = ring.length ? ring.filter(r => r.chg > 0).length / ring.length : .5;
+  // ticker tape and the pulse readout
+  const tape = [...ring].sort((a, b) => Math.abs(b.chg) - Math.abs(a.chg)).slice(0, 12);
+  const html = tape.map(r => `<span class="${r.chg >= 0 ? 'u' : 'd'}">${esc(r.t)} ${r.chg >= 0 ? '▲' : '▼'} ${esc(Math.abs(r.chg * 100).toFixed(2))}%</span>`).join('');
+  if ($('tape')) { $('tape').innerHTML = html ? `<div>${html}${html}</div>` : ''; $('tape').classList.toggle('still', reduceMotion); }
+  const up = ring.filter(r => r.chg > 0).length, dn = ring.filter(r => r.chg < 0).length, n = ring.length || 1, v = info('VOO');
+  if ($('pulseRow')) $('pulseRow').innerHTML = `<span>Today's pulse<small style="display:block;color:#8d98a3;font-size:11px">${v.live ? 'live from the bot\'s 5-minute prices' : 'latest session'}</small></span><span class="bar" style="display:flex;height:8px;border-radius:4px;overflow:hidden;background:rgb(255 255 255 / .1)"><i style="display:block;width:${up / n * 100}%;background:#36d399"></i><i style="display:block;width:${(n - up - dn) / n * 100}%;background:#6c757d"></i><i style="display:block;width:${dn / n * 100}%;background:#ff6b6b"></i></span><em style="font-style:normal;text-align:right;color:#eef1f4;font-size:12px">${up}▲ ${dn}▼</em>`;
+}
+let burstTimer = 0;
 const seeded = str => { let h = 2166136261; for (const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)) >>> 0) / 4294967296; };
 // Brain surface: two hemispheres (wider front-to-back), a groove down the middle, folds, flat underside, cerebellum at the back.
 function brainPoint(dx, dy, dz, rnd) {
@@ -1420,21 +1464,30 @@ function cerebellumPoint(rnd) {
   return {x: Math.cos(t) * r * .5, y: -.5 + u * .2 * (1 + .1 * Math.sin(20 * u)), z: -.72 + Math.sin(t) * r * .3};
 }
 function buildCore() {
-  const ins = networkInputs(), key = ins.map(x => x.t + x.sig.join('')).join('|');
+  const ins = networkInputs(), key = ins.map(x => x.t + x.sig.join('') + x.mag.map(v => v === null ? '' : v.toFixed(4)).join(',')).join('|') + (minuteDoc ? minuteDoc.generated_at : '');
   if (key === core.built) return; core.built = key;
   const rnd = seeded('olympus-brain');
+  // Cerebrum tissue: one dot per 5-minute price move today, for every stock (each stock is a band of the brain).
+  const moves = [];
+  ins.forEach(x => { const mb = minuteBars(x.t); if (mb && mb.length > 1) for (let j = 1; j < mb.length; j++) moves.push({r: mb[j].c / mb[j - 1].c - 1, t: x.t}); });
+  if (moves.length < 200) ins.forEach(x => { const i = info(x.t); if (i.series) i.series.slice(-60).forEach((r, j, a) => { if (j) moves.push({r: r.c / a[j - 1].c - 1, t: x.t}); }); });
   core.cloud = [];
-  for (let i = 0; i < 1500; i++) { const u = rnd() * 2 - 1, t = rnd() * Math.PI * 2, r = Math.sqrt(1 - u * u); core.cloud.push(brainPoint(Math.cos(t) * r, u, Math.sin(t) * r, rnd)); }
-  for (let i = 0; i < 260; i++) core.cloud.push(cerebellumPoint(rnd));
+  const n = moves.length, ga = Math.PI * (3 - Math.sqrt(5));
+  moves.forEach((mv, i) => { const y = 1 - 2 * (i + .5) / n, rr = Math.sqrt(1 - y * y), a = i * ga * 7.0; core.cloud.push({...brainPoint(Math.cos(a) * rr, y, Math.sin(a) * rr, rnd), r: mv.r}); });
+  // Cerebellum tissue: one dot per trading day of VOO over the past year.
+  const vs = info('VOO').series || [];
+  vs.slice(-252).forEach((r, j, a) => { if (j) core.cloud.push({...cerebellumPoint(rnd), r: r.c / a[j - 1].c - 1, day: true}); });
+  core.cloudNote = moves.length >= 200 && minuteDoc ? 'today' : 'recent days';
   core.neurons = [];
   ins.forEach((s, k) => {
     const r2 = seeded(s.t);
     s.sig.forEach((v, j) => {
+      if (s.mag[j] === null) return;
       const L = LOBES[j];
       let p;
       if (j === 4) p = cerebellumPoint(r2);
       else { const side = j === 2 ? (k % 2 ? 1 : -1) : (r2() < .5 ? 1 : -1); const c = [L.c[0] * side || (r2() - .5) * .9 * side, L.c[1], L.c[2]]; p = brainPoint(c[0] + (r2() - .5) * .7, c[1] + (r2() - .5) * .55, c[2] + (r2() - .5) * .55, r2); }
-      core.neurons.push({...p, v, t: s.t, lobe: j, next: r2() * 4000});
+      core.neurons.push({...p, v, mag: s.mag[j], t: s.t, lobe: j, next: r2() * 4000});
     });
   });
   core.neurons.forEach(n => { n.near = core.neurons.filter(m => m !== n && m.lobe === n.lobe).sort((a, b) => ((a.x - n.x) ** 2 + (a.y - n.y) ** 2 + (a.z - n.z) ** 2) - ((b.x - n.x) ** 2 + (b.y - n.y) ** 2 + (b.z - n.z) ** 2)).slice(0, 2); });
@@ -1469,27 +1522,33 @@ function drawCore(dt) {
   // the decision center glows a little each time a signal arrives
   core.flash *= Math.pow(.965, dt / 16);
   const g = ctx.createRadialGradient(C.x, C.y, 0, C.x, C.y, R * (.32 + .12 * core.flash));
-  g.addColorStop(0, `rgba(255,236,190,${.5 + .4 * core.flash})`); g.addColorStop(1, 'rgba(255,200,120,0)');
+  const bth = core.breadth, mix = (a, b, k) => a.map((x, i) => Math.round(x + (b[i] - x) * k));
+  const gc = bth >= .5 ? mix([255, 220, 150], [54, 211, 153], Math.min(1, (bth - .5) * 2.2)) : mix([255, 220, 150], [255, 107, 107], Math.min(1, (.5 - bth) * 2.2));
+  g.addColorStop(0, `rgba(${gc.join(',')},${.55 + .4 * core.flash})`); g.addColorStop(1, `rgba(${gc.join(',')},0)`);
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(C.x, C.y, R * (.32 + .12 * core.flash), 0, 7); ctx.fill();
   // brain tissue as a point cloud, drawn in three depth bands
   const P = core.cloud.map(proj);
-  [[-9, -.25, .16], [-.25, .3, .34], [.3, 9, .6]].forEach(([a, b, al]) => { ctx.fillStyle = `rgba(200,212,226,${al})`; P.forEach(q => { if (q.z >= a && q.z < b) ctx.fillRect(q.x - .8, q.y - .8, 1.7 * q.k, 1.7 * q.k); }); });
+  // each tissue dot is one real price move: green up, red down, grey flat; bigger moves are brighter
+  [[-9, -.25, .35], [-.25, .3, .65], [.3, 9, 1]].forEach(([a, b, dep]) => [['62,207,142', 1], ['255,107,107', -1], ['170,182,196', 0]].forEach(([col, sgn]) => [0, 1].forEach(big => {
+    ctx.fillStyle = `rgba(${col},${(big ? .85 : .38) * dep})`;
+    core.cloud.forEach((d, i) => { const th = d.day ? .002 : .0004, sg = d.r > th ? 1 : d.r < -th ? -1 : 0; if (sg !== sgn || (Math.abs(d.r) > (d.day ? .012 : .002)) !== !!big) return; const q = P[i]; if (q.z >= a && q.z < b) ctx.fillRect(q.x - .8, q.y - .8, (big ? 2.2 : 1.6) * q.k, (big ? 2.2 : 1.6) * q.k); });
+  })));
   // neurons fire on their own clock; each firing sends a signal to the center and sometimes to a neighbour
   const N = core.neurons.map(proj);
   core.neurons.forEach((n, i) => {
-    n.next -= dt;
+    n.next -= dt * core.pace;
     if (n.next <= 0) {
-      n.next = 2500 + Math.random() * 5500;
+      n.next = Math.max(900, 6500 / (1 + Math.abs(n.mag || 0) * LOBES[n.lobe].k)) * (.7 + Math.random() * .6);
       core.sparks.push({i, age: 0});
       core.pulses.push({from: i, to: -1, t: 0, sp: .00045 + Math.random() * .0002});
       if (n.near.length && Math.random() < .45) core.pulses.push({from: i, to: core.neurons.indexOf(n.near[Math.random() * n.near.length | 0]), t: 0, sp: .0012});
-      if (N[i].z > .05 && core.tags.length < 5) core.tags.push({i, age: 0});
+      if (N[i].z > .05 && core.tags.length < 4 && Math.abs(n.mag || 0) > READ_TH[n.lobe]) core.tags.push({i, age: 0});
     }
   });
   const bez = (a, c, b, t) => ({x: (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * c.x + t * t * b.x, y: (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * c.y + t * t * b.y});
   ctx.lineCap = 'round';
   core.pulses = core.pulses.filter(pu => {
-    pu.t += pu.sp * dt;
+    pu.t += pu.sp * dt; if (pu.t < 0) return true;
     const a = N[pu.from], b = pu.to < 0 ? C : N[pu.to];
     if (pu.t >= 1) { if (pu.to < 0) core.flash = Math.min(1, core.flash + .06); else core.sparks.push({i: pu.to, age: 0, weak: true}); return false; }
     const ctl = {x: (a.x + b.x) / 2 + (cy - (a.y + b.y) / 2) * .15, y: (a.y + b.y) / 2 - R * .12};
@@ -1509,12 +1568,18 @@ function drawCore(dt) {
     ctx.fillStyle = `rgba(255,255,255,${(1 - k) * .9})`; ctx.beginPath(); ctx.arc(q.x, q.y, 2.6 * q.k, 0, 7); ctx.fill();
     return true;
   });
+  // new prices since the last refresh: the stock's "right now" neuron bursts
+  if (core.bursts.length) {
+    const bu = core.bursts.shift(), i = core.neurons.findIndex(n => n.t === bu.t && n.lobe === 0);
+    if (i >= 0) { for (let j = 0; j < 3; j++) core.pulses.push({from: i, to: -1, t: -j * .1, sp: .0008}); core.sparks.push({i, age: 0}); core.flash = Math.min(1, core.flash + .3);
+      $('burst').textContent = `${bu.t} ${bu.d >= 0 ? '▲' : '▼'} ${Math.abs(bu.d * 100).toFixed(2)}% since the last update`; $('burst').classList.add('on'); clearTimeout(burstTimer); burstTimer = setTimeout(() => $('burst').classList.remove('on'), 2600); }
+  }
   // a brief label on front-facing neurons as they fire
   ctx.font = '600 11px ui-monospace,SFMono-Regular,Menlo,monospace'; ctx.textAlign = 'center';
   core.tags = core.tags.filter(tg => {
     tg.age += dt; const k = tg.age / 1600; if (k >= 1) return false;
     const q = N[tg.i], n = core.neurons[tg.i], a = Math.min(1, (1 - k) * 2) * Math.max(0, Math.min(1, q.z + .3));
-    ctx.fillStyle = `rgba(${tone(n.v)},${a})`; ctx.fillText(`${n.t} ${n.v > 0 ? '▲' : n.v < 0 ? '▼' : '–'}`, q.x, q.y - 10 - 10 * k);
+    ctx.fillStyle = `rgba(${tone(n.v)},${a})`; ctx.fillText(`${n.t} ${LOBES[n.lobe].short} ${n.mag >= 0 ? '+' : '−'}${Math.abs(n.mag * 100).toFixed(1)}%`, q.x, q.y - 10 - 10 * k);
     return true;
   });
 }
@@ -1525,7 +1590,7 @@ function buildBrief() {
   const rising = rows.filter(i => i.it && i.it.trend_score >= 2).map(i => i.t), falling = rows.filter(i => i.it && i.it.trend_score <= -2).map(i => i.t);
   const movers = rows.filter(i => num(i.chg) !== null).sort((a, b) => b.chg - a.chg);
   const L = [];
-  L.push(`I scanned ${ins.length} stocks and ran 5 checks on each: ${all.length} signals. ${up} point up, ${dn} point down${fl ? `, ${fl} ${fl === 1 ? 'is' : 'are'} flat` : ''}.`);
+  L.push(`I read ${ins.length} stocks across 5 time frames, from right now to the past year: ${all.length} readings. ${up} point up, ${dn} point down${fl ? `, ${fl} ${fl === 1 ? 'is' : 'are'} flat` : ''}.`);
   if (snap && snap.etf) { const p = snap.etf.prediction; L.push(`VOO, the S&P 500: ${callWord(p.signal).w.toLowerCase()}. In setups like today's it was higher a month later about ${Math.round(p.prob_up * 20)} in 20 times.`); }
   if (rising.length) L.push(`Trending up: ${rising.slice(0, 6).join(', ')}${rising.length > 6 ? ` and ${rising.length - 6} more` : ''}.`);
   if (falling.length) L.push(`Trending down: ${falling.slice(0, 6).join(', ')}${falling.length > 6 ? ` and ${falling.length - 6} more` : ''}.`);
@@ -1574,6 +1639,7 @@ function renderSpx() {
 }
 function renderBot() {
   buildCore();
+  if (!core.ring.length) updateLive();
   renderReport();
   renderCard();
   const b = buildBrief(), key = b.L.join('|');
@@ -1594,10 +1660,11 @@ function renderBot() {
   $('coreProb').textContent = snap && snap.etf && num(snap.etf.prediction.prob_up) !== null ? Math.round(snap.etf.prediction.prob_up * 100) + '%' : '–';
   $('lobes').innerHTML = LOBES.map((L, j) => { const v = ins2.map(x => x.sig[j]), u = v.filter(x => x > 0).length, d = v.filter(x => x < 0).length, n = v.length || 1;
     return `<div><span>${esc(L.check)}<small>${esc(L.lobe)}</small></span><span class="bar"><i style="width:${u / n * 100}%;background:#3ecf8e"></i><i style="width:${(n - u - d) / n * 100}%;background:#6c757d"></i><i style="width:${d / n * 100}%;background:#ff7a66"></i></span><em>${u}▲ ${d}▼</em></div>`; }).join('');
-  $('coreStatus').innerHTML = snap ? `<b>Online</b> · ${esc(new Date(snap.etf.quote.as_of + 'T12:00:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric'}))} close` : '<b>Loading</b>';
+  const vm2 = minuteBars('VOO'), vl2 = vm2 && vm2[vm2.length - 1];
+  $('coreStatus').innerHTML = !snap ? '<b>Loading</b>' : vl2 && vl2.d.slice(0, 10) > snap.etf.quote.as_of ? `<b>Live</b> · ${esc(new Date(vl2.d.replace(' ', 'T')).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'}))} ET` : `<b>Online</b> · ${esc(new Date(snap.etf.quote.as_of + 'T12:00:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric'}))} close`;
   const bt = snap && snap.etf && snap.etf.prediction.backtest, ins = networkInputs();
   $('infra').innerHTML = [
-    ['Stocks watched', String(ins.length)], ['Checks per stock', '5'], ['Signals today', String(ins.length * 5)],
+    ['Stocks watched', String(ins.length)], ['Time frames per stock', '5'], ['Readings', String(ins.length * 5)], ['Brain tissue dots', String(core.cloud.length)],
     ['Price history', '1 year daily + 5 days hourly'], ['Model tested on', bt ? `${Math.round(bt.n_predictions).toLocaleString()} past calls` : '–'],
     ['Hit rate vs. "always up"', bt ? `${pct(bt.accuracy)} vs ${pct(bt.baseline_accuracy)}` : '–'], ['Data source', 'Market closing prices'],
   ].map(([k, v]) => `<div><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('');
@@ -1922,7 +1989,7 @@ async function loadBotData() {
   if (K.status === 'fulfilled' && K.value && K.value.items) weekDoc = K.value;
   if (M.status === 'fulfilled' && M.value && M.value.items) minuteDoc = M.value;
   if (R.status === 'fulfilled' && Array.isArray(R.value)) runs = R.value.filter(r => r && typeof r.date === 'string').sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 60);
-  core.built = ''; invalidate();
+  core.built = ''; updateLive(); invalidate();
 }
 loadBotData();
 let lastDataCheck = Date.now();
