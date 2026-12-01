@@ -264,27 +264,27 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
 /* splash */
 #splash{position:fixed;inset:0;z-index:60;background:radial-gradient(circle at 50% 42%,#1b1f24 0%,#050506 70%);display:grid;place-items:center;align-content:center;gap:22px;cursor:pointer;transition:opacity .5s ease,transform .5s ease;padding:24px}
 #splash.done{opacity:0;transform:scale(1.04);pointer-events:none}
-#splash .glow{position:absolute;left:50%;top:42%;width:min(78vw,420px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgb(255 255 255 / .22),transparent 65%);opacity:0;animation:glow 1.6s .55s ease-out forwards}
-#splash .em{position:relative;width:min(62vw,300px);height:auto;opacity:0;transform:scale(.82);filter:blur(8px) brightness(.6);animation:emIn .75s var(--ease) .1s forwards,zap .5s .62s ease-out}
-#splash .wm{position:relative;width:min(70vw,340px);height:auto;filter:invert(1);clip-path:inset(0 100% 0 0);animation:wipe .7s cubic-bezier(.6,0,.2,1) .95s forwards}
-#splash .tag{position:relative;color:#b9c0c7;font-size:12px;letter-spacing:.32em;text-transform:uppercase;opacity:0;animation:fade .5s 1.45s forwards}
-#splash .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;animation:flashbang .42s .62s ease-out}
-#splash .bolt{position:absolute;left:50%;top:0;width:min(40vw,190px);height:44vh;transform:translateX(-30%);opacity:0;animation:bolt .38s .55s steps(2)}
-#splash .skip{position:absolute;bottom:calc(22px + env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center;color:#6c757d;font-size:12px;opacity:0;animation:fade .4s 1.6s forwards}
+#splash .glow{position:absolute;left:50%;top:42%;width:min(78vw,420px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgb(255 220 150 / .2),transparent 65%);opacity:0;animation:glow 1.6s 1.35s ease-out forwards}
+#splash .ascii{position:relative;margin:0;font:700 var(--af,6px)/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:0;white-space:pre;color:#f3e7c9;text-shadow:0 0 6px rgb(255 214 140 / .55);min-height:min(62vw,300px);animation:zap .6s 1.38s ease-out}
+#splash .wm{position:relative;width:min(70vw,340px);height:auto;filter:invert(1);clip-path:inset(0 100% 0 0);animation:wipe .7s cubic-bezier(.6,0,.2,1) 1.6s forwards}
+#splash .tag{position:relative;color:#b9c0c7;font-size:12px;letter-spacing:.32em;text-transform:uppercase;opacity:0;animation:fade .5s 2.05s forwards}
+#splash .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;animation:flashbang .42s 1.4s ease-out}
+#splash .bolt{position:absolute;left:50%;top:0;width:min(40vw,190px);height:44vh;transform:translateX(-30%);opacity:0;animation:bolt .38s 1.33s steps(2)}
+#splash .skip{position:absolute;bottom:calc(22px + env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center;color:#6c757d;font-size:12px;opacity:0;animation:fade .4s .4s forwards}
 @keyframes emIn{to{opacity:1;transform:none;filter:none}}
-@keyframes zap{0%{filter:brightness(2.2) drop-shadow(0 0 22px #fff)}100%{filter:none}}
+@keyframes zap{0%{filter:brightness(2.2) drop-shadow(0 0 18px #fff)}100%{filter:none}}
 @keyframes flashbang{0%{opacity:0}15%{opacity:.55}100%{opacity:0}}
 @keyframes bolt{0%{opacity:1}50%{opacity:.2}100%{opacity:0}}
 @keyframes glow{0%{opacity:0}30%{opacity:1}100%{opacity:.35}}
 @keyframes wipe{to{clip-path:inset(0 0 0 0)}}
 @keyframes fade{to{opacity:1}}
-@media(prefers-reduced-motion:reduce){#splash *{animation:none!important;opacity:1!important;transform:none!important;filter:none!important;clip-path:none!important}#splash .wm{filter:invert(1)!important}#splash .flash,#splash .bolt{display:none}}
+@media(prefers-reduced-motion:reduce){#splash *{animation:none!important;opacity:1!important;transform:none!important;filter:none!important;clip-path:none!important}#splash .wm{filter:invert(1)!important}#splash .ascii{min-height:0}#splash .flash,#splash .bolt{display:none}}
 </style>
 
 <div id="splash" role="presentation" aria-hidden="true">
   <div class="glow"></div>
   <svg class="bolt" viewBox="0 0 60 140" preserveAspectRatio="none"><path d="M38 0 14 70h16L10 140l40-84H33L48 0z" fill="#fff"/></svg>
-  <img class="em" src="brand/emblem.png" alt="">
+  <pre class="ascii" id="ascii" aria-hidden="true"></pre>
   <img class="wm" src="brand/wordmark.png" alt="">
   <div class="tag">Market intelligence</div>
   <div class="flash"></div>
@@ -476,7 +476,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   </div>
 </section>
 
-<footer>Site updated Dec 1, 11:34 AM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
+<footer>Site updated Dec 1, 12:19 PM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
 </div></main>
 
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
@@ -1446,10 +1446,31 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopP
 /* ---------- splash ---------- */
 (() => {
   const sp = $('splash'); if (!sp) return;
-  let gone = false;
-  const end = () => { if (gone) return; gone = true; sp.classList.add('done'); setTimeout(() => sp.remove(), 550); };
+  let gone = false, raf = 0;
+  const end = () => { if (gone) return; gone = true; cancelAnimationFrame(raf); sp.classList.add('done'); setTimeout(() => sp.remove(), 550); };
   sp.addEventListener('click', end);
-  setTimeout(end, reduceMotion ? 900 : 2300);
+  setTimeout(end, reduceMotion ? 1200 : 3100);
+  // Draw the Olympus emblem as ASCII: sample the logo into a grid and pick a character by brightness.
+  const pre = $('ascii'), RAMP = ' .:-=+*#%@', GLYPHS = '01$%#*+=<>/\\|[]{}OLYMPUS';
+  const img = new Image();
+  img.onload = () => {
+    if (gone) return;
+    const cols = innerWidth < 420 ? 84 : 104, rows = Math.round(cols * (img.height / img.width) * .6);
+    const cv = document.createElement('canvas'); cv.width = cols; cv.height = rows;
+    const cx = cv.getContext('2d', {willReadFrequently: true}); cx.drawImage(img, 0, 0, cols, rows);
+    const px = cx.getImageData(0, 0, cols, rows).data, target = [];
+    for (let y = 0; y < rows; y++) { let line = ''; for (let x = 0; x < cols; x++) { const i = (y * cols + x) * 4, a = px[i + 3] / 255, lum = (px[i] * .299 + px[i + 1] * .587 + px[i + 2] * .114) / 255; const ink = 1 - lum, v = a < .35 || ink < .3 ? 0 : (ink - .3) / .7; line += v === 0 ? ' ' : RAMP[Math.min(RAMP.length - 1, Math.round(v * (RAMP.length - 1)))]; } target.push(line); }
+    const width = Math.min(innerWidth * .8, 380); pre.style.setProperty('--af', (width / cols / .6).toFixed(2) + 'px');
+    if (reduceMotion) { pre.textContent = target.join('\n'); return; }
+    const t0 = performance.now(), dur = 1250, rnd = () => GLYPHS[Math.random() * GLYPHS.length | 0];
+    const frame = now => {
+      const k = Math.min(1, (now - t0) / dur), edge = k * (rows + 6);
+      pre.textContent = target.map((line, y) => { if (y < edge - 6) return line; let o = ''; for (let x = 0; x < line.length; x++) o += line[x] === ' ' ? ' ' : (y < edge ? (Math.random() < (edge - y) / 6 ? line[x] : rnd()) : (Math.random() < .55 ? rnd() : ' ')); return o; }).join('\n');
+      if (k < 1 && !gone) raf = requestAnimationFrame(frame); else pre.textContent = target.join('\n');
+    };
+    raf = requestAnimationFrame(frame);
+  };
+  img.src = 'brand/emblem.png';
 })();
 
 /* ---------- boot ---------- */
