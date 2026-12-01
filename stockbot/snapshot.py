@@ -135,6 +135,7 @@ def watch_item(ticker: str, df: pd.DataFrame, name: str = "") -> dict:
         "h": [_r(v, 2) for v in tail["High"]],
         "l": [_r(v, 2) for v in tail["Low"]],
         "c": [_r(v, 2) for v in tail["Close"]],
+        "v": [int(v) if v == v else 0 for v in tail["Volume"]],
     }
 
 
@@ -146,7 +147,7 @@ def build_watch(histories: dict, names: dict | None = None, failed: list | None 
     while keep > 40 and len(dumps({"items": items})) > 240_000:
         keep -= 20
         for it in items:
-            for k in ("d", "o", "h", "l", "c"):
+            for k in ("d", "o", "h", "l", "c", "v"):
                 it[k] = it[k][-keep:]
     return {
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -165,5 +166,6 @@ def build_week(hourly: dict) -> dict:
             "t": [i.strftime("%Y-%m-%d %H:%M") for i in df.index],
             "o": [_r(v, 2) for v in df["Open"]], "h": [_r(v, 2) for v in df["High"]],
             "l": [_r(v, 2) for v in df["Low"]], "c": [_r(v, 2) for v in df["Close"]],
+            "v": [int(v) if v == v else 0 for v in df["Volume"]],
         }
     return {"generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "items": items}

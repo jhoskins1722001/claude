@@ -188,6 +188,39 @@ details.nums[open] summary::after{content:"−"}
 .infra div{border:1px solid var(--line);border-radius:14px;padding:10px 12px}
 .infra b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
 .infra span{font-size:12px;color:var(--mute)}
+/* stock page: brokerage-style quote, chart card and detailed quote */
+.qhead{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;margin:-4px 0 10px}
+.qhead h2{margin:0;text-align:center;font-size:19px;letter-spacing:.02em}
+.qbtn{width:42px;height:42px;min-height:42px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);display:grid;place-items:center;padding:0;text-decoration:none}
+.qbtn svg{width:20px;height:20px}
+.qbtn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.quote{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:12px;align-items:center;padding:6px 0 14px}
+.avatar{width:46px;height:46px;border-radius:50%;background:#1d232a;color:#fff;display:grid;place-items:center;font-weight:800;font-size:19px}
+.quote .tk{font-weight:800;font-size:19px}
+.quote .nm{font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quote .pr{text-align:right}
+.quote .pr .px{font-size:clamp(24px,6.5vw,30px)}
+.quote .pr .chg{display:block;font-size:15px}
+.subtabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);margin:0 calc(-1 * max(4vw,16px)) 14px;padding:0 max(4vw,16px)}
+.subtabs button{background:none;border:0;border-radius:0;color:var(--mute);font-weight:700;font-size:16px;min-height:48px;position:relative}
+.subtabs button[aria-selected=true]{color:var(--ink)}
+.subtabs button[aria-selected=true]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;background:var(--up);border-radius:2px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;margin-bottom:14px}
+.card > h3{margin:0 0 6px}
+.readline{text-align:center;padding:6px 0 8px;border-bottom:1px solid var(--line);margin:0 -14px 6px}
+.readline b{display:block;font-size:15px;font-variant-numeric:tabular-nums}
+.readline span{font-size:13px;color:var(--mute)}
+.fig{touch-action:pan-y}
+.rng{padding:10px 0 4px}
+.rng .lbl{font-weight:600;font-size:15px;margin-bottom:10px}
+.track{position:relative;height:4px;border-radius:2px;background:var(--line);margin:0 6px}
+.track i{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:var(--ink);transform:translate(-50%,-50%)}
+.rng .ends{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:8px;font-variant-numeric:tabular-nums}
+.qgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px;margin-top:8px}
+.qgrid div{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.qgrid div span{color:var(--mute)}
+.qgrid div b{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:420px){.qgrid{grid-template-columns:minmax(0,1fr)}}
 .erow{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 8px;border-bottom:1px solid var(--line)}
 .rm{width:32px;height:32px;min-height:32px;border-radius:50%;padding:0;border:0;background:var(--down);color:#fff;font-size:22px;line-height:1;display:grid;place-items:center}
 .restore{margin-top:14px}
@@ -413,43 +446,64 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
 </section>
 
 <section class="view" id="v-stock" hidden>
-  <a class="back press" href="#stocks" id="stockBack"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>Stocks</a>
-  <p class="mute small" id="sSub" style="margin-top:6px"></p>
-  <h1 id="sHead"></h1>
+  <div class="qhead">
+    <a class="qbtn press" href="#stocks" id="stockBack" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></a>
+    <h2 id="sTitle"></h2>
+    <button class="qbtn press" id="sStar" type="button" aria-label="Add to my list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></button>
+  </div>
+  <div class="quote">
+    <div class="avatar" id="sAvatar"></div>
+    <div><div class="tk" id="sHead"></div><div class="nm" id="sName"></div></div>
+    <div class="pr"><span class="px" id="sPx"></span> <span class="delta" id="sD"></span><span class="chg" id="sChg"></span></div>
+  </div>
+  <div class="subtabs" role="tablist"><button type="button" role="tab" id="tabOver" aria-selected="true">Overview</button><button type="button" role="tab" id="tabRead" aria-selected="false">Bot's read</button></div>
   <a class="banner press" href="#voo" id="sVooBanner" hidden><span><b>Bot's one-month call:</b> <span id="sVooSig"></span></span><span class="mute small">Full analysis ›</span></a>
-  <div class="cols">
-    <div>
-      <div class="row" style="justify-content:flex-start;gap:12px 20px;margin-bottom:6px"><span class="px" id="sPx"></span><span class="delta" id="sD"></span><span class="chg" id="sChg"></span></div>
-      <div class="panel readcard" style="margin-top:10px">
-        <div class="rc-top"><div class="gauge" id="sGauge"></div><div><div class="mute small">The bot's read</div><div class="verdict" id="sVerdict">…</div><p class="small" id="sPlain" style="margin:0"></p></div></div>
+  <div id="paneOver">
+    <div class="cols">
+      <div>
+        <div class="card">
+          <h3>Chart</h3>
+          <div class="readline"><b id="sRead">–</b><span id="sReadDate"></span></div>
+          <div class="fig" id="sFig"></div>
+          <div class="figbar" style="margin-top:8px"><span class="range" data-range><button type="button" data-r="1D" aria-pressed="false" hidden>1D</button><button type="button" data-r="5D" aria-pressed="false">5D</button><button type="button" data-r="3M" aria-pressed="false">3M</button><button type="button" data-r="1Y" aria-pressed="true">1Y</button></span><span class="range" data-style role="group" aria-label="Chart style"><button type="button" data-s="line" aria-pressed="true">Line</button><button type="button" data-s="candle" aria-pressed="false">Candles</button></span></div>
+          <p class="mute small" style="margin:8px 0 0"><span id="sFigNote"></span> · <span id="sKey"></span> Drag across the chart to see any day.</p>
+        </div>
+        <div class="panel" id="sPos" hidden style="margin-bottom:14px">
+          <div class="row"><h3 style="margin:0" id="sPosTitle">Your position</h3><button class="ghost press" id="sTrade" type="button">+ Record a trade</button></div>
+          <div class="stats" id="sPosStats"></div>
+          <div class="scroll"><table><thead><tr><th>Bought</th><th class="n">Shares</th><th class="n">Cost/sh</th><th class="n">Gain</th></tr></thead><tbody id="sLots"></tbody></table></div>
+        </div>
       </div>
-      <div class="figbar"><span class="mute small" id="sFigNote"></span><span class="range" data-range><button type="button" data-r="1D" aria-pressed="false" hidden>1D</button><button type="button" data-r="5D" aria-pressed="false">5D</button><button type="button" data-r="3M" aria-pressed="false">3M</button><button type="button" data-r="1Y" aria-pressed="true">1Y</button></span></div>
-      <div class="fig" id="sFig"></div>
-      <div class="stylebar"><span class="range" data-style role="group" aria-label="Chart style"><button type="button" data-s="line" aria-pressed="true">Line</button><button type="button" data-s="candle" aria-pressed="false">Candles</button></span><span class="mute small" id="sKey"></span></div>
-      <div class="stats" id="sStats"></div>
-      <div class="panel" id="sPos" hidden style="margin-top:6px">
-        <div class="row"><h3 style="margin:0" id="sPosTitle">Your position</h3><button class="ghost press" id="sTrade" type="button">+ Record a trade</button></div>
-        <div class="stats" id="sPosStats"></div>
-        <div class="scroll"><table><thead><tr><th>Bought</th><th class="n">Shares</th><th class="n">Cost/sh</th><th class="n">Gain</th></tr></thead><tbody id="sLots"></tbody></table></div>
+      <div class="card">
+        <h3>Detailed quote</h3>
+        <div id="sQuote"></div>
       </div>
-    </div>
-    <div class="panel">
-      <h3>Why the bot thinks this</h3>
-      <ul class="plain" id="sWhy"></ul>
-      <details class="nums"><summary>Show the numbers</summary>
-        <div class="stats" id="sNums"></div>
-        <div class="mute small">Trend score <b id="sScore">–</b> of ±5</div>
-        <div class="meter" id="sMeter"></div>
-        <ul class="checks" id="sChecks"></ul>
-      </details>
-      <div class="row" style="margin-top:14px;justify-content:flex-start">
-        <button class="ghost press rp" id="sLive" type="button">Get latest price</button>
-        <button class="ghost press" id="sTrade2" type="button">+ Record a trade</button>
-        <button class="ghost press" id="sRemove" type="button">Remove from list</button>
-      </div>
-      <p class="small mute" id="sNote" style="margin:8px 0 0"></p>
     </div>
   </div>
+  <div id="paneRead" hidden>
+    <div class="cols">
+      <div class="panel readcard">
+        <div class="rc-top"><div class="gauge" id="sGauge"></div><div><div class="mute small">The bot's read</div><div class="verdict" id="sVerdict">…</div><p class="small" id="sPlain" style="margin:0"></p></div></div>
+      </div>
+      <div class="panel">
+        <h3>Why the bot thinks this</h3>
+        <ul class="plain" id="sWhy"></ul>
+        <details class="nums"><summary>Show the numbers</summary>
+          <div class="stats" id="sNums"></div>
+          <div class="mute small">Trend score <b id="sScore">–</b> of ±5</div>
+          <div class="meter" id="sMeter"></div>
+          <ul class="checks" id="sChecks"></ul>
+        </details>
+        <div class="row" style="margin-top:14px;justify-content:flex-start">
+          <button class="ghost press rp" id="sLive" type="button">Get latest price</button>
+          <button class="ghost press" id="sTrade2" type="button">+ Record a trade</button>
+          <button class="ghost press" id="sRemove" type="button">Remove from list</button>
+        </div>
+        <p class="small mute" id="sNote" style="margin:8px 0 0"></p>
+      </div>
+    </div>
+  </div>
+  <div class="stats" id="sStats" hidden></div>
 </section>
 
 <footer>Not financial advice · no brokerage access<span id="fresh"></span></footer>
@@ -554,7 +608,7 @@ const rangeLabel = () => rangeMode === '5D' ? 'Past 5 trading days · hourly' + 
 // Hourly bars for the 5D view (from the bot's scan), falling back to the last 5 daily bars.
 function fiveDay(t, daily) {
   const w = weekDoc && weekDoc.items && weekDoc.items[t];
-  if (w && Array.isArray(w.t) && w.t.length > 1) return w.t.map((d, i) => ({d, o: w.o[i], h: w.h[i], l: w.l[i], c: w.c[i]}));
+  if (w && Array.isArray(w.t) && w.t.length > 1) return w.t.map((d, i) => ({d, o: w.o[i], h: w.h[i], l: w.l[i], c: w.c[i], v: w.v ? w.v[i] : 0}));
   return daily ? daily.slice(-5) : null;
 }
 document.querySelectorAll('[data-range] button').forEach(b => b.addEventListener('click', () => {
@@ -579,8 +633,7 @@ function applyRoute() {
   document.querySelectorAll('nav.tabs a').forEach(a => { if (a.dataset.v === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   $('ind').style.transform = `translateX(${TABS.indexOf(tab) * 100}%)`;
   $('stockBack').href = tab === 'trades' ? '#trades' : '#stocks';
-  $('stockBack').lastChild.textContent = tab === 'trades' ? 'My trades' : 'Stocks';
-  if (view === 'stock') { $('sPx')._v = null; }
+  if (view === 'stock') { $('sPx')._v = null; stockTab = 'over'; }
   window.scrollTo(0, 0);
   renderCurrent();
 }
@@ -605,18 +658,25 @@ function lineChart(box, series, opts) {
   const draw = () => {
     const W = box.clientWidth, H = box.clientHeight;
     if (!series || series.length < 2 || !W) { box.innerHTML = ''; return; }
-    const candle = !!opts.candle, m = {l: 8, r: candle ? 66 : 54, t: 12, b: 24}, keys = opts.keys;
+    const candle = !!opts.candle, vol = opts.volume && series.some(r => r.v > 0), m = {l: 8, r: candle || opts.baseline !== undefined ? 66 : 54, t: 12, b: vol ? 58 : 24}, keys = opts.keys;
     const first = series[0].d.slice(0, 10), marks = (opts.marks || []).filter(t => t.date >= first);
     let lo = Infinity, hi = -Infinity;
     series.forEach(r => keys.forEach(k => { const v = r[k]; if (num(v) !== null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }));
     if (candle) series.forEach(r => { if (num(r.l) !== null) lo = Math.min(lo, r.l); if (num(r.h) !== null) hi = Math.max(hi, r.h); });
     marks.forEach(t => { lo = Math.min(lo, t.price); hi = Math.max(hi, t.price); });
+    if (num(opts.baseline) !== null) { lo = Math.min(lo, opts.baseline); hi = Math.max(hi, opts.baseline); }
     const pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
     const band = (W - m.l - m.r) / series.length;
     const x = candle ? (i => m.l + band * (i + .5)) : (i => m.l + i * (W - m.l - m.r) / (series.length - 1)), y = v => m.t + (hi - v) * (H - m.t - m.b) / (hi - lo);
     const path = k => series.map((r, i) => num(r[k]) === null ? null : [x(i), y(r[k])]).filter(Boolean).map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
     const main = path('c'), last = series[series.length - 1];
-    let s = candle ? '' : `<path d="${main}L${x(series.length - 1)} ${H - m.b}L${m.l} ${H - m.b}Z" fill="var(--mass)"/>`;
+    const toneC = opts.tone ? (last.c >= (num(opts.baseline) ?? series[0].c) ? 'var(--up)' : 'var(--down)') : 'var(--accent)', gid = 'g' + (box.id || 'x');
+    let s = opts.tone ? `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${toneC}" stop-opacity=".32"/><stop offset="1" stop-color="${toneC}" stop-opacity="0"/></linearGradient></defs>` : '';
+    if (!candle) s += `<path d="${main}L${x(series.length - 1)} ${H - m.b}L${m.l} ${H - m.b}Z" fill="${opts.tone ? `url(#${gid})` : 'var(--mass)'}"/>`;
+    if (vol) { const vmax = Math.max(...series.map(r => r.v || 0)) || 1, vb = H - 24, vh = 26, bw2 = Math.max(1, (W - m.l - m.r) / series.length * .7);
+      series.forEach((r, i) => { if (!r.v) return; const up = i ? r.c >= series[i - 1].c : true, hgt = Math.max(1, r.v / vmax * vh); s += `<rect x="${(x(i) - bw2 / 2).toFixed(1)}" y="${(vb - hgt).toFixed(1)}" width="${bw2.toFixed(1)}" height="${hgt.toFixed(1)}" fill="var(--${up ? 'up' : 'down'})" opacity=".7"/>`; });
+      s += `<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b + 4}" y2="${H - m.b + 4}" stroke="var(--line)"/><text x="${W - m.r + 6}" y="${vb - vh + 8}">${fmtVol(vmax)}</text>`; }
+    if (num(opts.baseline) !== null) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(opts.baseline)}" y2="${y(opts.baseline)}" stroke="var(--mute)" stroke-dasharray="5 5"/><text x="${W - m.r + 6}" y="${y(opts.baseline) + 4}">${usd(opts.baseline)}</text>`;
     for (let i = 0; i < 4; i++) { const v = lo + (hi - lo) * (i + .5) / 4; s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${W - m.r + 6}" y="${y(v) + 4}">${Math.round(v)}</text>`; }
     if (keys.includes('s200')) s += `<path d="${path('s200')}" fill="none" stroke="var(--down)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
     if (keys.includes('s50')) s += `<path d="${path('s50')}" fill="none" stroke="var(--up)" stroke-width="1.5"/>`;
@@ -627,7 +687,7 @@ function lineChart(box, series, opts) {
         const top = y(Math.max(o, r.c)), bh = Math.max(1, Math.abs(y(o) - y(r.c)));
         s += `<line x1="${X.toFixed(1)}" x2="${X.toFixed(1)}" y1="${y(h).toFixed(1)}" y2="${y(l).toFixed(1)}" stroke="${col}" stroke-width="1"/><rect x="${(X - bw / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" fill="${col}" rx="${bw > 4 ? 1 : 0}"/>`;
       });
-    } else s += `<path d="${main}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>`;
+    } else s += `<path d="${main}" fill="none" stroke="${toneC}" stroke-width="2" stroke-linejoin="round"/>`;
     const idx = new Map(series.map((r, i) => [r.d, i]));
     marks.forEach(t => {
       let i = idx.get(t.date);
@@ -641,13 +701,33 @@ function lineChart(box, series, opts) {
     else for (let i = 0; i < series.length; i += step) { const d = new Date(series[i].d + 'T12:00:00'); s += `<text x="${x(i)}" y="${H - 6}" text-anchor="${i ? 'middle' : 'start'}">${d.toLocaleString(undefined, fmt)}</text>`; }
     const legend = /your buys/.test(opts.legend || '') && !marks.length ? '' : opts.legend;
     if (legend) s += `<text x="${m.l + 4}" y="${m.t + 12}" style="fill:var(--ink)">${legend}</text>`;
-    if (!candle) s += `<circle cx="${x(series.length - 1)}" cy="${y(last.c)}" r="4" fill="var(--accent)"/>`;
+    if (!candle) s += `<circle cx="${x(series.length - 1)}" cy="${y(last.c)}" r="4" fill="${toneC}"/>`;
     else s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(last.c)}" y2="${y(last.c)}" stroke="var(--mute)" stroke-dasharray="2 4"/><text x="${W - m.r + 6}" y="${y(last.c) + 4}" style="fill:var(--ink);font-weight:700">${usd(last.c)}</text>`;
+    s += `<g class="xh" style="display:none"><line y1="${m.t}" y2="${H - (vol ? 24 : m.b)}" stroke="var(--ink)" stroke-width="1.5"/><circle r="5" fill="var(--bg)" stroke="${toneC}" stroke-width="2.5"/></g>`;
     box.innerHTML = `<svg role="img" aria-label="${esc(opts.label)}">${s}</svg>`;
+    box._scrub = {x, y, n: series.length, m, W, band, candle, series, onScrub: opts.onScrub};
   };
   if (!box._ro) { let w = 0; box._ro = new ResizeObserver(en => { const nw = Math.round(en[0].contentRect.width); if (nw !== w) { w = nw; box._draw && box._draw(); } }); box._ro.observe(box); }
+  // Drag across the chart to read any point; release to go back to the latest.
+  if (!box._scrubBound) {
+    box._scrubBound = true;
+    const move = e => {
+      const S = box._scrub, g = box.querySelector('.xh'); if (!S || !g || !S.n) return;
+      const px = e.clientX - box.getBoundingClientRect().left;
+      let i = S.candle ? Math.floor((px - S.m.l) / S.band) : Math.round((px - S.m.l) / ((S.W - S.m.l - S.m.r) / (S.n - 1)));
+      i = Math.max(0, Math.min(S.n - 1, i));
+      const r = S.series[i], X = S.x(i), Y = S.y(r.c);
+      g.style.display = ''; g.querySelector('line').setAttribute('x1', X); g.querySelector('line').setAttribute('x2', X);
+      g.querySelector('circle').setAttribute('cx', X); g.querySelector('circle').setAttribute('cy', Y);
+      if (S.onScrub) S.onScrub(r, i, S.series);
+    };
+    const leave = () => { const g = box.querySelector('.xh'); if (g) g.style.display = 'none'; const S = box._scrub; if (S && S.onScrub) S.onScrub(null, -1, S.series); };
+    box.addEventListener('pointerdown', move); box.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons || e.pressure) move(e); });
+    box.addEventListener('pointerleave', leave); box.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') leave(); }); box.addEventListener('pointercancel', leave);
+  }
   box._draw = draw; draw();
 }
+const fmtVol = v => !num(v) ? '–' : v >= 1e9 ? (v / 1e9).toFixed(2) + 'B' : v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(1) + 'K' : String(Math.round(v));
 
 /* ---------- intraday (1D) chart built from the live quotes received today ---------- */
 let ticks = {day: '', s: {}};
@@ -710,7 +790,7 @@ function watchMap() {
 // Everything the app knows about one stock: scan data, series, and the freshest price.
 function info(t) {
   const it = watchMap()[t] || null, L = livePx(t);
-  let close = it ? it.close : null, c1 = it ? it.change_1d : null, series = it && Array.isArray(it.d) ? it.d.map((d, i) => ({d, o: it.o ? it.o[i] : null, h: it.h ? it.h[i] : null, l: it.l ? it.l[i] : null, c: it.c[i]})) : null;
+  let close = it ? it.close : null, c1 = it ? it.change_1d : null, series = it && Array.isArray(it.d) ? it.d.map((d, i) => ({d, o: it.o ? it.o[i] : null, h: it.h ? it.h[i] : null, l: it.l ? it.l[i] : null, c: it.c[i], v: it.v ? it.v[i] : 0})) : null;
   if (!it && snap) {
     if (snap.etf && snap.etf.ticker === t) { close = snap.etf.quote.close; c1 = snap.etf.quote.change_1d; series = snap.etf.series; }
     else if (snap.stock && snap.stock.ticker === t) { close = snap.stock.quote.close; c1 = snap.stock.quote.change_1d; series = snap.stock.series; }
@@ -940,47 +1020,84 @@ function renderVoo() {
   $('horizons').innerHTML = (e.horizons || []).map(h => `<tr><td>${esc(h.horizon)} days</td><td class="n">${pct(h.prob_up)}</td><td class="n">${pct(h.accuracy)}</td><td class="n">${pct(h.baseline)}</td></tr>`).join('');
   $('edgeNote').textContent = b && num(b.accuracy) !== null ? `Tested on ${Math.round(b.n_predictions)} past calls it never trained on: right ${pct(b.accuracy)} of the time, versus ${pct(b.baseline_accuracy)} for simply assuming VOO rises.` : '';
 }
+let stockTab = 'over';
+$('tabOver').addEventListener('click', () => { stockTab = 'over'; renderStock(); });
+$('tabRead').addEventListener('click', () => { stockTab = 'read'; renderStock(); });
+$('sStar').addEventListener('click', async () => { const t = currentStock; if (!t) return; if (myList().includes(t)) await removeTicker(t); else { await addToList(t); toast(`Added ${t} to your list`); } renderStock(); });
+const fmtWhen = d => d.length > 10 ? new Date(d.replace(' ', 'T')).toLocaleString(undefined, {weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) + ' ET' : new Date(d + 'T12:00:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric', year: 'numeric'});
+function readLine(r) {
+  if (!r) return;
+  const c = chartStyle === 'candle' && num(r.o) !== null ? `O ${usd(r.o)} · H ${usd(r.h)} · L ${usd(r.l)} · C ${usd(r.c)}` : `C: ${usd(r.c)}`;
+  $('sRead').textContent = c + (r.v ? `, V: ${fmtVol(r.v)}` : '');
+  $('sReadDate').textContent = fmtWhen(r.d);
+}
+function rangeHtml(label, lo, hi, cur) {
+  if ([lo, hi, cur].some(v => num(v) === null) || hi <= lo) return '';
+  const k = Math.max(0, Math.min(1, (cur - lo) / (hi - lo)));
+  return `<div class="rng"><div class="lbl">${esc(label)}</div><div class="track"><i style="left:${(k * 100).toFixed(1)}%"></i></div><div class="ends"><span>${usd(lo)}</span><span>${usd(hi)}</span></div></div>`;
+}
 function renderStock() {
   const t = currentStock; if (!t) return;
   const i = info(t), it = i.it || (snap && snap.stock && snap.stock.ticker === t ? {trend: snap.stock.trend, trend_score: snap.stock.trend_score, reasons: snap.stock.reasons, rsi: snap.stock.rsi, as_of: snap.stock.quote.as_of} : null);
-  $('sSub').textContent = it ? (i.live ? `Live price · bot scan from the ${it.as_of} close` : `Last close ${i.asOf || it.as_of}`) : (i.asOf ? `Last close ${i.asOf} · not scanned yet` : 'Not scanned yet');
-  $('sHead').textContent = i.name ? `${t} · ${i.name}` : t;
+  // header + quote
+  $('sTitle').textContent = t; $('sAvatar').textContent = t[0];
+  $('sHead').textContent = t; $('sName').textContent = (i.name || (it ? '' : 'Not scanned yet')) ;
+  const onList = myList().includes(t);
+  $('sStar').classList.toggle('on', onList); $('sStar').setAttribute('aria-label', onList ? `Remove ${t} from my list` : `Add ${t} to my list`);
+  $('sStar').innerHTML = onList ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>';
+  setPx('sPx', i.price, 'sD');
+  $('sChg').className = 'chg ' + cls(i.chg); $('sChg').textContent = fmtChg(i.abs, i.chg);
   $('sVooBanner').hidden = !(t === 'VOO' && snap && snap.etf);
   if (t === 'VOO' && snap && snap.etf) $('sVooSig').textContent = `${callWord(snap.etf.prediction.signal).w}, about ${Math.round(snap.etf.prediction.prob_up * 20)} in 20 odds it's higher in a month`;
-  setPx('sPx', i.price, 'sD');
-  $('sChg').className = 'chg ' + cls(i.chg); $('sChg').textContent = fmtChg(i.abs, i.chg) + (i.live ? ' today' : '');
-  const ms = it ? (num(it.trend_score) ?? 0) : null, mm = mood(ms);
-  $('sGauge').innerHTML = gaugeSVG(ms);
-  $('sVerdict').className = 'verdict ' + mm.c; $('sVerdict').textContent = mm.w;
-  $('sPlain').textContent = moodLine(ms);
-  $('sWhy').innerHTML = whyHtml(it ? plainWhy(it.reasons, i.it ? i.it.ret_3m : null) : []);
+  $('tabOver').setAttribute('aria-selected', String(stockTab === 'over')); $('tabRead').setAttribute('aria-selected', String(stockTab === 'read'));
+  $('paneOver').hidden = stockTab !== 'over'; $('paneRead').hidden = stockTab !== 'read';
+  // overview: chart card
   const myTrades = trades.filter(x => x.ticker === t);
-  if (rangeMode === '1D') intraday($('sFig'), t, $('sFigNote'));
-  else if (i.series || (rangeMode === '5D' && fiveDay(t))) { $('sFigNote').textContent = rangeLabel(); lineChart($('sFig'), rangeBars(rangeMode === '5D' ? i.series : withLive(i.series, t), t), {keys: ['c'], candle: chartStyle === 'candle', label: `${t} price`, legend: myTrades.length ? '▲ your buys · ▼ your sells' : '', marks: myTrades.map(x => ({date: x.date, price: x.price, side: x.side}))}); }
-  else { $('sFigNote').textContent = ''; $('sFig').innerHTML = `<div class="mute small" style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;border:1px dashed var(--line);border-radius:14px">The chart and the bot's read appear after its next scan.</div>`; }
-  $('sKey').textContent = styleKey();
-  const ii = i.it;
-  $('sStats').innerHTML = ii ? [stat('Past 3 months', pct(ii.ret_3m, true), cls(ii.ret_3m)), stat('Below its 1-year high', num(ii.from_high) === null ? '–' : pct(Math.abs(ii.from_high)))].join('') : '';
-  $('sNums').innerHTML = ii ? [stat('RSI (14)', num(ii.rsi) === null ? '–' : ii.rsi.toFixed(0)), stat('From 52-week high', pct(ii.from_high, true), cls(ii.from_high))].join('') : '';
-  const sc = it ? (num(it.trend_score) ?? 0) : 0;
-  $('sScore').textContent = it ? (sc > 0 ? '+' : '') + sc : '–'; meter($('sMeter'), sc);
-  $('sChecks').innerHTML = it ? checksHtml(it.reasons) : '<li><b>…</b><span>Waiting for the bot\'s first scan of this stock.</span></li>';
-  // your position in this stock
-  const p = holdingsMap()[t];
-  $('sPos').hidden = !p || p.error || (p.shares <= 1e-9 && !p.realized);
-  if (p && !p.error) {
-    const val = num(i.price) !== null ? p.shares * i.price : null, un = val === null ? null : val - p.basis;
-    $('sPosTitle').textContent = `Your ${t} position`;
-    $('sPosStats').innerHTML = [stat('Shares you own', +p.shares.toFixed(4)), stat('You paid per share', p.shares ? usd(p.basis / p.shares) : '–'), stat('Worth now', p.shares ? usd(val) : '–'), stat(p.shares && un !== null ? `Gain if you sold now (${pct(un / p.basis, true)})` : 'Gain if you sold now', p.shares && un !== null ? signed(un) : '–', cls(un)), stat('Gain from past sales', signed(p.realized), cls(p.realized))].join('');
-    $('sLots').innerHTML = p.lots.length ? p.lots.map(l => `<tr><td>${esc(l.date)}</td><td class="n">${+l.shares.toFixed(4)}</td><td class="n">${usd(l.cost)}</td><td class="n ${cls(i.price - l.cost)}">${num(i.price) === null ? '–' : pct(i.price / l.cost - 1, true)}</td></tr>`).join('') : `<tr><td colspan="4" class="mute">No open shares.</td></tr>`;
+  if (stockTab === 'over') {
+    if (rangeMode === '1D') intraday($('sFig'), t, $('sFigNote'));
+    else if (i.series || (rangeMode === '5D' && fiveDay(t))) {
+      const bars = rangeBars(rangeMode === '5D' ? i.series : withLive(i.series, t), t), lastBar = bars[bars.length - 1];
+      $('sFigNote').textContent = rangeLabel();
+      lineChart($('sFig'), bars, {keys: ['c'], candle: chartStyle === 'candle', tone: true, volume: true, baseline: bars[0] ? (num(bars[0].o) ?? bars[0].c) : undefined, label: `${t} price`, legend: myTrades.length ? '▲ your buys · ▼ your sells' : '', marks: myTrades.map(x => ({date: x.date, price: x.price, side: x.side})), onScrub: r => readLine(r || lastBar)});
+      readLine(lastBar);
+    } else { $('sFigNote').textContent = ''; $('sRead').textContent = '–'; $('sReadDate').textContent = ''; $('sFig').innerHTML = `<div class="mute small" style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;border:1px dashed var(--line);border-radius:14px">The chart appears after the bot's next scan.</div>`; }
+    $('sKey').textContent = chartStyle === 'candle' ? 'Green candle: closed higher; red: lower; wick: high and low.' : 'Dashed line: where this range started.';
+    // detailed quote
+    const ii = i.it, n = ii && Array.isArray(ii.c) ? ii.c.length : 0;
+    if (n) {
+      const last = n - 1, yrLo = Math.min(...(ii.l || ii.c).slice(-252)), yrHi = Math.max(...(ii.h || ii.c).slice(-252));
+      const vols = (ii.v || []).slice(-63).filter(v => v > 0), avgV = vols.length ? vols.reduce((a, b) => a + b, 0) / vols.length : null;
+      $('sQuote').innerHTML = rangeHtml('Day range', ii.l ? ii.l[last] : null, ii.h ? ii.h[last] : null, ii.c[last]) + rangeHtml('52-week range', yrLo, yrHi, i.price ?? ii.c[last])
+        + `<div class="qgrid">${[['Open', usd(ii.o ? ii.o[last] : null)], ['Previous close', usd(n > 1 ? ii.c[last - 1] : null)], ['Volume', fmtVol(ii.v ? ii.v[last] : null)], ['Avg. volume (3 mo)', fmtVol(avgV)], ['Past 3 months', pct(ii.ret_3m, true)], ['Below 1-year high', num(ii.from_high) === null ? '–' : pct(Math.abs(ii.from_high))], ['As of', new Date(ii.as_of + 'T12:00:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric'}) + ' close']].map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>`;
+    } else $('sQuote').innerHTML = `<p class="mute small" style="margin:6px 0">${i.price !== null ? `Last price ${esc(usd(i.price))}. ` : ''}Full quote details appear after the bot's next scan.</p>`;
+    // your position in this stock
+    const p = holdingsMap()[t];
+    $('sPos').hidden = !p || p.error || (p.shares <= 1e-9 && !p.realized);
+    if (p && !p.error) {
+      const val = num(i.price) !== null ? p.shares * i.price : null, un = val === null ? null : val - p.basis;
+      $('sPosTitle').textContent = `Your ${t} position`;
+      $('sPosStats').innerHTML = [stat('Shares you own', +p.shares.toFixed(4)), stat('You paid per share', p.shares ? usd(p.basis / p.shares) : '–'), stat('Worth now', p.shares ? usd(val) : '–'), stat(p.shares && un !== null ? `Gain if you sold now (${pct(un / p.basis, true)})` : 'Gain if you sold now', p.shares && un !== null ? signed(un) : '–', cls(un)), stat('Gain from past sales', signed(p.realized), cls(p.realized))].join('');
+      $('sLots').innerHTML = p.lots.length ? p.lots.map(l => `<tr><td>${esc(l.date)}</td><td class="n">${+l.shares.toFixed(4)}</td><td class="n">${usd(l.cost)}</td><td class="n ${cls(i.price - l.cost)}">${num(i.price) === null ? '–' : pct(i.price / l.cost - 1, true)}</td></tr>`).join('') : `<tr><td colspan="4" class="mute">No open shares.</td></tr>`;
+    }
+  } else {
+    // bot's read
+    const ms = it ? (num(it.trend_score) ?? 0) : null, mm = mood(ms);
+    $('sGauge').innerHTML = gaugeSVG(ms);
+    $('sVerdict').className = 'verdict ' + mm.c; $('sVerdict').textContent = mm.w;
+    $('sPlain').textContent = moodLine(ms);
+    $('sWhy').innerHTML = whyHtml(it ? plainWhy(it.reasons, i.it ? i.it.ret_3m : null) : []);
+    const ii = i.it;
+    $('sNums').innerHTML = ii ? [stat('RSI (14)', num(ii.rsi) === null ? '–' : ii.rsi.toFixed(0)), stat('From 52-week high', pct(ii.from_high, true), cls(ii.from_high))].join('') : '';
+    const sc = it ? (num(it.trend_score) ?? 0) : 0;
+    $('sScore').textContent = it ? (sc > 0 ? '+' : '') + sc : '–'; meter($('sMeter'), sc);
+    $('sChecks').innerHTML = it ? checksHtml(it.reasons) : '<li><b>…</b><span>Waiting for the bot\'s first scan of this stock.</span></li>';
+    $('sLive').hidden = !mcp || livePaused;
+    $('sRemove').hidden = !onList;
+    $('sRemove').textContent = removeArmed ? `Tap again to remove ${t}` : 'Remove from list';
+    $('sRemove').className = removeArmed ? 'danger press' : 'ghost press';
+    const L = livePx(t);
+    $('sNote').textContent = mcp ? (L ? `Latest quote fetched ${new Date(L.at).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'})} (${tierLabel()}). ` : '') + 'Each price check uses 1 of your daily Alpha Vantage lookups.' : '';
   }
-  $('sLive').hidden = !mcp || livePaused;
-  $('sTrade2').hidden = !$('sPos').hidden;
-  $('sRemove').hidden = !myList().includes(t);
-  $('sRemove').textContent = removeArmed ? `Tap again to remove ${t}` : 'Remove from list';
-  $('sRemove').className = removeArmed ? 'danger press' : 'ghost press';
-  const L = livePx(t);
-  $('sNote').textContent = mcp ? (L ? `Latest quote fetched ${new Date(L.at).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'})} (${tierLabel()}). ` : '') + 'Each price check uses 1 of your daily Alpha Vantage lookups.' : '';
 }
 
 $('introOk').addEventListener('click', () => { try { localStorage.setItem('introDone', '1'); } catch (e) {} $('intro').hidden = true; });
