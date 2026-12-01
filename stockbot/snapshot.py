@@ -1,0 +1,106 @@
+"""Build the JSON snapshot the phone dashboard displays."""
+from __future__ import annotations
+
+import json
+import math
+from dataclasses import asdict
+from datetime import datetime, timezone
+
+import pandas as pd
+
+from stockbot import predict
+
+HORIZONS = (5, 20, 60)
+SERIES_DAYS = 260  # about one trading year for the chart
+
+
+def _r(x, n=4):
+    x = float(x)
+    return None if math.isnan(x) or math.isinf(x) else round(x, n)
+
+
+def _series(feat: pd.DataFrame, with_sma: bool) -> list[dict]:
+    rows = []
+    for idx, r in feat.tail(SERIES_DAYS).iterrows():
+        row = {"d": idx.strftime("%Y-%m-%d"), "c": _r(r["Close"], 2)}
+        if with_sma:
+            row["s50"], row["s200"] = _r(r["sma50"], 2), _r(r["sma200"], 2)
+        rows.append(row)
+    return rows
+
+
+def _quote(df: pd.DataFrame) -> dict:
+    c = df["Close"]
+    return {
+        "close": _r(c.iloc[-1], 2),
+        "prev_close": _r(c.iloc[-2], 2),
+        "change_1d": _r(c.iloc[-1] / c.iloc[-2] - 1),
+        "as_of": df.index[-1].strftime("%Y-%m-%d"),
+        "high_52w": _r(c.tail(252).max(), 2),
+        "low_52w": _r(c.tail(252).min(), 2),
+    }
+
+
+def _prediction_dict(p: predict.Prediction) -> dict:
+    d = asdict(p)
+    d["indicators"] = {k: _r(v) for k, v in p.indicators.items()}
+    d["prob_up"] = _r(p.prob_up)
+    if p.backtest:
+        d["backtest"] = {k: _r(v) for k, v in asdict(p.backtest).items()}
+    return d
+
+
+def build(etf: str, etf_df: pd.DataFrame, stock: str, stock_df: pd.DataFrame, backtest: bool = True) -> dict:
+    main = predict.predict(etf_df, etf, horizon=20, backtest=backtest)
+    horizons = []
+    for h in HORIZONS:
+        p = main if h == 20 else predict.predict(etf_df, etf, horizon=h, backtest=backtest)
+        b = p.backtest
+        horizons.append({
+            "horizon": h, "prob_up": _r(p.prob_up), "signal": p.signal,
+            "accuracy": _r(b.accuracy) if b else None,
+            "baseline": _r(b.baseline_accuracy) if b else None,
+        })
+
+    stock_feat = predict.add_indicators(stock_df)
+    s_last = stock_feat.iloc[-1]
+    s_score, s_reasons = predict.technical_read(s_last)
+
+    return {
+        "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "etf": {
+            "ticker": etf.upper(),
+            "quote": _quote(etf_df),
+            "prediction": _prediction_dict(main),
+            "horizons": horizons,
+            "series": _series(predict.add_indicators(etf_df), with_sma=True),
+        },
+        "stock": {
+            "ticker": stock.upper(),
+            "quote": _quote(stock_df),
+            "trend": "Uptrend" if s_score >= 2 else "Downtrend" if s_score <= -2 else "Sideways",
+            "trend_score": s_score,
+            "reasons": s_reasons,
+            "rsi": _r(s_last["rsi"], 1),
+            "series": _series(stock_feat, with_sma=False),
+        },
+    }
+
+
+def run_summary(snap: dict) -> dict:
+    """Small per-day record for the signal history list."""
+    p = snap["etf"]["prediction"]
+    return {
+        "date": snap["etf"]["quote"]["as_of"],
+        "etf_close": snap["etf"]["quote"]["close"],
+        "signal": p["signal"],
+        "trend": p["trend"],
+        "trend_score": p["trend_score"],
+        "prob_up": p["prob_up"],
+        "stock_close": snap["stock"]["quote"]["close"],
+        "generated_at": snap["generated_at"],
+    }
+
+
+def dumps(obj: dict) -> str:
+    return json.dumps(obj, separators=(",", ":"))

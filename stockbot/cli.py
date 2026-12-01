@@ -70,6 +70,25 @@ def cmd_report(a) -> int:
     return cmd_position(a)
 
 
+def cmd_snapshot(a) -> int:
+    from pathlib import Path
+
+    from stockbot import snapshot
+
+    etf_df = data.get_history(a.etf, a.etf_csv)
+    stock_df = data.get_history(a.stock, a.stock_csv, period="2y")
+    snap = snapshot.build(a.etf, etf_df, a.stock, stock_df, backtest=not a.no_backtest)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "latest.json").write_text(snapshot.dumps(snap))
+    (out / "run.json").write_text(snapshot.dumps(snapshot.run_summary(snap)))
+    p = snap["etf"]["prediction"]
+    print(f"{snap['etf']['ticker']} {p['signal']} ({p['trend']}, P(up 20d)={p['prob_up']:.1%}) | "
+          f"{snap['stock']['ticker']} ${snap['stock']['quote']['close']:,.2f} {snap['stock']['trend']}")
+    print(f"wrote {out / 'latest.json'} and {out / 'run.json'} (market date {snap['etf']['quote']['as_of']})")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="stockbot", description="VOO trend predictor and NVDA position tracker")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -117,6 +136,15 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--price", type=float, help="stock price override")
     _add_ledger(p)
     p.set_defaults(func=cmd_report)
+
+    p = sub.add_parser("snapshot", help="write the JSON the phone dashboard displays")
+    p.add_argument("--etf", default="VOO")
+    p.add_argument("--stock", default="NVDA")
+    p.add_argument("--out", default="data/snapshot", help="output directory (default %(default)s)")
+    p.add_argument("--etf-csv", help="local CSV for the ETF instead of downloading")
+    p.add_argument("--stock-csv", help="local CSV for the stock instead of downloading")
+    p.add_argument("--no-backtest", action="store_true")
+    p.set_defaults(func=cmd_snapshot)
     return ap
 
 

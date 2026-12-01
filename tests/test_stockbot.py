@@ -77,3 +77,15 @@ def test_cli_end_to_end(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "VOO trend prediction" in out
     assert "Shares held:       3" in out and "Realized P&L:      $+30.00" in out
+
+
+def test_snapshot_shape_and_json():
+    import json
+    from stockbot import snapshot
+    snap = snapshot.build("VOO", synthetic_prices(), "NVDA", synthetic_prices(seed=1), backtest=False)
+    text = snapshot.dumps(snap)
+    assert "NaN" not in text and len(text) < 256 * 1024  # must fit one dashboard db document
+    back = json.loads(text)
+    assert [h["horizon"] for h in back["etf"]["horizons"]] == [5, 20, 60]
+    assert len(back["etf"]["series"]) == snapshot.SERIES_DAYS
+    assert snapshot.run_summary(back)["signal"] in {"BULLISH", "BEARISH", "NEUTRAL"}

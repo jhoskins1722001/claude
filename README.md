@@ -61,6 +61,18 @@ To run it every weekday after the market closes, add a cron entry:
 30 16 * * 1-5  cd /path/to/claude && .venv/bin/python -m stockbot report >> data/report.log
 ```
 
+## Phone app
+
+`app/index.html` is a private dashboard published as a Claude artifact. Open it in the Claude app on your phone and pin it for quick access. It shows:
+
+- VOO's signal, trend score, the checks behind it, a 1-year chart with the 50/200-day averages, and the outlook at 5, 20 and 60 days
+- your NVDA position: shares, average cost, market value, realized and unrealized P&L, open lots, and a chart marking your buys and sells
+- a form to record NVDA trades from your phone, plus a daily signal history
+
+`python -m stockbot snapshot` writes `data/snapshot/latest.json` and `run.json`. A scheduled Claude task runs it every weekday after the close and loads the results into the dashboard.
+
+The page needs no phone permissions, loads no outside code, has no brokerage connection, and only its owner can change its data.
+
 ## Tests
 
 ```bash
