@@ -126,6 +126,21 @@ a.card:hover{border-color:var(--mute);box-shadow:0 6px 24px rgb(0 0 0 / .06)}
 .spark{position:relative;height:70px;margin:10px 0 8px}
 .spark>svg{position:absolute;inset:0;width:100%;height:100%}
 .flash{animation:flash 1.2s ease-out}
+.tick-up{animation:tkUp 1.6s ease-out}
+.tick-down{animation:tkDn 1.6s ease-out}
+@keyframes tkUp{0%{background:color-mix(in srgb,var(--up) 26%,transparent);color:var(--up)}100%{background:transparent}}
+@keyframes tkDn{0%{background:color-mix(in srgb,var(--down) 26%,transparent);color:var(--down)}100%{background:transparent}}
+.delta{display:inline-block;font-size:13px;font-weight:800;padding:2px 9px;border-radius:999px;color:#fff;opacity:0;transform:translateY(6px) scale(.9);transition:opacity .25s,transform .35s var(--ease);font-variant-numeric:tabular-nums;white-space:nowrap}
+.delta.up{background:var(--up)}.delta.down{background:var(--down)}
+.delta.show{opacity:1;transform:none}
+.range{display:inline-flex;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px}
+.range button{min-height:30px;padding:2px 14px;font-size:13px;border-radius:999px;background:transparent;color:var(--ink);border:0;font-weight:700}
+.range button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.figbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 6px;flex-wrap:wrap}
+.livedot{animation:ldot 1.6s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes ldot{0%{opacity:.5;transform:scale(1)}100%{opacity:0;transform:scale(3.2)}}
+.tier{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--line);color:var(--ink)}
+.tier.rt{background:var(--up);color:#fff}
 @keyframes flash{0%{background:color-mix(in srgb,var(--slab) 55%,transparent)}100%{background:transparent}}
 .fig{position:relative;min-height:250px}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
@@ -241,13 +256,13 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
     <a class="card press rp" href="#voo">
       <div class="top"><div><div class="tick">VOO</div><div class="mute small">S&amp;P 500 ETF · bot verdict</div></div><span class="slab" id="cVooSig">…</span></div>
       <div class="spark" id="cVooSpark"></div>
-      <div class="row"><span class="px" id="cVooPx"><span class="skel"></span></span><span class="chg" id="cVooChg"></span></div>
+      <div class="row"><span><span class="px" id="cVooPx"><span class="skel"></span></span> <span class="delta" id="cVooD"></span></span><span class="chg" id="cVooChg"></span></div>
       <div class="mute small" id="cVooNote"></div>
     </a>
     <a class="card press rp" href="#nvda">
       <div class="top"><div><div class="tick">NVDA</div><div class="mute small" id="cNvdaHold">Your position</div></div><span class="slab quiet" id="cNvdaTrend">…</span></div>
       <div class="spark" id="cNvdaSpark"></div>
-      <div class="row"><span class="px" id="cNvdaPx"><span class="skel"></span></span><span class="chg" id="cNvdaChg"></span></div>
+      <div class="row"><span><span class="px" id="cNvdaPx"><span class="skel"></span></span> <span class="delta" id="cNvdaD"></span></span><span class="chg" id="cNvdaChg"></span></div>
       <div class="mute small" id="cNvdaNote"></div>
     </a>
   </div>
@@ -257,10 +272,11 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
       <ul class="movers" id="movers" style="margin-top:6px"></ul>
     </div>
     <div class="panel">
-      <div class="row"><h3 style="margin:0">Live prices</h3>
-        <label id="everyWrap" style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px" hidden>Update <select id="liveEvery" style="width:auto;min-height:38px;font-size:14px"><option value="0">Only when I tap ↻</option><option value="60000">Every 1 min</option><option value="300000" selected>Every 5 min</option><option value="900000">Every 15 min</option></select></label>
+      <div class="row"><h3 style="margin:0">Live prices <span class="tier" id="tierBadge" hidden></span></h3>
+        <label id="everyWrap" style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px" hidden>Update <select id="liveEvery" style="width:auto;min-height:38px;font-size:14px"><option value="0">Only when I tap ↻</option><option value="15000">Every 15 sec</option><option value="30000">Every 30 sec</option><option value="60000" selected>Every 1 min</option><option value="300000">Every 5 min</option></select></label>
       </div>
       <p class="small mute" id="liveNote" style="margin:8px 0 0">Checking for live prices…</p>
+      <button class="ghost press" id="recheckTier" type="button" style="margin-top:8px" hidden>I upgraded. Check my plan again</button>
     </div>
   </div>
 </section>
@@ -271,6 +287,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <div class="cols">
     <div>
       <div class="row" style="justify-content:flex-start;gap:14px 22px;margin-bottom:10px"><span class="slab big" id="signal">…</span><div><div class="mute small">Chance VOO is higher in 20 trading days</div><b id="prob" style="font-size:26px">–</b></div></div>
+      <div class="figbar"><span class="mute small" id="vooFigNote"></span><span class="range" data-range><button type="button" class="press" data-r="1D" aria-pressed="false">1D</button><button type="button" class="press" data-r="1Y" aria-pressed="true">1Y</button></span></div>
       <div class="fig" id="vooFig"></div>
       <div class="stats" id="vooStats"></div>
     </div>
@@ -294,6 +311,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
       <div class="stats" id="posStats"></div>
       <button class="fab press rp" id="openSheet" type="button">+ Record a trade</button>
       <p class="msg" id="tMsg"></p>
+      <div class="figbar"><span class="mute small" id="nvdaFigNote"></span><span class="range" data-range><button type="button" class="press" data-r="1D" aria-pressed="false">1D</button><button type="button" class="press" data-r="1Y" aria-pressed="true">1Y</button></span></div>
       <div class="fig" id="nvdaFig" style="min-height:220px"></div>
       <p class="small mute" id="nvdaTrend"></p>
     </div>
@@ -322,7 +340,8 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <h1 id="sHead"></h1>
   <div class="cols">
     <div>
-      <div class="row" style="justify-content:flex-start;gap:12px 20px;margin-bottom:6px"><span class="px" id="sPx"></span><span class="chg" id="sChg"></span><span class="slab quiet" id="sTrend"></span></div>
+      <div class="row" style="justify-content:flex-start;gap:12px 20px;margin-bottom:6px"><span class="px" id="sPx"></span><span class="delta" id="sD"></span><span class="chg" id="sChg"></span><span class="slab quiet" id="sTrend"></span></div>
+      <div class="figbar"><span class="mute small" id="sFigNote"></span><span class="range" data-range><button type="button" class="press" data-r="1D" aria-pressed="false">1D</button><button type="button" class="press" data-r="1Y" aria-pressed="true">1Y</button></span></div>
       <div class="fig" id="sFig" style="min-height:230px"></div>
       <div class="stats" id="sStats"></div>
     </div>
@@ -376,14 +395,31 @@ const stat = (label, value, c) => `<div class="stat"><b class="${c || ''}">${esc
 const reduceMotion = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
 const TICK_RE = /^[A-Z][A-Z0-9.\-]{0,9}$/;
 const DEFAULT_WATCH = {VOO: 'Vanguard S&P 500 ETF', QQQ: 'Invesco QQQ (Nasdaq-100)', NVDA: 'NVIDIA', AAPL: 'Apple', MSFT: 'Microsoft', AMZN: 'Amazon', GOOGL: 'Alphabet', META: 'Meta Platforms', TSLA: 'Tesla', AVGO: 'Broadcom', AMD: 'AMD', NFLX: 'Netflix', JPM: 'JPMorgan Chase', 'BRK-B': 'Berkshire Hathaway', COST: 'Costco', PLTR: 'Palantir'};
-function setPx(id, t) {
-  const el = $(id), had = !el.querySelector('.skel') && el.textContent;
-  if (el.textContent === t) return;
-  el.textContent = t;
-  if (had && !reduceMotion) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+const fmtChg = (abs, p) => num(p) === null ? '' : (num(abs) !== null ? (abs >= 0 ? '+' : '−') + usd(Math.abs(abs)) + ' ' : '') + '(' + pct2(p) + ')';
+// Animate a price: roll the digits from the old value, flash green/red, and pop a ▲/▼ badge with the move.
+function setPx(id, v, badgeId) {
+  const el = $(id); if (!el) return;
+  if (num(v) === null) { el.textContent = '–'; el._v = null; return; }
+  const old = el._v;
+  el._v = v;
+  if (num(old) === null || reduceMotion || Math.abs(v - old) < 0.005) { if (num(old) === null || Math.abs(v - old) >= 0.005 || !el.textContent || el.querySelector('.skel')) el.textContent = usd(v); return; }
+  const up = v > old, t0 = performance.now(), dur = 650;
+  cancelAnimationFrame(el._raf);
+  const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = usd(old + (v - old) * e); if (k < 1) el._raf = requestAnimationFrame(step); };
+  el._raf = requestAnimationFrame(step);
+  el.classList.remove('tick-up', 'tick-down'); void el.offsetWidth; el.classList.add(up ? 'tick-up' : 'tick-down');
+  const b = badgeId && $(badgeId);
+  if (b) { b.textContent = (up ? '▲ ' : '▼ ') + usd(Math.abs(v - old)); b.className = 'delta show ' + (up ? 'up' : 'down'); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('show'), 2600); }
 }
+let rangeMode = '1Y';
+document.querySelectorAll('[data-range] button').forEach(b => b.addEventListener('click', () => {
+  rangeMode = b.dataset.r;
+  document.querySelectorAll('[data-range] button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.r === rangeMode)));
+  renderAll();
+}));
 
 let snap = null, watchDoc = null, trades = [], runs = [], db = null, uid = null, pendingDelete = null, side = 'BUY', tradesReady = false;
+let lastRowPx = {};
 let prefs = {added: [], removed: []}, prefsVersion = 0, sortMode = 'list', currentStock = null, removeArmed = false;
 try { $('tDate').value = new Date().toISOString().slice(0, 10); } catch (e) {}
 
@@ -484,6 +520,47 @@ function lineChart(box, series, opts) {
   box._draw = draw; draw();
 }
 
+/* ---------- intraday (1D) chart built from the live quotes received today ---------- */
+let ticks = {day: '', s: {}};
+try { const t = JSON.parse(localStorage.getItem('ticks') || 'null'); if (t && typeof t.day === 'string' && t.s && typeof t.s === 'object') ticks = t; } catch (e) {}
+function addTick(sym, q) {
+  if (!q.day) return;
+  if (ticks.day !== q.day) ticks = {day: q.day, s: {}};
+  const a = ticks.s[sym] || (ticks.s[sym] = []), last = a[a.length - 1];
+  if (last && Math.abs(last[1] - q.price) < 1e-9 && q.at - last[0] < 60000) return;
+  a.push([q.at, q.price]); if (a.length > 600) a.splice(0, a.length - 600);
+  try { localStorage.setItem('ticks', JSON.stringify(ticks)); } catch (e) {}
+}
+function intraday(box, sym, noteEl) {
+  const L = livePx(sym), pts = (ticks.s[sym] || []).filter(p => num(p[1]) !== null), base = L && num(L.prev);
+  const enough = pts.length >= 2 && base;
+  noteEl.textContent = !L ? 'Today' : `Today · ${tierLabel()}` + (enough ? ' · dashed line is yesterday\'s close' : '');
+  const draw = () => {
+    const W = box.clientWidth, H = box.clientHeight;
+    if (!enough) {
+      box.innerHTML = `<div class="mute small" style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;border:1px dashed var(--line);border-radius:14px">${tier === 'eod' ? 'Your Alpha Vantage plan gives one price a day, so there is no intraday line to draw. A real-time plan makes this chart move live.' : !mcp ? 'Connect Alpha Vantage to draw today\'s live line.' : marketOpen() ? 'Today\'s line draws itself as live prices arrive. Keep the app open.' : 'The market is closed. Today\'s line starts when it opens.'}</div>`;
+      return;
+    }
+    const m = {l: 8, r: 64, t: 14, b: 24};
+    const t0 = pts[0][0], t1 = Math.max(pts[pts.length - 1][0], t0 + 600000);
+    let lo = Math.min(base, ...pts.map(p => p[1])), hi = Math.max(base, ...pts.map(p => p[1]));
+    const pad = (hi - lo) * 0.12 || base * 0.002; lo -= pad; hi += pad;
+    const x = t => m.l + (t - t0) * (W - m.l - m.r) / (t1 - t0), y = v => m.t + (hi - v) * (H - m.t - m.b) / (hi - lo);
+    const lastP = pts[pts.length - 1], tone = lastP[1] >= base ? 'var(--up)' : 'var(--down)';
+    const d = pts.map((p, i) => (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1)).join('');
+    let s = `<path d="${d}L${x(lastP[0])} ${y(base)}L${x(pts[0][0])} ${y(base)}Z" fill="color-mix(in srgb,${tone} 16%,transparent)"/>`;
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(base)}" y2="${y(base)}" stroke="var(--mute)" stroke-dasharray="3 4"/><text x="${W - m.r + 6}" y="${y(base) + 4}">${usd(base)}</text>`;
+    s += `<path d="${d}" fill="none" stroke="${tone}" stroke-width="2.2" stroke-linejoin="round"/>`;
+    s += `<circle class="livedot" cx="${x(lastP[0])}" cy="${y(lastP[1])}" r="5" fill="${tone}"/><circle cx="${x(lastP[0])}" cy="${y(lastP[1])}" r="4" fill="${tone}"/>`;
+    s += `<text x="${W - m.r + 6}" y="${Math.max(m.t + 10, Math.min(H - m.b, y(lastP[1]) + 4))}" style="fill:var(--ink);font-weight:700">${usd(lastP[1])}</text>`;
+    const tf = t => new Date(t).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'});
+    s += `<text x="${m.l}" y="${H - 6}">${tf(t0)}</text><text x="${W - m.r}" y="${H - 6}" text-anchor="end">${tf(t1)}</text>`;
+    box.innerHTML = `<svg role="img" aria-label="${esc(sym)} price today">${s}</svg>`;
+  };
+  if (!box._ro) { box._ro = new ResizeObserver(() => box._draw && box._draw()); box._ro.observe(box); }
+  box._draw = draw; draw();
+}
+
 /* ---------- portfolio (FIFO, same rules as the Python bot) ---------- */
 function position(list) {
   const lots = [], sales = [];
@@ -503,6 +580,11 @@ function position(list) {
 /* ---------- live quote state ---------- */
 const AV = 'Alpha Vantage MCP Server', CORE = ['NVDA', 'VOO'];
 let mcp = null, live = {}, liveMsg = '', livePaused = false, pollTimer = null, busy = 0, chain = Promise.resolve(), lastCall = 0;
+// Which Alpha Vantage data the viewer's plan allows: 'realtime', 'delayed' (15 min) or 'eod' (free plan: one price a day).
+let tier = 'realtime';
+try { const t = JSON.parse(localStorage.getItem('avTier') || 'null'); if (t && ['realtime', 'delayed', 'eod'].includes(t.tier) && Date.now() - t.at < (t.tier === 'eod' ? 86400000 : 21600000)) tier = t.tier; } catch (e) {}
+const saveTier = () => { try { localStorage.setItem('avTier', JSON.stringify({tier, at: Date.now()})); } catch (e) {} };
+const tierLabel = () => ({realtime: 'real-time', delayed: '15-min delayed', eod: 'end of day'})[tier];
 const livePx = t => live[t] && num(live[t].price) !== null ? live[t] : null;
 function withLive(series, t) {
   const L = livePx(t);
@@ -512,7 +594,7 @@ function withLive(series, t) {
 function quote(kind) {
   const st = snap && snap[kind]; if (!st) return null;
   const q = st.quote || {}, L = livePx(st.ticker);
-  return {ticker: st.ticker, price: L ? L.price : q.close, chg: L ? L.chg : q.change_1d, live: !!L};
+  return {ticker: st.ticker, price: L ? L.price : q.close, chg: L ? L.chg : q.change_1d, abs: L ? L.abs : (num(q.close) !== null && num(q.prev_close) !== null ? q.close - q.prev_close : null), live: !!L && tier !== 'eod'};
 }
 
 /* ---------- watchlist model ---------- */
@@ -524,7 +606,8 @@ function myList() {
 }
 function rowData(t, map) {
   const it = map[t], L = livePx(t);
-  return {t, name: (it && it.name) || DEFAULT_WATCH[t] || '', item: it, price: L ? L.price : it ? it.close : null, chg: L ? L.chg : it ? it.change_1d : null, live: !!L};
+  const close = it ? it.close : null, c1 = it ? it.change_1d : null;
+  return {t, name: (it && it.name) || DEFAULT_WATCH[t] || '', item: it, price: L ? L.price : close, chg: L ? L.chg : c1, abs: L ? L.abs : (num(close) !== null && num(c1) !== null ? close - close / (1 + c1) : null), live: !!L && tier !== 'eod'};
 }
 function renderWatch() {
   const map = watchMap();
@@ -533,8 +616,9 @@ function renderWatch() {
   $('wl').innerHTML = rows.length ? rows.map(r => `<li><a class="press rp" href="#s/${encodeURIComponent(r.t)}" ${currentStock === r.t || (r.t === 'VOO' && location.hash === '#voo') || (r.t === 'NVDA' && location.hash === '#nvda') ? 'aria-current="true"' : ''}>
       <span><span class="t">${esc(r.t)}</span><div class="nm">${esc(r.name || (r.item ? '' : 'Scans after next close'))}</div></span>
       <span class="mini" data-t="${esc(r.t)}"></span>
-      <span class="pr">${r.price === null ? '<span class="mute">–</span>' : esc(usd(r.price))}<br><span class="pill ${cls(r.chg)}">${r.chg === null ? 'new' : esc(pct2(r.chg))}</span></span></a></li>`).join('')
+      <span class="pr" data-t="${esc(r.t)}" data-v="${r.price ?? ''}">${r.price === null ? '<span class="mute">–</span>' : esc(usd(r.price))}<br><span class="pill ${cls(r.chg)}">${r.chg === null ? 'new' : esc(pct2(r.chg))}</span></span></a></li>`).join('')
     : `<li class="mute small" style="padding:12px">${sortMode === 'list' ? 'Your list is empty. Add a ticker above.' : 'No price moves yet.'}</li>`;
+  $('wl').querySelectorAll('.pr[data-t]').forEach(el => { const k = el.dataset.t, v = +el.dataset.v, old = lastRowPx[k]; if (num(old) !== null && Math.abs(v - old) >= 0.005 && !reduceMotion) el.classList.add(v > old ? 'tick-up' : 'tick-down'); lastRowPx[k] = v; });
   $('wl').querySelectorAll('.mini').forEach(el => { const it = map[el.dataset.t]; if (it && Array.isArray(it.c)) { const c = it.c.slice(-60); lineChart(el, c.map((v, i) => ({d: String(i), c: v})), {keys: ['c'], spark: true, bare: true, label: el.dataset.t + ' trend'}); } });
   const t = watchDoc && new Date(watchDoc.generated_at);
   $('sideFoot').textContent = t && !isNaN(t) ? `Bot scanned this list ${t.toLocaleString(undefined, {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})}. Tap a stock for its full read.` : 'The bot scans every stock here after each market close.';
@@ -583,16 +667,16 @@ function renderToday() {
   if (v) {
     const p = snap.etf.prediction || {};
     $('cVooSig').textContent = p.signal || '–';
-    setPx('cVooPx', usd(v.price));
-    $('cVooChg').className = 'chg ' + cls(v.chg); $('cVooChg').textContent = pct2(v.chg) + (v.live ? ' today' : '');
+    setPx('cVooPx', v.price, 'cVooD');
+    $('cVooChg').className = 'chg ' + cls(v.chg); $('cVooChg').textContent = fmtChg(v.abs, v.chg) + (v.live ? ' today' : '');
     $('cVooNote').textContent = `${p.trend || ''} · ${pct(p.prob_up)} chance higher in 20 days`;
     lineChart($('cVooSpark'), withLive(snap.etf.series, v.ticker).slice(-130), {keys: ['c'], spark: true, label: 'VOO six-month trend'});
   }
   if (n) {
     const st = snap.stock, pos = position(trades);
     $('cNvdaTrend').textContent = st.trend || '–';
-    setPx('cNvdaPx', usd(n.price));
-    $('cNvdaChg').className = 'chg ' + cls(n.chg); $('cNvdaChg').textContent = pct2(n.chg) + (n.live ? ' today' : '');
+    setPx('cNvdaPx', n.price, 'cNvdaD');
+    $('cNvdaChg').className = 'chg ' + cls(n.chg); $('cNvdaChg').textContent = fmtChg(n.abs, n.chg) + (n.live ? ' today' : '');
     if (pos.error) { $('cNvdaHold').textContent = 'Your position'; $('cNvdaNote').textContent = 'Check your trades: ' + pos.error; }
     else if (pos.shares > 0 && num(n.price) !== null) { const val = pos.shares * n.price, un = val - pos.basis; $('cNvdaHold').textContent = `You hold ${+pos.shares.toFixed(4)} sh · ${usd(val)}`; $('cNvdaNote').innerHTML = `Unrealized <b class="${cls(un)}">${esc(signed(un))}</b> (${esc(pct(un / pos.basis, true))})`; }
     else { $('cNvdaHold').textContent = 'Your position'; $('cNvdaNote').textContent = tradesReady ? (uid ? 'No shares recorded yet. Tap to add a trade.' : 'Sign in to track your own trades.') : ''; }
@@ -620,12 +704,13 @@ function renderVoo() {
   $('prob').textContent = pct(p.prob_up);
   const ind = p.indicators || {};
   $('vooStats').innerHTML = [
-    stat(v.live ? 'Day change (live)' : 'Day change', pct(v.chg, true), cls(v.chg)),
+    stat(v.live ? 'Day change (live)' : 'Day change', num(v.abs) === null ? pct(v.chg, true) : `${signed(v.abs)} (${pct(v.chg, true)})`, cls(v.chg)),
     stat('From 52-week high', pct(ind['From 52w high'], true), cls(ind['From 52w high'])),
     stat('RSI (14)', num(ind['RSI 14']) === null ? '–' : ind['RSI 14'].toFixed(0)),
     stat('Volatility (ann.)', pct(ind['20d volatility (ann.)'])),
   ].join('');
-  lineChart($('vooFig'), withLive(e.series, e.ticker), {keys: ['c', 's50', 's200'], label: `${e.ticker} one-year price with 50 and 200-day averages`, legend: 'Price · 50-day (green) · 200-day (red dashed)'});
+  if (rangeMode === '1D') intraday($('vooFig'), e.ticker, $('vooFigNote'));
+  else { $('vooFigNote').textContent = 'Past year'; lineChart($('vooFig'), withLive(e.series, e.ticker), {keys: ['c', 's50', 's200'], label: `${e.ticker} one-year price with 50 and 200-day averages`, legend: 'Price · 50-day (green) · 200-day (red dashed)'}); }
   const sc = num(p.trend_score) ?? 0;
   $('score').textContent = (sc > 0 ? '+' : '') + sc; meter($('meter'), sc);
   $('checks').innerHTML = checksHtml(p.reasons);
@@ -647,7 +732,7 @@ function renderNvda() {
     const value = price !== null ? pos.shares * price : null, unreal = value !== null ? value - pos.basis : null;
     $('posStats').innerHTML = [
       stat(n.live ? `${ticker} live` : `${ticker} last close`, usd(price)),
-      stat('Day change', pct(n.chg, true), cls(n.chg)),
+      stat('Day change', num(n.abs) === null ? pct(n.chg, true) : `${signed(n.abs)} (${pct(n.chg, true)})`, cls(n.chg)),
       stat('Shares held', +pos.shares.toFixed(4)),
       stat('Average cost', pos.shares ? usd(pos.basis / pos.shares) : '–'),
       stat('Market value', pos.shares ? usd(value) : '–'),
@@ -658,7 +743,8 @@ function renderNvda() {
       : `<tr><td colspan="4" class="mute">No open shares.</td></tr>`;
   }
   if (st) {
-    lineChart($('nvdaFig'), withLive(st.series, ticker), {keys: ['c'], label: `${ticker} one-year price with your trades`, legend: 'Price · ▲ your buys · ▼ your sells', marks: trades.map(t => ({date: t.date, price: t.price, side: t.side}))});
+    if (rangeMode === '1D') intraday($('nvdaFig'), ticker, $('nvdaFigNote'));
+    else { $('nvdaFigNote').textContent = 'Past year'; lineChart($('nvdaFig'), withLive(st.series, ticker), {keys: ['c'], label: `${ticker} one-year price with your trades`, legend: 'Price · ▲ your buys · ▼ your sells', marks: trades.map(t => ({date: t.date, price: t.price, side: t.side}))}); }
     $('nvdaTrend').textContent = `Bot's read on ${ticker}: ${st.trend} (score ${st.trend_score > 0 ? '+' : ''}${st.trend_score} of ±5), RSI ${st.rsi}. ` + (st.reasons || []).map(r => String(r).slice(2)).join('; ') + '.';
   }
   const sorted = [...trades].sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : (b.created || 0) - (a.created || 0));
@@ -677,12 +763,14 @@ function renderStock() {
   const t = currentStock; if (!t) return;
   const r = rowData(t, watchMap()), it = r.item;
   $('stockBack').onclick = e => { if (isDrawer()) { e.preventDefault(); openSide(true); } };
-  $('sSub').textContent = it ? (r.live ? `Live price · bot scan from the ${it.as_of} close` : `Last close ${it.as_of}`) : (r.live ? 'Live price · not scanned yet' : 'Not scanned yet');
+  $('sSub').textContent = it ? (r.live ? `Live price · bot scan from the ${it.as_of} close` : `Last close ${it.as_of}`) : (r.live ? 'Live price · not scanned yet' : livePx(t) ? `Last close ${livePx(t).day} · not scanned yet` : 'Not scanned yet');
   $('sHead').textContent = r.name ? `${t} · ${r.name}` : t;
-  $('sPx').textContent = r.price === null ? '–' : usd(r.price);
-  $('sChg').className = 'chg ' + cls(r.chg); $('sChg').textContent = pct2(r.chg) + (r.live ? ' today' : '');
+  if ($('sPx')._t !== t) { $('sPx')._v = null; $('sPx')._t = t; }
+  setPx('sPx', r.price, 'sD');
+  $('sChg').className = 'chg ' + cls(r.chg); $('sChg').textContent = fmtChg(r.abs, r.chg) + (r.live ? ' today' : '');
   $('sTrend').textContent = it ? it.trend : 'Pending scan';
-  if (it && Array.isArray(it.c) && Array.isArray(it.d)) lineChart($('sFig'), withLive(it.d.map((d, i) => ({d, c: it.c[i]})), t), {keys: ['c'], label: `${t} one-year price`});
+  if (rangeMode === '1D') intraday($('sFig'), t, $('sFigNote'));
+  else if (it && Array.isArray(it.c) && Array.isArray(it.d)) { $('sFigNote').textContent = 'Past year'; lineChart($('sFig'), withLive(it.d.map((d, i) => ({d, c: it.c[i]})), t), {keys: ['c'], label: `${t} one-year price`}); }
   else $('sFig').innerHTML = `<div class="mute small" style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;border:1px dashed var(--line);border-radius:14px">The chart and the bot's read appear after its next scan.</div>`;
   $('sStats').innerHTML = it ? [stat('RSI (14)', num(it.rsi) === null ? '–' : it.rsi.toFixed(0)), stat('3-month return', pct(it.ret_3m, true), cls(it.ret_3m)), stat('From 52-week high', pct(it.from_high, true), cls(it.from_high))].join('') : '';
   const sc = it ? (num(it.trend_score) ?? 0) : 0;
@@ -758,16 +846,16 @@ function marketOpen() {
     return !['Sat', 'Sun'].includes(g('weekday')) && mins >= 570 && mins < 960;
   } catch (e) { return true; }
 }
-function every() { let v = 300000; try { const s = localStorage.getItem('liveEvery'); if (s !== null) v = +s; } catch (e) {} return [0, 60000, 300000, 900000].includes(v) ? v : 300000; }
+function every() { let v = 60000; try { const s = localStorage.getItem('liveEvery2'); if (s !== null) v = +s; } catch (e) {} return [0, 15000, 30000, 60000, 300000].includes(v) ? v : 60000; }
 try { $('liveEvery').value = String(every()); } catch (e) {}
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function parseQuote(res) {
   let p = res && res.payload;
   if (typeof p === 'string') { try { p = JSON.parse(p); } catch (e) {} }
   if (p && typeof p === 'object') {
-    if (p.error) { const m = String(p.error.message || p.error.detail || 'Alpha Vantage error'); return /sparingly|per second|burst/i.test(m) ? {busy: true} : {limit: m}; }
+    if (p.error) { const m = String(p.error.message || p.error.detail || 'Alpha Vantage error'); return /entitled/i.test(m) ? {noTier: true} : /sparingly|per second|burst/i.test(m) ? {busy: true} : {limit: m}; }
     const g = p['Global Quote'];
-    if (g && num(parseFloat(g['05. price'])) !== null) return {price: parseFloat(g['05. price']), chg: parseFloat(g['10. change percent']) / 100, day: String(g['07. latest trading day'] || ''), at: (res.cache && res.cache.storedAt) || Date.now()};
+    if (g && num(parseFloat(g['05. price'])) !== null) return {price: parseFloat(g['05. price']), chg: parseFloat(g['10. change percent']) / 100, abs: parseFloat(g['09. change']), prev: parseFloat(g['08. previous close']), day: String(g['07. latest trading day'] || ''), at: (res.cache && res.cache.storedAt) || Date.now()};
     if (g && typeof g === 'object' && !Object.keys(g).length) return {missing: true};
     const info = p.Information || p.Note || p['Error Message'];
     if (info) return /sparingly|per second|burst/i.test(info) ? {busy: true} : {limit: String(info)};
@@ -785,18 +873,29 @@ function onLiveError(e) {
 function fetchQuote(sym, force) {
   const run = async () => {
     if (!mcp || livePaused) return null;
-    const stale = force ? 0 : (marketOpen() ? Math.max(every() - 5000, 60000) : 1800000);
+    const stale = force ? 0 : (marketOpen() && tier !== 'eod' ? Math.max(every() - 2000, 10000) : 1800000);
     const cache = force ? {refresh: true, staleTime: 0, gcTime: 3600000} : {staleTime: stale, gcTime: Math.max(stale, 3600000)};
     const wait = 1300 - (Date.now() - lastCall); if (wait > 0) await sleep(wait);
     busy++; renderLive();
     try {
       lastCall = Date.now();
-      const res = await mcp.callTool(AV, 'GLOBAL_QUOTE', {symbol: sym.replace(/-/g, '.'), datatype: 'json'}, {cache});
+      const input = {symbol: sym.replace(/-/g, '.'), datatype: 'json'};
+      if (tier !== 'eod') input.entitlement = tier;
+      let res;
+      try { res = await mcp.callTool(AV, 'GLOBAL_QUOTE', input, {cache}); }
+      catch (e) {
+        if (!(e && e.code === 'tool_error')) throw e;
+        const r = e.result || {}, txt = (r.content || []).map(c => c && c.text).filter(Boolean).join(' ');
+        let pl = r.structuredContent; if (!pl) { try { pl = JSON.parse(txt); } catch (x) { pl = {error: {message: txt || e.message || ''}}; } }
+        res = {payload: pl};
+      }
       const q = parseQuote(res);
       if (!q) return null;
+      if (q.noTier) { tier = tier === 'realtime' ? 'delayed' : 'eod'; saveTier(); busy--; try { return await run(); } finally { busy++; } }
+      if (q.price) saveTier();
       if (q.limit) { livePaused = true; stopPoll(); liveMsg = /day|daily|25/i.test(q.limit) ? 'Alpha Vantage\'s daily lookup limit is used up, so live updates are paused until tomorrow. The daily scan still shows.' : 'Alpha Vantage: ' + q.limit.slice(0, 160); }
       else if (q.busy) liveMsg = 'Alpha Vantage asked us to slow down; trying again shortly.';
-      else if (q.price) { live[sym] = q; liveMsg = ''; }
+      else if (q.price) { live[sym] = q; liveMsg = ''; addTick(sym, q); }
       return q;
     } catch (e) { onLiveError(e); return null; }
     finally { busy--; renderLive(); renderAll(); }
@@ -812,7 +911,7 @@ function schedule() {
   stopPoll();
   if (!mcp || livePaused || document.hidden) return;
   const iv = every();
-  if (!iv || !marketOpen()) return;
+  if (!iv || !marketOpen() || tier === 'eod') return;
   pollTimer = setTimeout(async () => { await pollOnce(false); schedule(); }, iv);
 }
 function renderLive() {
@@ -820,16 +919,22 @@ function renderLive() {
   const t = CORE.map(livePx).filter(Boolean).map(L => L.at).sort().pop();
   const when = t ? new Date(t).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'}) : '';
   $('liveDot').className = 'dot' + (polling && any ? ' on' : '');
-  $('liveState').textContent = busy && !any ? 'Updating…' : !mcp ? 'Daily scan' : any ? (polling ? `Live · ${when}` : open ? `Updated ${when}` : 'Market closed') : 'Daily scan';
-  $('liveState').dataset.short = busy && !any ? '…' : !mcp ? 'Scan' : any ? (polling ? 'Live' : open ? when : 'Closed') : 'Scan';
+  $('liveState').textContent = busy && !any ? 'Updating…' : !mcp ? 'Daily scan' : any ? (tier === 'eod' ? 'Closing prices' : polling ? `Live · ${when}` : open ? `Updated ${when}` : 'Market closed') : 'Daily scan';
+  $('liveState').dataset.short = busy && !any ? '…' : !mcp ? 'Scan' : any ? (tier === 'eod' ? 'Close' : polling ? 'Live' : open ? when : 'Closed') : 'Scan';
   $('liveRefresh').classList.toggle('spin', busy > 0);
   $('liveRefresh').hidden = !mcp;
-  $('everyWrap').hidden = !mcp;
-  $('liveNote').textContent = liveMsg || (!mcp ? 'Live prices appear when your Claude account has the Alpha Vantage connector. Until then you see the bot\'s daily scan.' : any ? `Last update ${when}. Quotes can be delayed up to 15 minutes on Alpha Vantage's standard plans. Each update uses 2 of your daily lookups.` + (open ? '' : ' The market is closed, so this is the last trade.') : 'Loading live prices…');
+  $('tierBadge').hidden = !mcp || !any; $('tierBadge').textContent = tierLabel(); $('tierBadge').className = 'tier' + (tier === 'eod' ? '' : ' rt');
+  $('everyWrap').hidden = !mcp || tier === 'eod';
+  $('recheckTier').hidden = !mcp || tier !== 'eod';
+  $('liveNote').textContent = liveMsg || (!mcp ? 'Live prices appear when your Claude account has the Alpha Vantage connector. Until then you see the bot\'s daily scan.'
+    : !any ? 'Loading live prices…'
+    : tier === 'eod' ? `Your Alpha Vantage plan is the free one, which gives one closing price per day (latest: ${(livePx('NVDA') || livePx('VOO')).day}). Prices will not move during the day. An Alpha Vantage plan with real-time US data makes prices and the 1D chart move live; the app switches over by itself.`
+    : `Prices are ${tierLabel()} and refresh while the app is open. Last update ${when}.` + (open ? '' : ' The market is closed, so this is the last trade.'));
   $('fresh').textContent = snap ? ` · bot scan ${snap.etf.quote.as_of}` : '';
 }
 $('liveRefresh').addEventListener('click', async () => { liveMsg = ''; livePaused = false; await pollOnce(true); schedule(); });
-$('liveEvery').addEventListener('change', ev => { try { localStorage.setItem('liveEvery', ev.target.value); } catch (e) {} schedule(); renderLive(); });
+$('liveEvery').addEventListener('change', ev => { try { localStorage.setItem('liveEvery2', ev.target.value); } catch (e) {} schedule(); renderLive(); });
+$('recheckTier').addEventListener('click', async () => { tier = 'realtime'; livePaused = false; liveMsg = ''; await pollOnce(true); schedule(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { stopPoll(); renderLive(); } else if (mcp && !livePaused) { pollOnce(false).then(schedule); } });
 
 /* ---------- splash ---------- */
