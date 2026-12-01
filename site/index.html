@@ -365,6 +365,9 @@ html.noanim .tape div,html .tape.still div{animation:none;padding-left:16px}
 .secbars em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 /* evidence cards on each stock */
 .ev{margin-top:14px}
+#liveState.stale{color:#f5b942}
+.ldot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--up);margin-right:5px;vertical-align:1px;animation:lpulse 1.6s ease-in-out infinite}
+@keyframes lpulse{50%{opacity:.25}}
 .mlrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .mlt{display:flex;flex-direction:column;align-items:center;padding:10px 4px;border-radius:14px;background:rgb(127 127 127 / .08)}
 .mlt span{font-size:12px;font-weight:700;color:var(--mute);letter-spacing:.06em}
@@ -716,7 +719,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <div class="stats" id="sStats" hidden></div>
 </section>
 
-<footer>Site updated Dec 1, 3:32 PM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
+<footer>Site updated Dec 1, 3:50 PM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
 </div></main>
 
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
@@ -1151,7 +1154,8 @@ function renderToday() {
     const cw = callWord(p.signal); $('cVooSig').className = 'trend ' + cw.c; $('cVooSig').textContent = cw.w;
     setPx('cVooPx', v.price, 'cVooD');
     $('cVooChg').className = 'chg ' + cls(v.chg); $('cVooChg').textContent = fmtChg(v.abs, v.chg) + (v.live ? ' today' : '');
-    $('cVooNote').textContent = num(p.prob_up) === null ? '' : `Bot's odds it's higher in a month: about ${Math.round(p.prob_up * 20)} in 20`;
+    const vq = odds('VOO'), vpu = vq ? vq.p : num(p.prob_up);
+    $('cVooNote').textContent = vpu === null ? '' : `Chance higher in a month: ${Math.round(vpu * 100)}%${vq && vq.live ? ' · live' : ''}`;
     const sv = (snap.etf.series || []).slice(-130).map(r => r.c); if (v.live) sv.push(v.price);
     $('cVooSpark').innerHTML = sparkSVG(sv, 'VOO-card');
   }
@@ -1234,7 +1238,7 @@ function renderVoo() {
   $('vooGauge').innerHTML = gaugeSVG(sc);
   $('vooVerdict').className = 'verdict ' + cw.c; $('vooVerdict').textContent = cw.w;
   $('vooPlain').textContent = p.signal === 'BULLISH' ? 'The price trend and the bot\'s model both point up.' : p.signal === 'BEARISH' ? 'The price trend and the bot\'s model both point down.' : moodLine(sc) + ' The bot would wait for a clearer picture.';
-  const n = num(p.prob_up) === null ? 0 : Math.round(p.prob_up * 20);
+  const vq = odds('VOO'), vpu = vq ? vq.p : num(p.prob_up), n = vpu === null ? 0 : Math.round(vpu * 20);
   $('vooDots').innerHTML = dotsHtml(n);
   $('vooOdds').innerHTML = num(p.prob_up) === null ? '' : `<span class="x">In past setups like today's, VOO was higher a month later about <b>${n} in 20</b> times.</span><span class="s"><b style="font-size:22px">${n} in 20</b><br>higher in a month</span>`;
   const base = b && num(b.baseline_accuracy) !== null ? Math.round(b.baseline_accuracy * 20) : null;
@@ -1294,11 +1298,63 @@ function rangeBarHtml(lo, mid, hi) {
 }
 // The bot's own machine-learning forecast: three numbers, what moves them, and its tested record.
 const TF = [['week', '1W'], ['month', '1M'], ['year', '1Y']];
+// Live odds: the trained model ships with the data, so each new price re-runs it on the phone.
+// liveFeatures/applyModel mirror stockbot/ml.py line for line (checked by tests/test_live_parity).
+const sigm = z => 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, z))));
+const lgt = v => { v = Math.min(Math.max(v, 1e-4), 1 - 1e-4); return Math.log(v / (1 - v)); };
+function liveFeatures(st, P, Mp) {
+  const last = st.last, sma50 = (st.s49 + P) / 50, sma200 = (st.s199 + P) / 200;
+  const r = [...st.r19, P / last - 1], mean = r.reduce((a, b) => a + b, 0) / r.length;
+  const vol = Math.sqrt(r.reduce((a, v) => a + (v - mean) ** 2, 0) / (r.length - 1)) * Math.sqrt(252);
+  const d = P - last, ag = st.ag + (Math.max(d, 0) - st.ag) / 14, al = st.al + (Math.max(-d, 0) - st.al) / 14;
+  const rsi = al === 0 ? 100 : 100 - 100 / (1 + ag / al);
+  const e12 = st.e12 + 2 / 13 * (P - st.e12), e26 = st.e26 + 2 / 27 * (P - st.e26), macd = e12 - e26, sig = st.sig + 2 / 10 * (macd - st.sig);
+  const hi = Math.max(st.hi251, P);
+  const f = {ret_5: P / st.c5 - 1, ret_20: P / st.c20 - 1, ret_60: P / st.c60 - 1, px_vs_sma50: P / sma50 - 1, px_vs_sma200: P / sma200 - 1,
+    sma50_vs_sma200: sma50 / sma200 - 1, rsi_14: (rsi - 50) / 50, macd_hist: (macd - sig) / P, vol_20: vol, drawdown_252: P / hi - 1};
+  if (st.m20 !== undefined) {
+    const msma = Mp === null ? st.msma : (st.ms199 + Mp) / 200, M = Mp === null ? st.mlast : Mp;
+    f.mkt_ret_20 = M / st.m20 - 1; f.mkt_vs_sma200 = M / msma - 1; f.rel_60 = (P / st.c60 - 1) - (M / st.m60 - 1);
+  }
+  const up = P > (st.s199 + P) / (st.n199 + 1), ret5 = P / st.c5 - 1, ret63 = P / st.c63 - 1, fh = P / hi - 1;
+  let pat = 'sideways';
+  if (!up && ret63 < -0.05) pat = 'downtrend';
+  if (!up && ret5 > 0.02) pat = 'bounce';
+  if (up && ret5 < -0.02) pat = 'pullback';
+  if (up && ret63 > 0.05 && ret5 >= 0) pat = 'strong_up';
+  if (up && fh > -0.03) pat = 'near_high';
+  return {f, pat};
+}
+function applyModel(M, t, x, pat) {
+  const S = M.stocks[t], ml = M.ml;
+  const pMl = sigm(ml.w.reduce((a, w, i) => a + (x[i] - ml.mu[i]) / ml.sd[i] * w, 0) + ml.b);
+  const b = S.base, pPat = S.pat[pat] ?? b, W = M.weights;
+  const blend = W.base * b + W.ml * pMl + W.pattern * pPat, c = M.cal;
+  if (!c) return blend;
+  const z = [lgt(blend), lgt(b)];
+  return sigm(z.reduce((a, v, i) => a + (v - c.mu[i]) / c.sd[i] * c.w[i], 0) + c.b);
+}
+// Odds for one stock and time frame: re-run on the newest price when it is from a newer day than the
+// bot's last full scan, otherwise the scan's own number. {p, live}
+function odds(t, k = 'month') {
+  const A = analysisDoc && analysisDoc.stocks && analysisDoc.stocks[t], base = A && A.ml && A.ml[k];
+  if (!base) return null;
+  const S = analysisDoc.ml && analysisDoc.ml.live && analysisDoc.ml.live[t], M = analysisDoc.ml && analysisDoc.ml.models && analysisDoc.ml.models[k];
+  const I = info(t);
+  if (!S || !M || !M.stocks[t] || num(I.price) === null || !(I.asOf > S.date)) return {p: base.p, live: false};
+  const V = info('VOO'), Mp = S.mdate && num(V.price) !== null && V.asOf > S.mdate ? V.price : null;
+  const {f, pat} = liveFeatures(S, I.price, Mp);
+  const x = M.cols.map(c => f[c]);
+  if (x.some(v => !Number.isFinite(v))) return {p: base.p, live: false};
+  return {p: applyModel(M, t, x, pat), live: true};
+}
+const pctR = o => o ? Math.round(o.p * 100) + '%' : '–';
 function mlHtml(t, M) {
   if (!M || !M.month) return '';
-  const tiles = TF.map(([k, lbl]) => { const m = M[k]; return `<div class="mlt"><span>${lbl}</span><b>${m ? Math.round(m.p * 100) + '%' : '–'}</b>${m && num(m.acc) !== null ? `<em>hit ${Math.round(m.acc * 100)}%</em>` : '<em>&nbsp;</em>'}</div>`; }).join('');
+  const tiles = TF.map(([k, lbl]) => { const m = M[k]; return `<div class="mlt"><span>${lbl}</span><b>${pctR(m && odds(t, k))}</b>${m && num(m.acc) !== null ? `<em>hit ${Math.round(m.acc * 100)}%</em>` : '<em>&nbsp;</em>'}</div>`; }).join('');
   const y = M.year, d = (y || M.month).drivers || [];
-  return `<div class="panel ev mlc"><h3>Chance it's higher <small>ML</small></h3><div class="mlrow">${tiles}</div>
+  const lv = (odds(t, 'month') || {}).live;
+  return `<div class="panel ev mlc"><h3>Chance it's higher <small>${lv ? '<i class="ldot"></i>live' : 'ML'}</small></h3><div class="mlrow">${tiles}</div>
     ${y && num(y.typical) !== null ? `<p class="mlnote">Past 1Y median <b class="${cls(y.typical)}">${esc(sg(y.typical))}</b></p>` : ''}
     ${d.length ? `<div class="drv">${d.map(x => `<span class="${x.push >= 0 ? 'up' : 'down'}">${x.push >= 0 ? '▲' : '▼'} ${esc(x.label)}</span>`).join('')}</div>` : ''}
     <p class="small mute x" style="margin:10px 0 0">Hit = how often it was right on years of data it never saw. 1Y typical = the middle result when it gave odds like these before. It retrains every refresh and leans on whichever method has been right lately.</p></div>`;
@@ -1360,7 +1416,7 @@ function renderStock() {
   setPx('sPx', i.price, 'sD');
   $('sChg').className = 'chg ' + cls(i.chg); $('sChg').textContent = fmtChg(i.abs, i.chg);
   $('sVooBanner').hidden = !(t === 'VOO' && snap && snap.etf);
-  if (t === 'VOO' && snap && snap.etf) $('sVooSig').textContent = `${callWord(snap.etf.prediction.signal).w}, about ${Math.round(snap.etf.prediction.prob_up * 20)} in 20 odds it's higher in a month`;
+  if (t === 'VOO' && snap && snap.etf) $('sVooSig').textContent = `${callWord(snap.etf.prediction.signal).w}, ${pctR(odds('VOO') || {p: snap.etf.prediction.prob_up})} chance it's higher in a month`;
   $('tabOver').setAttribute('aria-selected', String(stockTab === 'over')); $('tabRead').setAttribute('aria-selected', String(stockTab === 'read'));
   $('paneOver').hidden = stockTab !== 'over'; $('paneRead').hidden = stockTab !== 'read';
   // overview: chart card
@@ -1486,12 +1542,12 @@ function renderFocusBar() {
 }
 function foutHtml(t) {
   const M = analysisDoc && analysisDoc.stocks && analysisDoc.stocks[t] && analysisDoc.stocks[t].ml;
-  const one = (k, l) => M && M[k] ? `<b>${Math.round(M[k].p * 100)}%</b><span>${l}</span>` : '';
+  const one = (k, l) => M && M[k] ? `<b>${pctR(odds(t, k))}</b><span>${l}</span>` : '';
   return `<span class="ft">${core.focus ? esc(shortT(t)) : 'MARKET'}</span>${one('month', '1M')}${one('year', '1Y')}`;
 }
 function focusLbl(t) {
   const I = info(t), M = analysisDoc && analysisDoc.stocks && analysisDoc.stocks[t] && analysisDoc.stocks[t].ml;
-  const tf = M ? TF.map(([k, l]) => M[k] ? `${l} <span class="tfp">${Math.round(M[k].p * 100)}%</span>` : '').filter(Boolean).join(' · ') : '';
+  const tf = M ? TF.map(([k, l]) => M[k] ? `${l} <span class="tfp">${pctR(odds(t, k))}</span>` : '').filter(Boolean).join(' · ') : '';
   return `<span class="ft">${core.focus ? esc(shortT(t)) : 'Market'}</span> ${esc(usd(I.price))} <span class="${cls(I.chg)}">${esc(pct(I.chg, true))}</span><small>Chance higher · ${tf || 'no forecast yet'}</small>`;
 }
 function setFocus(t) {
@@ -1649,7 +1705,7 @@ function buildBrief() {
   const movers = rows.filter(i => num(i.chg) !== null).sort((a, b) => b.chg - a.chg);
   const L = [];
   L.push(`I read ${ins.length} stocks across 5 time frames, from right now to the past year: ${all.length} readings. ${up} point up, ${dn} point down${fl ? `, ${fl} ${fl === 1 ? 'is' : 'are'} flat` : ''}.`);
-  if (snap && snap.etf) { const p = snap.etf.prediction; L.push(`VOO, the S&P 500: ${callWord(p.signal).w.toLowerCase()}. In setups like today's it was higher a month later about ${Math.round(p.prob_up * 20)} in 20 times.`); }
+  if (snap && snap.etf) { const p = snap.etf.prediction; L.push(`VOO, the S&P 500: ${callWord(p.signal).w.toLowerCase()}. Chance it's higher in a month: ${pctR(odds('VOO') || {p: p.prob_up})}.`); }
   if (rising.length) L.push(`Trending up: ${rising.slice(0, 6).join(', ')}${rising.length > 6 ? ` and ${rising.length - 6} more` : ''}.`);
   if (falling.length) L.push(`Trending down: ${falling.slice(0, 6).join(', ')}${falling.length > 6 ? ` and ${falling.length - 6} more` : ''}.`);
   if (movers.length > 1) L.push(`Biggest jump last session: ${movers[0].t} ${pct2(movers[0].chg)}. Biggest drop: ${movers[movers.length - 1].t} ${pct2(movers[movers.length - 1].chg)}.`);
@@ -1718,14 +1774,14 @@ function renderBot() {
   const ins2 = networkInputs();
   const F = core.focus;
   if (!F) {
-    const V = analysisDoc && analysisDoc.stocks && analysisDoc.stocks.VOO && analysisDoc.stocks.VOO.ml, vp = V && V.month ? V.month.p : snap && snap.etf ? num(snap.etf.prediction.prob_up) : null;
+    const vo = odds('VOO'), vp = vo ? vo.p : snap && snap.etf ? num(snap.etf.prediction.prob_up) : null;
     $('coreProb').textContent = vp === null ? '–' : Math.round(vp * 100) + '%';
     $('coreLbl').innerHTML = focusLbl('VOO'); $('fout').innerHTML = foutHtml('VOO');
     $('lobes').innerHTML = LOBES.map((L, j) => { const v = ins2.map(x => x.sig[j]), u = v.filter(x => x > 0).length, d = v.filter(x => x < 0).length, n = v.length || 1;
       return `<div><span>${esc(L.check)}<small>${esc(L.lobe)}</small></span><span class="bar"><i style="width:${u / n * 100}%;background:#3ecf8e"></i><i style="width:${(n - u - d) / n * 100}%;background:#6c757d"></i><i style="width:${d / n * 100}%;background:#ff7a66"></i></span><em>${u}▲ ${d}▼</em></div>`; }).join('');
   } else {
-    const A = analysisDoc && analysisDoc.stocks && analysisDoc.stocks[F], M = A && A.ml && A.ml.month, o = A && A.odds;
-    const p = M ? M.p : o ? (num(o.p_up_learned) ?? o.p_up) : null;
+    const A = analysisDoc && analysisDoc.stocks && analysisDoc.stocks[F], fo = odds(F), o = A && A.odds;
+    const p = fo ? fo.p : o ? (num(o.p_up_learned) ?? o.p_up) : null;
     $('coreProb').textContent = num(p) === null ? '–' : Math.round(p * 100) + '%';
     $('coreLbl').innerHTML = focusLbl(F); $('fout').innerHTML = foutHtml(F);
     const R = stockReadings(F), mx = Math.max(...R.mag.map(v => Math.abs(v || 0)), .001);
@@ -1960,17 +2016,23 @@ function schedule() {
   renderLive();
 }
 let lastLiveKey = '';
+setInterval(() => { if (!document.hidden) renderLive(); }, 60000);
 function renderLive() {
   const open = marketOpen(), polling = !!pollTimer, any = Object.keys(live).length > 0;
   const t = Object.values(live).map(L => L.at).sort().pop();
   const when = t ? new Date(t).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'}) : '';
-  const key = [open, polling, any, when, busy > 0, tier, liveMsg, !!mcp, snap && snap.etf && snap.etf.quote.as_of, minuteDoc && minuteDoc.generated_at].join('|');
+  const key = [open, polling, any, when, busy > 0, tier, liveMsg, !!mcp, snap && snap.etf && snap.etf.quote.as_of, minuteDoc && minuteDoc.generated_at, Math.floor(Date.now() / 60000)].join('|');
   if (key === lastLiveKey) return; lastLiveKey = key;
   $('liveDot').className = 'dot' + (polling && any ? ' on' : '');
   const vm = minuteBars('VOO'), vLast = vm && vm[vm.length - 1];
   const closeLbl = !snap ? 'Loading' : vLast && vLast.d.slice(0, 10) > snap.etf.quote.as_of ? new Date(vLast.d.replace(' ', 'T')).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'}) + ' ET' : new Date(snap.etf.quote.as_of + 'T12:00:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric'}) + ' close';
-  $('liveState').textContent = busy && !any ? 'Updating…' : !mcp ? (closeLbl.endsWith('ET') ? 'Updated ' : 'Prices from ') + closeLbl : any ? (tier === 'eod' ? 'Closing prices' : polling ? `Live · ${when}` : open ? `Updated ${when}` : 'Market closed') : 'Daily scan';
-  $('liveState').dataset.short = busy && !any ? '…' : !mcp ? closeLbl : any ? (tier === 'eod' ? 'Close' : polling ? 'Live' : open ? when : 'Closed') : 'Scan';
+  // self-check: during market hours the bot refreshes every 15 minutes, so older prices mean it is delayed
+  const etNow = new Date(new Date().toLocaleString('en-US', {timeZone: 'America/New_York'}));
+  const sinceOpen = etNow.getHours() * 60 + etNow.getMinutes() - 570;
+  const stale = open && sinceOpen > 40 && !any && !!snap && (!vLast || (etNow - new Date(vLast.d.replace(' ', 'T'))) / 60000 > 40);
+  $('liveState').classList.toggle('stale', stale);
+  $('liveState').textContent = busy && !any ? 'Updating…' : stale ? 'Delayed · ' + closeLbl : !mcp ? (closeLbl.endsWith('ET') ? 'Updated ' : 'Prices from ') + closeLbl : any ? (tier === 'eod' ? 'Closing prices' : polling ? `Live · ${when}` : open ? `Updated ${when}` : 'Market closed') : 'Daily scan';
+  $('liveState').dataset.short = busy && !any ? '…' : stale ? 'Delayed' : !mcp ? closeLbl : any ? (tier === 'eod' ? 'Close' : polling ? 'Live' : open ? when : 'Closed') : 'Scan';
   $('liveRefresh').classList.toggle('spin', busy > 0);
   $('liveRefresh').hidden = !mcp;
   $('tierBadge').hidden = !mcp || !any; $('tierBadge').textContent = tierLabel(); $('tierBadge').className = 'tier' + (tier === 'eod' ? '' : ' rt');

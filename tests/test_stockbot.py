@@ -208,3 +208,26 @@ def test_ml_pooled_forecast():
     runs = [{"date": idx[100].strftime("%Y-%m-%d"), "ml": {"AAA": {"m": .7, "w": .6}}}]
     rec = ml.live_record(runs, hist, {"AAA": 252})
     assert rec["m"]["n"] == 1 and rec["w"]["n"] == 1
+
+
+def test_live_features_match_full_recalculation():
+    """The phone rebuilds signals from running totals; they must equal a full recalculation."""
+    import numpy as np
+    import pandas as pd
+
+    from stockbot import ml
+    from stockbot.analysis import pattern_series
+
+    rng = np.random.default_rng(7)
+    idx = pd.bdate_range("2018-01-01", periods=900)
+    mk = 100 * np.exp(np.cumsum(rng.normal(.0004, .01, len(idx))))
+    st_ = 50 * np.exp(np.cumsum(rng.normal(.0006, .02, len(idx))))
+    frame = lambda c: pd.DataFrame({"Open": c, "High": c, "Low": c, "Close": c, "Volume": 1.0}, index=idx)
+    market, stock = frame(mk), frame(st_)
+    for cut in (0, 3, 40):
+        full, mfull = stock.iloc[:len(idx) - cut], market.iloc[:len(idx) - cut]
+        st = ml.live_state(full.iloc[:-1], mfull.iloc[:-1])
+        f, pat = ml.live_features(st, float(full["Close"].iloc[-1]), float(mfull["Close"].iloc[-1]))
+        feat, cols = ml.features(full, mfull)
+        assert max(abs(f[c] - feat[c].iloc[-1]) for c in cols) < 1e-9
+        assert pat == pattern_series(full).iloc[-1]

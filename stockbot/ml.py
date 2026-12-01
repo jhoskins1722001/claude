@@ -102,9 +102,12 @@ def _calibrate(p: np.ndarray, b: np.ndarray, ps: np.ndarray, bs: np.ndarray, ys:
     p = np.asarray(p, float)
     if len(ps) < 500 or len(np.unique(ys)) < 2:
         return p
-    X = np.column_stack([_logit(ps), _logit(bs)])
-    m = Logit(l2=1.0).fit(X, ys)
+    m = _cal_model(ps, bs, ys)
     return m.proba(np.column_stack([_logit(p), _logit(b)]))
+
+
+def _cal_model(ps: np.ndarray, bs: np.ndarray, ys: np.ndarray) -> "Logit":
+    return Logit(l2=1.0).fit(np.column_stack([_logit(ps), _logit(bs)]), ys)
 
 
 BUCKETS = ((0, .4), (.4, .5), (.5, .55), (.55, .6), (.6, .65), (.65, .7), (.7, .8), (.8, 1.01))
@@ -202,10 +205,13 @@ def horizon_model(histories: dict, market: pd.DataFrame | None, ppy: dict, month
     now = D.index.max()
     known = D[D["y"].notna()]
     last = D.groupby("t").tail(1)
-    mem, mdl = _members(known, last, cols, int(last["h"].median()))
+    h_med = int(last["h"].median())
+    mem, mdl = _members(known, last, cols, h_med)
     w = _weights(R, now)
-    blend = sum(w[m] * mem[m] for m in METHODS)
-    p_now = _calibrate(blend, mem["base"], R["blend"].to_numpy(float), R["base"].to_numpy(float), R["y"].to_numpy(float))
+    cal = _cal_model(R["blend"].to_numpy(float), R["base"].to_numpy(float), R["y"].to_numpy(float)) if len(R) >= 500 else None
+    model = export_model(cols, mdl, w, cal, known, h_med)
+    # today's odds come from the exported model itself, so the app's live recalculation matches exactly
+    p_now = np.array([apply_model(model, t, last[cols].to_numpy(float)[i], last["pat"].iloc[i]) for i, t in enumerate(last["t"].to_numpy())])
 
     # Learning curve: how the blend did each year versus just guessing "up".
     curve = []
@@ -231,11 +237,124 @@ def horizon_model(histories: dict, market: pd.DataFrame | None, ppy: dict, month
         out[t] = {"p": _f(p_now[i]), "h": int(last["h"].iloc[i]),
                   "drivers": [{"label": LABELS.get(cols[j], cols[j]), "push": _f(contrib[j], 3)} for j in order if abs(contrib[j]) > .005],
                   "typical": _f(sim.median()) if len(sim) >= 60 else None, **_score(mine)}
-    return {"stocks": out, "overall": _score(R), "weights": {NAMES[m]: _f(v, 3) for m, v in w.items()},
+    return {"stocks": out, "model": model, "overall": _score(R), "weights": {NAMES[m]: _f(v, 3) for m, v in w.items()},
             "curve": curve, "calib": calib, "rows": int(len(known)), "years": _f((R.index.max() - R.index.min()).days / 365.25, 1)}
 
 
 HORIZONS = {"week": 12 / 52, "month": 1.0, "year": 12.0}
+PATTERNS = ("near_high", "strong_up", "pullback", "bounce", "downtrend", "sideways")
+
+
+def _lin(m: "Logit") -> dict:
+    return {"mu": [float(v) for v in m.mu], "sd": [float(v) for v in m.sd], "w": [float(v) for v in m.w], "b": float(m.b)}
+
+
+def export_model(cols: list, mdl: "Logit", w: dict, cal, known: pd.DataFrame, h: int) -> dict:
+    """Everything needed to recompute today's odds from fresh features: the signals model, how much each
+    method is trusted, the calibration map, and each stock's base rate and pattern odds."""
+    base = known.groupby("t")["y"].mean()
+    g = known.groupby(["t", "pat"])["y"].agg(["mean", "count"])
+    k = 20 * h
+    stocks = {}
+    for t, b in base.items():
+        pat = {}
+        for name in PATTERNS:
+            if (t, name) in g.index:
+                pm, pn = g.loc[(t, name)]
+                pat[name] = float((pm * pn + b * k) / (pn + k))
+            else:
+                pat[name] = float(b)
+        stocks[t] = {"base": float(b), "pat": pat}
+    return {"cols": list(cols), "ml": _lin(mdl), "weights": {m: float(v) for m, v in w.items()},
+            "cal": _lin(cal) if cal is not None else None, "stocks": stocks}
+
+
+def _sig(z: float) -> float:
+    return 1 / (1 + math.exp(-max(-30.0, min(30.0, z))))
+
+
+def apply_model(M: dict, t: str, x, pat: str) -> float:
+    """Odds for one stock from its feature vector and trend pattern (mirrored line for line in the app)."""
+    S = M["stocks"][t]
+    ml = M["ml"]
+    p_ml = _sig(sum((x[i] - ml["mu"][i]) / ml["sd"][i] * ml["w"][i] for i in range(len(ml["w"]))) + ml["b"])
+    b = S["base"]
+    p_pat = S["pat"].get(pat, b)
+    W = M["weights"]
+    blend = W["base"] * b + W["ml"] * p_ml + W["pattern"] * p_pat
+    c = M["cal"]
+    if not c:
+        return blend
+    lg = lambda v: math.log(min(max(v, 1e-4), 1 - 1e-4) / (1 - min(max(v, 1e-4), 1 - 1e-4)))
+    z = [lg(blend), lg(b)]
+    return _sig(sum((z[i] - c["mu"][i]) / c["sd"][i] * c["w"][i] for i in range(2)) + c["b"])
+
+
+def live_state(df: pd.DataFrame, market: pd.DataFrame | None) -> dict:
+    """The running totals a phone needs to rebuild every signal for a new price without the history."""
+    c = df["Close"].astype(float)
+    delta = c.diff()
+    e12, e26 = c.ewm(span=12, adjust=False).mean(), c.ewm(span=26, adjust=False).mean()
+    sig = (e12 - e26).ewm(span=9, adjust=False).mean()
+    st = {
+        "date": df.index[-1].strftime("%Y-%m-%d"), "last": float(c.iloc[-1]),
+        "c5": float(c.iloc[-5]), "c20": float(c.iloc[-20]), "c60": float(c.iloc[-60]), "c63": float(c.iloc[-63]),
+        "s49": float(c.iloc[-49:].sum()), "s199": float(c.iloc[-199:].sum()), "n199": int(min(199, len(c))),
+        "hi251": float(c.iloc[-251:].max()),
+        "r19": [float(v) for v in c.pct_change().iloc[-19:]],
+        "e12": float(e12.iloc[-1]), "e26": float(e26.iloc[-1]), "sig": float(sig.iloc[-1]),
+        "ag": float(delta.clip(lower=0).ewm(alpha=1 / 14, adjust=False).mean().iloc[-1]),
+        "al": float((-delta.clip(upper=0)).ewm(alpha=1 / 14, adjust=False).mean().iloc[-1]),
+    }
+    if market is not None and len(market) > 250:
+        m = market["Close"].reindex(df.index.union(market.index)).ffill().reindex(df.index)
+        st.update({"m20": float(m.iloc[-20]), "m60": float(m.iloc[-60]), "ms199": float(market["Close"].iloc[-199:].sum()),
+                   "mlast": float(market["Close"].iloc[-1]), "mdate": market.index[-1].strftime("%Y-%m-%d"),
+                   "msma": float(market["Close"].iloc[-200:].mean())})
+    return st
+
+
+def live_features(st: dict, P: float, Mp: float | None = None) -> tuple[dict, str]:
+    """Signals and trend pattern for a new day priced at P, from live_state. Mp is the market's price on a
+    new market day, or None when the market has no new day (e.g. Bitcoin on a weekend)."""
+    last = st["last"]
+    sma50, sma200 = (st["s49"] + P) / 50, (st["s199"] + P) / 200
+    r = st["r19"] + [P / last - 1]
+    mean = sum(r) / len(r)
+    vol = math.sqrt(sum((v - mean) ** 2 for v in r) / (len(r) - 1)) * math.sqrt(252)
+    d = P - last
+    ag = st["ag"] + (max(d, 0) - st["ag"]) / 14
+    al = st["al"] + (max(-d, 0) - st["al"]) / 14
+    rsi = 100.0 if al == 0 else 100 - 100 / (1 + ag / al)
+    e12 = st["e12"] + 2 / 13 * (P - st["e12"])
+    e26 = st["e26"] + 2 / 27 * (P - st["e26"])
+    macd = e12 - e26
+    sig = st["sig"] + 2 / 10 * (macd - st["sig"])
+    hi = max(st["hi251"], P)
+    f = {"ret_5": P / st["c5"] - 1, "ret_20": P / st["c20"] - 1, "ret_60": P / st["c60"] - 1,
+         "px_vs_sma50": P / sma50 - 1, "px_vs_sma200": P / sma200 - 1, "sma50_vs_sma200": sma50 / sma200 - 1,
+         "rsi_14": (rsi - 50) / 50, "macd_hist": (macd - sig) / P, "vol_20": vol, "drawdown_252": P / hi - 1}
+    if "m20" in st:
+        msma = st["msma"] if Mp is None else (st["ms199"] + Mp) / 200
+        Mp = st["mlast"] if Mp is None else Mp
+        f["mkt_ret_20"] = Mp / st["m20"] - 1
+        f["mkt_vs_sma200"] = Mp / msma - 1
+        f["rel_60"] = (P / st["c60"] - 1) - (Mp / st["m60"] - 1)
+    # trend pattern (same rules as analysis.pattern_series)
+    sma200p = (st["s199"] + P) / (st["n199"] + 1)
+    up, ret5, ret63, fh = P > sma200p, P / st["c5"] - 1, P / st["c63"] - 1, P / hi - 1
+    pat = "sideways"
+    if not up and ret63 < -0.05:
+        pat = "downtrend"
+    if not up and ret5 > 0.02:
+        pat = "bounce"
+    if up and ret5 < -0.02:
+        pat = "pullback"
+    if up and ret63 > 0.05 and ret5 >= 0:
+        pat = "strong_up"
+    if up and fh > -0.03:
+        pat = "near_high"
+    return f, pat
 
 
 def build(histories: dict, market: pd.DataFrame | None, ppy: dict) -> tuple[dict, dict]:
@@ -246,6 +365,8 @@ def build(histories: dict, market: pd.DataFrame | None, ppy: dict) -> tuple[dict
         for t, v in r.get("stocks", {}).items():
             per.setdefault(t, {})[k] = v
     summary = {k: {kk: r.get(kk) for kk in ("overall", "weights", "curve", "calib", "rows", "years")} for k, r in res.items() if r}
+    summary["models"] = {k: r["model"] for k, r in res.items() if r.get("model")}
+    summary["live"] = {t: live_state(df, market) for t, df in histories.items() if len(df) >= 260}
     return per, summary
 
 
