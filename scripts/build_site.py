@@ -62,6 +62,11 @@ def main() -> None:
     (SITE / "index.html").write_text(head + body + "\n</body>\n</html>\n")
     shutil.copytree(APP / "brand", SITE / "brand")
     shutil.copy(APP / "thumb.jpg", SITE / "thumb.jpg")
+    # Netlify headers (read from the published folder whatever the site's base directory is):
+    # always fresh pages and data, and public market data readable by the Claude-hosted copy of the app.
+    (SITE / "_headers").write_text(
+        "/data/*\n  Cache-Control: no-cache\n  Access-Control-Allow-Origin: *\n"
+        "/\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n")
     for name in ("latest", "watch", "week", "minute", "runs", "report", "reports", "analysis", "long"):
         src = SNAP / f"{name}.json"
         if src.exists():

@@ -1,0 +1,7 @@
+/data/*
+  Cache-Control: no-cache
+  Access-Control-Allow-Origin: *
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache

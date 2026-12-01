@@ -6,6 +6,8 @@
   for = "/data/*"
   [headers.values]
     Cache-Control = "no-cache"
+    # public market data: lets the Claude-hosted copy of the app read the live numbers
+    Access-Control-Allow-Origin = "*"
 
 # Always check for a fresh page so phones don't keep showing an old version.
 [[headers]]
