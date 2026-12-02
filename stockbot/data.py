@@ -90,6 +90,23 @@ def fetch_minutes(ticker: str, interval: str = "5m") -> pd.DataFrame:
     return df[[d.date() == last_day for d in df.index]]
 
 
+def fetch_intraday(ticker: str, period: str = "60d", interval: str = "5m") -> pd.DataFrame:
+    """5-minute bars for the last ~60 days (the most Yahoo keeps), regular session only, Eastern times."""
+    try:
+        import yfinance as yf
+    except ImportError as exc:  # pragma: no cover
+        raise DataError("yfinance is not installed: pip install -r requirements.txt") from exc
+    try:
+        df = yf.download(ticker, period=period, interval=interval, auto_adjust=True, progress=False)
+    except Exception as exc:
+        raise DataError(f"could not download intraday bars for {ticker}: {exc}") from exc
+    if df is None or df.empty:
+        raise DataError(f"no intraday data for {ticker}")
+    df = _normalize(df)
+    hm = df.index.strftime("%H:%M")
+    return df[(hm >= "09:30") & (hm < "16:00")]
+
+
 def completed_sessions(df: pd.DataFrame, now: "datetime | None" = None) -> pd.DataFrame:
     """Drop today's row while the US session is still running, so scans only use finished days."""
     from zoneinfo import ZoneInfo

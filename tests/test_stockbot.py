@@ -302,3 +302,46 @@ def test_paper_quotes_prefer_fresh_minutes():
     q = paper.quotes(watch, minute)
     assert q["VOO"] == (612.5, "2026-12-02", "10:05")
     assert paper.above_200(watch, 612.5) and not paper.above_200(watch, 590.0)
+
+
+def test_strategy_lab_backtests():
+    import json
+
+    import numpy as np
+    import pandas as pd
+
+    from stockbot import lab
+
+    rng = np.random.default_rng(7)
+    idx = pd.bdate_range("2012-01-02", "2026-11-30")
+
+    def walk(drift):
+        c = 100 * np.exp(np.cumsum(rng.normal(drift, 0.012, len(idx))))
+        return pd.DataFrame({"Open": c, "High": c * 1.005, "Low": c * 0.995, "Close": c, "Volume": 1e6}, index=idx)
+
+    hist = {"VOO": walk(0.0004), "AAA": walk(0.0006), "BBB": walk(-0.0001), "CCC": walk(0.0003),
+            "DDD": walk(0.0002), "EEE": walk(0.0005)}
+    days = pd.bdate_range("2026-09-01", "2026-11-27")
+    bars = []
+    for d in days:
+        t = pd.date_range(f"{d.date()} 09:30", f"{d.date()} 15:55", freq="5min")
+        bars.append(pd.Series(100 * np.exp(np.cumsum(rng.normal(0, 0.002, len(t)))), index=t))
+    c = pd.concat(bars)
+    five = pd.DataFrame({"Open": c, "High": c * 1.001, "Low": c * 0.999, "Close": c, "Volume": 1e4})
+    out = lab.build(hist, {"AAA": five, "BBB": five * 1.1}, "2026-11-30")
+    json.loads(json.dumps(out, allow_nan=False))  # valid JSON for the browser
+    rows = {r["key"]: r for r in out["daily"]["rows"]}
+    assert {"voo", "hold", "trend200", "golden", "breakout", "macd", "rsi2", "bollinger", "dip3", "momentum", "dual"} <= set(rows)
+    # buy and hold VOO matches the raw price change since the start date
+    v = hist["VOO"]["Close"]
+    v = v[v.index >= lab.SINCE]
+    assert abs(rows["voo"]["end"] / 10_000 - v.iloc[-1] / v.iloc[0]) < 0.01
+    assert all(len(r["curve"]) == len(out["daily"]["weeks"]) for r in rows.values())
+    assert 0 <= rows["trend200"]["in_market"] <= 1 and rows["breakout"]["trades"] > 0
+    assert out["summary"]["tested"] == len(rows) - 1
+    assert out["intraday"] and len(out["intraday"]["rows"]) == 3 and out["intraday"]["stocks"] == 2
+    # a position is only ever decided from data up to that day: shifting future prices changes nothing earlier
+    pos = lab.sig_breakout(hist["AAA"])
+    fut = hist["AAA"].copy()
+    fut.iloc[-50:, :4] *= 3
+    assert (lab.sig_breakout(fut).iloc[:-50] == pos.iloc[:-50]).all()

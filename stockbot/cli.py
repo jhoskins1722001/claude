@@ -73,6 +73,43 @@ def cmd_report(a) -> int:
     return cmd_position(a)
 
 
+def _strategy_lab(base, out, longs) -> None:
+    """Backtest the strategy lab once per market day; other runs carry the last results forward."""
+    import json
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from stockbot import lab, snapshot
+
+    today = datetime.now(ZoneInfo("America/New_York")).strftime("%Y-%m-%d")
+    prev = base / "lab.json"
+    try:
+        old_text = prev.read_text() if prev.exists() else ""
+        old = json.loads(old_text) if old_text else None
+    except ValueError:
+        old_text, old = "", None
+    if old and old.get("date") == today:
+        (out / "lab.json").write_text(old_text)
+        return
+    try:
+        intra = {}
+        for t in longs:
+            if t == "BTC-USD":
+                continue
+            try:
+                intra[t] = data.fetch_intraday(t)
+            except data.DataError:
+                pass
+        res = lab.build(longs, intra, today)
+        (out / "lab.json").write_text(snapshot.dumps(res))
+        s = res.get("summary") or {}
+        print(f"strategy lab: {s.get('up', 0)}/{s.get('tested', 0)} strategies up, {s.get('beat_voo', 0)} beat VOO")
+    except Exception as exc:  # the lab must never stop the bot's refresh
+        print(f"strategy lab skipped: {exc}")
+        if old_text:
+            (out / "lab.json").write_text(old_text)
+
+
 def cmd_snapshot(a) -> int:
     from pathlib import Path
 
@@ -115,6 +152,7 @@ def cmd_snapshot(a) -> int:
     watch = snapshot.build_watch(histories, snapshot.DEFAULT_WATCH, failed)
     (out / "watch.json").write_text(snapshot.dumps(watch))
     (out / "long.json").write_text(snapshot.dumps(snapshot.build_long(longs)))
+    _strategy_lab(Path(a.base), out, longs)
 
     hourly = {}
     for t in [a.etf.upper(), a.stock.upper(), *histories]:

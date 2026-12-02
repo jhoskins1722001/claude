@@ -446,6 +446,11 @@ b.s3{color:var(--s3)}b.s2{color:var(--s2)}
 .re-proj{width:100%;font-size:12px;border-collapse:collapse}.re-proj th,.re-proj td{padding:7px 3px;text-align:right;white-space:nowrap;border-top:1px solid var(--line)}.re-proj th:first-child,.re-proj td:first-child{text-align:left}.re-proj thead th{color:var(--mute);font-weight:600;border-top:0}
 .re-grid .addr{position:relative}.addr-drop{position:absolute;left:0;right:0;top:100%;margin:4px 0 0;z-index:40;list-style:none;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgb(0 0 0 / .28);text-align:left;font-weight:400}.addr-drop li[role=option]{display:grid;gap:1px;padding:10px 12px;border-radius:10px;cursor:pointer;color:var(--ink)}.addr-drop li[role=option] b{font-size:15px;font-weight:600}.addr-drop li[role=option] small{color:var(--mute);font-size:12.5px}.addr-drop li[aria-selected=true],.addr-drop li[role=option]:hover{background:var(--panel)}.addr-drop .addr-src{padding:6px 12px 4px;color:var(--mute);font-size:11px}
 .botline{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;font-size:13.5px;line-height:1.4}.botline[hidden]{display:none}.botbadge{flex:none;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--gold);color:#101418;font-weight:800;font-size:11px}
+.lab-entry{display:flex;justify-content:space-between;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}.lab-entry small{display:block;color:var(--mute);font-size:13px;margin-top:3px}.lab-entry>span:last-child{font-size:22px;color:var(--mute)}
+.lab-fig{position:relative;height:240px;margin:12px 0 6px}.lab-fig.small-fig{height:150px}.lab-fig svg{position:absolute;inset:0;width:100%;height:100%}.lab-fig text{fill:var(--mute);font-size:11px}
+.lab-key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mute);margin:0 0 8px}.lab-key i,.lab-list i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.lab-list{list-style:none;margin:0;padding:0}.lab-list li{border-top:1px solid var(--line)}.lab-list button,.lab-static{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:start;width:100%;padding:12px 2px;background:none;border:0;color:var(--ink);text-align:left;font:inherit}
+.lab-list i{margin:5px 0 0}.lab-list b{font-weight:700}.lab-list em{font-style:normal;font-size:12px;font-weight:700;margin-left:8px}.lab-list small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}.lab-list .lab-desc{color:var(--ink);margin-top:6px}.lab-list strong{font-variant-numeric:tabular-nums}.lab-list li.sel{background:var(--panel)}
 .re-saverow{display:flex;gap:8px}.re-saverow button{padding:0 18px;border:0;background:var(--slab);color:var(--slabInk);font-weight:800}
 .re-deal{display:inline-flex;align-items:center;gap:6px}.re-deal button{min-height:0;padding:0 4px;border:0;background:none;color:var(--mute);font-size:16px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:8px;margin:10px 0}
@@ -642,6 +647,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
     <div class="panel" id="paperPanel" hidden>
       <div id="paper"></div>
     </div>
+    <a class="panel press lab-entry" href="#lab"><span><b>Strategy lab</b><small id="labTease">Common trading strategies tested on years of real prices, against just holding VOO.</small></span><span aria-hidden="true">›</span></a>
     <div class="panel">
       <div class="row"><h3 style="margin:0">Status report</h3><span class="mute small" id="briefTime"></span></div>
       <div class="report" id="report"></div>
@@ -661,6 +667,25 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   </div>
 </section>
 
+<section class="view" id="v-lab" hidden>
+  <a class="back press" href="#bot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>Bot</a>
+  <h1 style="margin:6px 0 4px">Strategy lab</h1>
+  <p class="mute small" id="labSub" style="margin:0 0 12px">Loading backtests…</p>
+  <div class="panel">
+    <div class="row" style="gap:10px;flex-wrap:wrap"><span class="range" id="labWin" role="group" aria-label="Period"><button type="button" data-w="all" aria-pressed="true">Since 2014</button><button type="button" data-w="recent" aria-pressed="false">Last 3 years</button></span><span class="mute small" id="labScore"></span></div>
+    <p class="small pp-warn" style="margin:10px 0 0">Hindsight warning: your list is today's big winners (NVIDIA, Tesla, Bitcoin…), so anything that held them looks better here than it would have in real time. Compare strategies with each other, and lean on the last 3 years.</p>
+    <div class="lab-fig" id="labFig"></div>
+    <div class="lab-key"><span><i style="background:var(--gold)"></i>VOO</span><span><i style="background:var(--up)"></i>beat VOO</span><span><i style="background:var(--mute)"></i>made money, trailed VOO</span><span><i style="background:var(--down)"></i>lost money</span></div>
+    <ol class="lab-list" id="labList"></ol>
+  </div>
+  <div class="panel" id="labIntraPanel" hidden>
+    <h3 style="margin:0 0 4px">Day trades</h3>
+    <p class="small pp-warn" style="margin:0 0 10px" id="labIntraNote"></p>
+    <div class="lab-fig small-fig" id="labIntraFig"></div>
+    <ol class="lab-list" id="labIntraList"></ol>
+  </div>
+  <p class="small mute x" style="margin:4px 2px 24px" id="labFoot"></p>
+</section>
 <section class="view" id="v-history" hidden>
   <div class="mk-top"><h1 style="margin:0">Markets</h1><span class="range" data-mk role="group" aria-label="Market"><button type="button" data-p="spx" aria-pressed="true">S&amp;P 500</button><button type="button" data-p="re" aria-pressed="false">Real estate</button></span></div>
   <div id="mkSpx">
@@ -808,7 +833,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <div class="stats" id="sStats" hidden></div>
 </section>
 
-<footer>Site updated Dec 2, 3:18 PM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
+<footer>Site updated Dec 2, 3:27 PM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
 </div></main>
 
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
@@ -956,6 +981,7 @@ function parseRoute() {
   if (h === 'nvda') return {v: 'stock', t: 'NVDA'};
   if (h === 'realestate' || h === 'realestate/report' || h === 'realestate/wholesale') return {v: 'history', site: 're', rep: h === 'realestate/report' ? 'rental' : h === 'realestate/wholesale' ? 'wh' : ''};
   if (h === 'markets') return {v: 'history'};
+  if (h === 'lab') return {v: 'lab'};
   return {v: [...TABS, 'voo'].includes(h) ? h : 'today'};
 }
 function applyRoute() {
@@ -968,9 +994,9 @@ function applyRoute() {
   $('siteName').textContent = site === 're' ? 'Real estate' : 'Stockbot';
   document.title = site === 're' ? 'Olympus Real Estate' : 'Olympus Stockbot';
   document.querySelectorAll('#siteMenu a').forEach(a => a.setAttribute('aria-current', String(a.dataset.site === site)));
-  ['today', 'stocks', 'trades', 'history', 'bot', 'voo', 'stock'].forEach(n => { $('v-' + n).hidden = n !== view; });
+  ['today', 'stocks', 'trades', 'history', 'bot', 'voo', 'stock', 'lab'].forEach(n => { $('v-' + n).hidden = n !== view; });
   if (view === 'bot') startCore(); else stopCore();
-  const tab = view === 'stock' || view === 'voo' ? (view === 'stock' && holdingsMap()[currentStock] ? 'trades' : view === 'voo' ? 'today' : 'stocks') : view;
+  const tab = view === 'lab' ? 'bot' : view === 'stock' || view === 'voo' ? (view === 'stock' && holdingsMap()[currentStock] ? 'trades' : view === 'voo' ? 'today' : 'stocks') : view;
   document.querySelectorAll('nav.tabs a').forEach(a => { if (a.dataset.v === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   $('ind').style.transform = `translateX(${TABS.indexOf(tab) * 100}%)`;
   $('stockBack').href = tab === 'trades' ? '#trades' : '#stocks';
@@ -1787,6 +1813,7 @@ function renderCurrent() {
   else if (view === 'voo') renderVoo();
   else if (view === 'stock') renderStock();
   else if (view === 'bot') renderBot();
+  else if (view === 'lab') renderLab();
 }
 function rowHtml(i, right, sub) {
   return `<li><a class="press" href="#s/${encodeURIComponent(i.t)}"><span><span class="t">${esc(i.t)}</span><div class="nm">${sub ? '' : trendChip(i)}${esc(sub ?? (i.name || (i.it ? '' : 'Scans after next close')))}</div></span>
@@ -2472,7 +2499,82 @@ function renderSpx() {
   const secs = a.sectors || [], mx = Math.max(...secs.map(x => Math.abs(x.month)), .01);
   $('spxSec').innerHTML = secs.map(x => { const w = Math.abs(x.month) / mx * 50; return `<div><span>${esc(x.name)}</span><span class="track2"><i style="${x.month >= 0 ? `left:50%;width:${w}%;background:var(--up)` : `right:50%;width:${w}%;background:var(--down)`}"></i></span><em class="${cls(x.month)}">${esc(pct(x.month, true))}</em></div>`; }).join('');
 }
+/* ---------- Strategy lab: backtests from the daily refresh (lab.json), loaded when first opened ---------- */
+let labDoc = null, labWin = 'all', labSel = '', labLoading = false;
+async function loadLab() {
+  if (labLoading) return; labLoading = true;
+  let base = 'data/'; try { base = dataBase || base; } catch (e) {}
+  try { const r = await fetch(base + 'lab.json?t=' + Math.floor(Date.now() / 3600000), {cache: 'no-cache'}); if (r.ok) { const d = await r.json(); if (d && d.daily) labDoc = d; } } catch (e) {}
+  labLoading = false; if (view === 'lab') renderLab(); renderLabTease();
+}
+const labPct = v => v === null || v === undefined ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v * 100).toFixed(Math.abs(v) < .1 ? 1 : 0) + '%';
+const labUsd = v => '$' + Math.round(v).toLocaleString();
+function labRows() {
+  const D = labDoc.daily, wk = D.weeks, cut = new Date(D.until + 'T12:00:00'); cut.setFullYear(cut.getFullYear() - 3);
+  const i0 = labWin === 'recent' ? Math.max(0, wk.findIndex(w => new Date(w + 'T12:00:00') > cut) - 1) : 0;
+  const rows = D.rows.map(r => { const base = r.curve[i0] || 10000, c = r.curve.slice(i0).map(v => v / base * 10000);
+    const end = c[c.length - 1], peak = c.reduce((a, v) => { a.p = Math.max(a.p, v); a.d = Math.min(a.d, v / a.p - 1); return a; }, {p: 0, d: 0});
+    return {...r, c, endW: end, retW: end / 10000 - 1, ddW: labWin === 'recent' ? peak.d : r.max_dd}; });
+  const voo = rows.find(r => r.key === 'voo');
+  rows.forEach(r => { r.tone = r.key === 'voo' ? 'gold' : r.retW < 0 ? 'down' : r.endW > voo.endW ? 'up' : 'mute'; });
+  return {rows: rows.sort((a, b) => b.endW - a.endW), weeks: wk.slice(i0), voo};
+}
+function labChart(box, lines, labels, sel) {
+  const W = box.clientWidth, H = box.clientHeight; if (!W || !lines.length) { box.innerHTML = ''; return; }
+  const m = {l: 6, r: 52, t: 10, b: 22}, n = lines[0].c.length;
+  let lo = Infinity, hi = -Infinity; lines.forEach(L => L.c.forEach(v => { lo = Math.min(lo, v); hi = Math.max(hi, v); }));
+  lo = Math.min(lo, 10000); hi = Math.max(hi, 10000);
+  const ly = v => Math.log(v), Lo = ly(lo) - .04, Hi = ly(hi) + .04;
+  const x = i => m.l + i * (W - m.l - m.r) / Math.max(1, n - 1), y = v => m.t + (Hi - ly(v)) * (H - m.t - m.b) / (Hi - Lo);
+  let s = '';
+  let ticks;
+  if (hi / lo > 3) { ticks = []; for (let v = 1250; v < hi * 1.1; v *= 2) if (v >= lo * .9) ticks.push(v); }
+  else { const st = [100, 250, 500, 1000, 2500, 5000, 10000].find(z => (hi - lo) / z <= 5) || 20000; ticks = []; for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) ticks.push(v); }
+  ticks.forEach(v => { s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="var(--line)"${v === 10000 ? ' stroke-dasharray="4 4" style="stroke:var(--mute)"' : ''}/><text x="${W - m.r + 6}" y="${(y(v) + 4).toFixed(1)}">$${v >= 1e6 ? +(v / 1e6).toFixed(2) + 'M' : v >= 1000 ? +(v / 1000).toFixed(v < 10000 ? 2 : 1) + 'k' : v}</text>`; });
+  let lastYr = '', lastX = -99; labels.forEach((d, i) => { const yr = d.slice(0, 4); if (yr !== lastYr) { if (lastYr && x(i) - lastX > (W < 520 ? 40 : 30) && x(i) < W - m.r - 14) { s += `<text x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="middle">${labels.length > 200 ? "'" + yr.slice(2) : yr}</text>`; lastX = x(i); } lastYr = yr; } });
+  const order = [...lines].sort((a, b) => (a.key === sel) - (b.key === sel) || (a.tone === 'gold') - (b.tone === 'gold'));
+  order.forEach(L => { const on = !sel || L.key === sel || L.tone === 'gold', w = L.key === sel ? 2.6 : L.tone === 'gold' ? 2.4 : 1.4;
+    s += `<polyline points="${L.c.map((v, i) => x(i).toFixed(1) + ',' + y(v).toFixed(1)).join(' ')}" fill="none" stroke="var(--${L.tone})" stroke-width="${w}" stroke-linejoin="round" opacity="${on ? 1 : .18}"/>`; });
+  box.innerHTML = `<svg role="img" aria-label="Growth of $10,000 for each strategy">${s}</svg>`;
+}
+function labRowHtml(r, voo, sel) {
+  const vs = r.key === 'voo' ? '' : `<em class="${r.endW > voo.endW ? 'up' : 'down'}">${r.endW > voo.endW ? 'beat' : 'trailed'} VOO</em>`;
+  const facts = [`${labWin === 'recent' ? '3-yr' : 'Yearly'} ${labWin === 'recent' ? labPct(r.retW) : labPct(r.cagr)}`, `Worst drop ${labPct(r.ddW)}`];
+  if (r.trades) facts.push(`${r.trades.toLocaleString()} trades · ${Math.round((r.win || 0) * 100)}% won`);
+  if (r.in_market !== undefined && r.in_market < 1) facts.push(`in the market ${Math.round(r.in_market * 100)}% of the time`);
+  return `<li class="${r.key === sel ? 'sel' : ''}"><button type="button" class="press" data-lk="${esc(r.key)}"><i style="background:var(--${r.tone})"></i><span><b>${esc(r.name)}</b>${vs}<small>${esc(facts.join(' · '))}</small>${r.key === sel ? `<small class="lab-desc">${esc(r.desc)}</small>` : ''}</span><strong class="${r.retW >= 0 ? '' : 'down'}">${esc(labUsd(r.endW))}</strong></button></li>`;
+}
+function renderLabTease() {
+  const S = labDoc && labDoc.summary; if (!S) return;
+  $('labTease').textContent = `${S.tested} strategies tested since ${labDoc.daily.since.slice(0, 4)}: ${S.beat_voo} beat just holding VOO.`;
+}
+function renderLab() {
+  if (!labDoc) { $('labSub').textContent = labLoading ? 'Loading backtests…' : 'The first backtests appear after the next market-day refresh.'; loadLab(); return; }
+  const D = labDoc.daily, S = labDoc.summary, f = d => new Date(d + 'T12:00:00').toLocaleDateString(undefined, {month: 'short', year: 'numeric'});
+  $('labSub').textContent = `$10,000 in each strategy, ${labDoc.tickers.length} stocks on your list, ${f(D.since)} – ${f(D.until)}. ${S.up} of ${S.tested} made money; ${S.beat_voo} beat holding VOO (${S.beat_voo_recent} in the last 3 years).`;
+  document.querySelectorAll('#labWin button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.w === labWin)));
+  const R = labRows(), others = R.rows.filter(r => r.key !== 'voo');
+  $('labScore').textContent = `${others.filter(r => r.endW > R.voo.endW).length} of ${others.length} beat VOO`;
+  const draw = () => labChart($('labFig'), R.rows, R.weeks, labSel); draw(); $('labFig')._draw = draw;
+  $('labList').innerHTML = R.rows.map(r => labRowHtml(r, R.voo, labSel)).join('');
+  const I = labDoc.intraday;
+  $('labIntraPanel').hidden = !I;
+  if (I) {
+    $('labIntraNote').textContent = `Only ${I.days.length} trading days of 5-minute bars (all Yahoo keeps) on ${I.stocks} stocks. Far too short to trust; shown so you can see how these setups did lately. VOO over the same days: ${labPct(I.voo)}.`;
+    const lines = I.rows.map(r => ({...r, c: r.curve, tone: r.total >= 0 ? (I.voo !== null && r.total > I.voo ? 'up' : 'mute') : 'down'}));
+    const d2 = () => labChart($('labIntraFig'), lines, I.days, ''); d2(); $('labIntraFig')._draw = d2;
+    $('labIntraList').innerHTML = lines.sort((a, b) => b.end - a.end).map(r => `<li><div class="lab-static"><i style="background:var(--${r.tone})"></i><span><b>${esc(r.name)}</b><small>${esc(`${labPct(r.total)} · worst drop ${labPct(r.max_dd)} · ${r.trades.toLocaleString()} trades · ${Math.round((r.win || 0) * 100)}% won`)}</small><small class="lab-desc">${esc(r.desc)}</small></span><strong class="${r.total >= 0 ? '' : 'down'}">${esc(labUsd(r.end))}</strong></div></li>`).join('');
+  }
+  $('labFoot').textContent = `Each strategy uses standard textbook settings (nothing tuned to this data), decides at the close and trades the next day, and pays ${(labDoc.cost * 100).toFixed(2)}% per buy or sell. The money is split evenly across the stocks, and stocks join when their history starts. Taxes are ignored. Backtests flatter strategies; even a winner here has to prove itself in practice trading. Refreshed once a market day.`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('#labWin button, #labList [data-lk]'); if (!b) return;
+  if (b.dataset.w) labWin = b.dataset.w; else labSel = labSel === b.dataset.lk ? '' : b.dataset.lk;
+  renderLab();
+});
+['labFig', 'labIntraFig'].forEach(id => new ResizeObserver(() => { const el = $(id); if (el._draw) el._draw(); }).observe($(id)));
 function renderBot() {
+  if (!labDoc && !labLoading) loadLab();
   renderFocusBar();
   buildCore();
   if (!core.ring.length) updateLive();
