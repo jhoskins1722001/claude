@@ -13,11 +13,11 @@ from stockbot import predict
 
 PATTERNS = {
     "near_high": ("Near its 1-year high", "up", "Trading within 3% of its highest price of the past year."),
-    "strong_up": ("Strong uptrend", "up", "Above its 1-year average, up over 3 months, and still rising this week."),
+    "strong_up": ("Strong uptrend", "up", "Above its 200-day average, up over 3 months, and still rising this week."),
     "pullback": ("Pullback in an uptrend", "mid", "The long-term trend is up, but it has dipped over the past week."),
     "bounce": ("Bounce in a downtrend", "mid", "The long-term trend is down, but it has bounced over the past week."),
-    "downtrend": ("Downtrend", "down", "Below its 1-year average and down over 3 months."),
-    "sideways": ("Sideways", "mid", "No clear direction across the week, 3 months and year."),
+    "downtrend": ("Downtrend", "down", "Below its 200-day average and down over 3 months."),
+    "sideways": ("Sideways", "mid", "No clear direction across the 1-week, 3-month and 1-year horizons."),
 }
 
 
@@ -116,11 +116,11 @@ def build(snap: dict, watch: dict, daily: dict, minutes: dict, history: list, na
         lines.append({"text": f"VOO is {_signed(voo['chg'])} {when} (at ${voo['last']:,.2f}). Today's range: ${voo['low']:,.2f} to ${voo['high']:,.2f}.", "tone": "up" if voo["chg"] >= 0 else "down", "tickers": ["VOO"]})
         lh = voo["last_hour"]
         if abs(lh) >= 0.001:
-            lines.append({"text": f"Over the last hour it has been {'climbing' if lh > 0 else 'slipping'} ({_signed(lh)}).", "tone": "up" if lh > 0 else "down", "tickers": []})
+            lines.append({"text": f"Over the last hour it is {'higher' if lh > 0 else 'lower'} ({_signed(lh)}).", "tone": "up" if lh > 0 else "down", "tickers": []})
     if sess:
         up = [t for t, r in sess.items() if r["chg"] > 0]
         dn = [t for t, r in sess.items() if r["chg"] < 0]
-        lines.append({"text": f"{len(up)} of {len(sess)} stocks on the list are up {'so far today' if live else 'in the latest session'}, {len(dn)} are down.", "tone": "up" if len(up) > len(dn) else "down" if len(dn) > len(up) else "mid", "tickers": []})
+        lines.append({"text": f"{len(up)} of {len(sess)} symbols on the watchlist are up {'so far today' if live else 'in the latest session'}, {len(dn)} are down.", "tone": "up" if len(up) > len(dn) else "down" if len(dn) > len(up) else "mid", "tickers": []})
         ranked = sorted(sess.items(), key=lambda kv: kv[1]["chg"])
         hi, lo = ranked[-1], ranked[0]
         if hi[1]["chg"] > 0:
@@ -152,8 +152,8 @@ def build(snap: dict, watch: dict, daily: dict, minutes: dict, history: list, na
     changes = []
     if prior:
         if prior.get("signal") and prior["signal"] != pred["signal"]:
-            word = {"BULLISH": "Leaning up", "BEARISH": "Leaning down"}
-            changes.append({"text": f"VOO's call changed from {word.get(prior['signal'], 'Mixed signals')} to {word.get(pred['signal'], 'Mixed signals')}.", "tone": "mid", "tickers": ["VOO"]})
+            word = {"BULLISH": "Bullish", "BEARISH": "Bearish"}
+            changes.append({"text": f"VOO's signal changed from {word.get(prior['signal'], 'Neutral')} to {word.get(pred['signal'], 'Neutral')}.", "tone": "mid", "tickers": ["VOO"]})
         for t in tickers:
             before, now = prior["stocks"].get(t, {}).get("s"), items.get(t, {}).get("trend_score")
             if before is None or now is None:
@@ -163,7 +163,7 @@ def build(snap: dict, watch: dict, daily: dict, minutes: dict, history: list, na
                 tone = "up" if b == "Rising" or (a == "Falling" and b == "Mixed") else "down"
                 changes.append({"text": f"{t} flipped from {a} to {b}.", "tone": tone, "tickers": [t]})
         if not changes:
-            changes.append({"text": f"No trend changes since {datetime.strptime(prior['date'], '%Y-%m-%d'):%b %-d}. Every stock kept its reading.", "tone": "mid", "tickers": []})
+            changes.append({"text": f"No trend changes since {datetime.strptime(prior['date'], '%Y-%m-%d'):%b %-d}. All symbols held their readings.", "tone": "mid", "tickers": []})
         sections.append({"title": f"What changed since {datetime.strptime(prior['date'], '%Y-%m-%d'):%b %-d}", "items": changes})
 
     # ---- streaks, calm vs choppy ----
@@ -184,7 +184,7 @@ def build(snap: dict, watch: dict, daily: dict, minutes: dict, history: list, na
             word = "calmer than usual" if ratio < 0.8 else "choppier than usual" if ratio > 1.25 else "about as calm as usual"
             mood_lines.append({"text": f"Day-to-day swings in VOO over the past month are {word} for the year.", "tone": "mid", "tickers": []})
     if mood_lines:
-        sections.append({"title": "Streaks and mood", "items": mood_lines})
+        sections.append({"title": "Streaks and volatility", "items": mood_lines})
 
     # ---- what to watch ----
     watch_lines = []
@@ -193,13 +193,13 @@ def build(snap: dict, watch: dict, daily: dict, minutes: dict, history: list, na
         if not r:
             continue
         if r["cross"] == "above":
-            watch_lines.append({"text": f"{t}: its 50-day average is about to cross above its 200-day average, often read as a turn up.", "tone": "up", "tickers": [t]})
+            watch_lines.append({"text": f"{t} is approaching a golden cross (50-day average nearing a cross above the 200-day).", "tone": "up", "tickers": [t]})
         elif r["cross"] == "below":
-            watch_lines.append({"text": f"{t}: its 50-day average is about to cross below its 200-day average, often read as a turn down.", "tone": "down", "tickers": [t]})
+            watch_lines.append({"text": f"{t} is approaching a death cross (50-day average nearing a cross below the 200-day).", "tone": "down", "tickers": [t]})
         if r["rsi"] >= 70:
-            watch_lines.append({"text": f"{t} rose fast lately (RSI {r['rsi']:.0f}) and could cool off.", "tone": "mid", "tickers": [t]})
+            watch_lines.append({"text": f"{t} is overbought (RSI {r['rsi']:.0f}); pullbacks are common from these levels.", "tone": "mid", "tickers": [t]})
         elif r["rsi"] <= 30:
-            watch_lines.append({"text": f"{t} fell fast lately (RSI {r['rsi']:.0f}) and could bounce.", "tone": "mid", "tickers": [t]})
+            watch_lines.append({"text": f"{t} is oversold (RSI {r['rsi']:.0f}); rebounds are common from these levels.", "tone": "mid", "tickers": [t]})
     if watch_lines:
         sections.append({"title": "What to watch", "items": watch_lines[:6]})
 
@@ -207,7 +207,7 @@ def build(snap: dict, watch: dict, daily: dict, minutes: dict, history: list, na
     ups = sum(1 for t in tickers if trend_word(items.get(t, {}).get("trend_score")) == "Rising")
     downs = sum(1 for t in tickers if trend_word(items.get(t, {}).get("trend_score")) == "Falling")
     tone = "up" if ups > downs + 2 else "down" if downs > ups + 2 else "mid"
-    mood = {"up": "Mostly positive", "down": "Mostly negative", "mid": "Mixed"}[tone]
+    mood = {"up": "Broadly positive", "down": "Broadly negative", "mid": "Mixed"}[tone]
     bits = [f"{mood} market. {ups} stocks trending up, {downs} trending down"]
     if voo:
         bits.append(f"VOO {_signed(voo['chg'])} {'today' if live else 'in the latest session'}")
@@ -280,7 +280,7 @@ def sp500_analysis(gspc: pd.DataFrame, vix: pd.DataFrame | None = None, rsp: pd.
         zone = "calm" if lv < 15 else "normal" if lv < 20 else "elevated" if lv < 30 else "high"
         out["vix"] = {"level": lv, "week_ago": wk, "zone": zone}
         drift = "rising" if lv > wk * 1.1 else "easing" if lv < wk * 0.9 else "steady"
-        lines.append({"text": f"Fear gauge (VIX) is {lv:.1f}, {zone}, and {drift} compared with a week ago.",
+        lines.append({"text": f"The VIX is {lv:.1f} ({zone}) and {drift} versus a week ago.",
                       "tone": "up" if zone in ("calm", "normal") and drift != "rising" else "down" if zone == "high" or drift == "rising" else "mid"})
     # breadth: equal-weight vs the usual cap-weighted index
     if rsp is not None and spy is not None:
@@ -288,7 +288,7 @@ def sp500_analysis(gspc: pd.DataFrame, vix: pd.DataFrame | None = None, rsp: pd.
         if a is not None and b is not None:
             gap = a - b; out["breadth_gap"] = gap
             if gap < -0.01:
-                txt = f"The rally is narrow: the average S&P stock ({'+' if a >= 0 else '−'}{abs(a) * 100:.1f}%) trailed the index ({'+' if b >= 0 else '−'}{abs(b) * 100:.1f}%) over the month, so a few giants are doing the lifting."
+                txt = f"The rally is narrow: the average S&P stock ({'+' if a >= 0 else '−'}{abs(a) * 100:.1f}%) trailed the index ({'+' if b >= 0 else '−'}{abs(b) * 100:.1f}%) over the month, so leadership is concentrated in the largest names."
             elif gap > 0.01:
                 txt = f"The move is broad: the average S&P stock ({'+' if a >= 0 else '−'}{abs(a) * 100:.1f}%) beat the index ({'+' if b >= 0 else '−'}{abs(b) * 100:.1f}%) over the month."
             else:
