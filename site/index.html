@@ -393,6 +393,29 @@ html.noanim .tape div,html .tape.still div{animation:none;padding-left:16px}
 .pp-chart{height:64px;margin:8px 0 2px}.pp-chart svg{width:100%;height:100%;display:block}.pp-key{display:flex;gap:12px;font-size:12px;color:var(--mute)}.pp-key i{display:inline-block;width:10px;height:2px;vertical-align:middle;margin-right:4px}
 .pp-list{list-style:none;margin:8px 0 0;padding:0;font-size:14px}.pp-list li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.pp-list a{color:inherit;text-decoration:none;font-weight:600}.pp-list em{font-style:normal;color:var(--mute);font-size:12px}
 .pp-warn{color:var(--gold);font-size:13px;margin:6px 0 0}
+.mk-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 14px}
+.re-big{font-size:30px;font-weight:800;letter-spacing:-.02em;margin:2px 0 0}.re-big small{font-size:14px;font-weight:600;color:var(--mute);margin-left:6px}
+.re-checks{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}.re-checks span{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line)}.re-checks .ok{color:var(--up);border-color:color-mix(in srgb,var(--up) 40%,transparent)}.re-checks .no{color:var(--down);border-color:color-mix(in srgb,var(--down) 40%,transparent)}
+.re-tabs{margin:0 0 12px}
+.re-sec{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 16px 6px;margin-bottom:12px}.re-sec h3{margin:0 0 10px}
+.re-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 10px;padding:0 0 10px}.re-grid .full{grid-column:1/-1}
+.re-grid label{color:var(--ink);font-weight:600;font-size:13px}.re-grid textarea{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:8px 12px;width:100%;resize:vertical}
+.fx{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden}.fx:focus-within{border-color:var(--ink)}
+.fx input{border:0;min-width:0;flex:1;box-shadow:none!important;padding:8px 8px}.fx i{font-style:normal;color:var(--mute);font-size:13px;padding:0 10px;white-space:nowrap}.fx i:first-child{padding-right:0}
+label.tg{display:flex!important;justify-content:flex-start;align-items:center;gap:10px;font-weight:500!important;font-size:15px!important;cursor:pointer;padding:4px 0}
+label.tg input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}label.tg .tog{width:40px;height:24px;border-radius:12px;background:var(--line);position:relative;flex:none;transition:background .2s}
+label.tg .tog::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}
+label.tg input:checked+.tog{background:var(--up)}label.tg input:checked+.tog::after{transform:translateX(16px)}label.tg input:focus-visible+.tog{outline:2px solid var(--ink);outline-offset:2px}
+details.opt{border-top:1px solid var(--line);margin-top:2px}details.opt summary{list-style:none;cursor:pointer;padding:12px 0;font-weight:700;font-size:14px;display:flex;justify-content:space-between}details.opt summary::-webkit-details-marker{display:none}
+details.opt summary em{font-style:normal;color:var(--mute);font-weight:600}details.opt summary::after{content:"⌄";color:var(--mute)}details.opt[open] summary::after{content:"⌃"}
+.re-photo{display:flex;align-items:center;gap:10px}.re-photo img{width:96px;height:72px;object-fit:cover;border-radius:10px}.re-photo button{min-height:36px;padding:0 12px;border:1px solid var(--line);background:none;color:var(--ink)}
+.re-go{width:100%;border:0;background:var(--slab);color:var(--slabInk);font-weight:800;margin:4px 0 14px}
+.re-head{display:flex;gap:12px;align-items:center}.re-head img{width:72px;height:56px;object-fit:cover;border-radius:10px}
+.re-comps{list-style:none;margin:10px 0 0;padding:0}.re-comps li{display:grid;grid-template-columns:minmax(0,1fr) auto 28px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.re-comps li.off{opacity:.4}.re-comps em{display:block;font-style:normal;color:var(--mute);font-size:12px}.re-comps li>span:nth-child(2){text-align:right}.re-comps button{min-height:0;border:0;background:none;color:var(--mute);font-size:18px}
+.re-proj{width:100%;font-size:12px;border-collapse:collapse}.re-proj th,.re-proj td{padding:7px 3px;text-align:right;white-space:nowrap;border-top:1px solid var(--line)}.re-proj th:first-child,.re-proj td:first-child{text-align:left}.re-proj thead th{color:var(--mute);font-weight:600;border-top:0}
+.re-saverow{display:flex;gap:8px}.re-saverow button{padding:0 18px;border:0;background:var(--slab);color:var(--slabInk);font-weight:800}
+.re-deal{display:inline-flex;align-items:center;gap:6px}.re-deal button{min-height:0;padding:0 4px;border:0;background:none;color:var(--mute);font-size:16px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:8px;margin:10px 0}
 .tiles div{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--bg)}
 .tiles span{display:block;font-size:12px;color:var(--mute)}
@@ -501,7 +524,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <a class="press" href="#stocks" data-v="stocks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Stocks</a>
   <a class="press botTab" href="#bot" data-v="bot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><circle cx="4.5" cy="6" r="1.6"/><circle cx="19.5" cy="6" r="1.6"/><circle cx="4.5" cy="18" r="1.6"/><circle cx="19.5" cy="18" r="1.6"/><path d="M6 7l3.5 3M18 7l-3.5 3M6 17l3.5-3M18 17l-3.5-3"/></svg>Bot</a>
   <a class="press" href="#trades" data-v="trades"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M8 6V4h8v2M3 12h18"/></svg>My trades</a>
-  <a class="press" href="#history" data-v="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Reports</a>
+  <a class="press" href="#history" data-v="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Markets</a>
 </nav>
 
 <main class="pad"><div class="wrap">
@@ -606,8 +629,17 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
 </section>
 
 <section class="view" id="v-history" hidden>
-  <h1>Daily reports</h1>
-  <p class="mute small x" style="margin-top:-4px">The bot keeps one report per trading day. Tap a day to read it.</p>
+  <div class="mk-top"><h1 style="margin:0">Markets</h1><span class="range" data-mk role="group" aria-label="Market"><button type="button" data-p="spx" aria-pressed="true">S&amp;P 500</button><button type="button" data-p="re" aria-pressed="false">Real estate</button></span></div>
+  <div id="mkSpx">
+  <div class="panel spx" id="spxPanel" hidden>
+        <div class="spx-top"><h3 style="margin:0">S&amp;P 500 analysis</h3><span class="mute small" id="spxAsOf"></span></div>
+        <div class="spx-top" style="margin-top:6px"><b id="spxLevel"></b><span class="trend" id="spxTone"></span></div>
+        <div class="retgrid" id="spxRet"></div>
+        <div class="report"><ul id="spxLines"></ul></div>
+        <h4 style="margin:14px 0 2px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)">Sectors, past month</h4>
+        <div class="secbars" id="spxSec"></div>
+      </div>
+  <h2 style="margin-top:22px">Daily reports</h2>
   <ul class="daylist" id="dayList"></ul>
   <h2 style="margin-top:26px">VOO signal history</h2>
   <div class="scroll"><table><thead><tr><th>Date</th><th>Call</th><th class="hn">Trend</th><th class="n">1M</th><th class="n">VOO</th><th class="n hn">NVDA</th></tr></thead><tbody id="runs"></tbody></table></div>
@@ -615,6 +647,17 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
     <details class="nums" style="margin:0;border:0;padding:0"><summary>About this app</summary>
     <p class="small">Built for Olympus Acquisitions. The bot scans VOO and every stock on the watchlist every 15 minutes while the market is open, using 5-minute prices, and retrains its forecasts each time. Your trades and your watchlist are private to you. There is no brokerage connection, so nothing here can place an order.</p>
     <p class="small mute" style="margin:0">Not financial advice. Short-term moves are close to random.</p></details>
+  </div>
+  </div>
+  <div id="mkRe" hidden>
+    <div class="re-tabs"><span class="range" data-re-tab role="group" aria-label="Analysis"><button type="button" data-t="rental" aria-pressed="true">Rental</button><button type="button" data-t="wholesale" aria-pressed="false">Wholesale</button></span></div>
+    <div id="reRental"><div class="re-in" id="reForm"></div><button class="press rp re-go" id="reFinish" type="button">Finish analysis</button><div id="reReport" class="re-report" hidden></div></div>
+    <div id="reWhole" hidden><div class="panel" id="whSum"></div><div class="re-in" id="whForm"></div><div class="panel" id="whComps" style="margin-top:14px"></div></div>
+    <div class="panel re-save" style="margin-top:14px">
+      <div class="re-saverow"><input id="reName" maxlength="40" placeholder="Save as… (defaults to address)" aria-label="Deal name"><button class="press rp" id="reSaveBtn" type="button">Save</button></div>
+      <div class="chips" id="reDeals" style="margin-top:10px"></div>
+      <p class="small mute" style="margin:8px 0 0">Deals are saved on this device only. Estimates, not advice.</p>
+    </div>
   </div>
 </section>
 
@@ -633,14 +676,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
       <div class="fig" id="vooFig"></div>
       <div class="stylebar"><span class="range" data-style role="group" aria-label="Chart style"><button type="button" data-s="line" aria-pressed="true">Line</button><button type="button" data-s="candle" aria-pressed="false">Candles</button></span><span class="mute small x" id="vooKey"></span></div>
       <div class="stats" id="vooStats"></div>
-      <div class="panel spx" id="spxPanel" hidden>
-        <div class="spx-top"><h3 style="margin:0">S&amp;P 500 analysis</h3><span class="mute small" id="spxAsOf"></span></div>
-        <div class="spx-top" style="margin-top:6px"><b id="spxLevel"></b><span class="trend" id="spxTone"></span></div>
-        <div class="retgrid" id="spxRet"></div>
-        <div class="report"><ul id="spxLines"></ul></div>
-        <h4 style="margin:14px 0 2px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)">Sectors, past month</h4>
-        <div class="secbars" id="spxSec"></div>
-      </div>
+      <a class="back press" href="#history" style="margin:12px 0 0;padding:6px 0;color:var(--ink)">S&amp;P 500 analysis ›</a>
     </div>
     <div class="panel">
       <h3>Why the bot thinks this</h3>
@@ -725,7 +761,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <div class="stats" id="sStats" hidden></div>
 </section>
 
-<footer>Site updated Dec 2, 8:06 AM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
+<footer>Site updated Dec 2, 8:19 AM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
 </div></main>
 
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
@@ -869,6 +905,7 @@ function parseRoute() {
   const h = decodeURIComponent(location.hash.slice(1));
   if (h.startsWith('s/')) { const t = normTick(h.slice(2)); if (TICK_RE.test(t)) return {v: 'stock', t}; }
   if (h === 'nvda') return {v: 'stock', t: 'NVDA'};
+  if (h === 'markets' || h === 'realestate') { if (h === 'realestate') mkPane = 're'; return {v: 'history'}; }
   return {v: [...TABS, 'voo'].includes(h) ? h : 'today'};
 }
 function applyRoute() {
@@ -885,6 +922,233 @@ function applyRoute() {
   window.scrollTo(0, 0);
   renderCurrent();
 }
+
+/* ---------- Markets: S&P 500 | Real estate ---------- */
+let mkPane = 'spx';
+try { if (localStorage.getItem('mkPane') === 're') mkPane = 're'; } catch (e) {}
+function renderMarkets() {
+  document.querySelectorAll('[data-mk] button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === mkPane)));
+  $('mkSpx').hidden = mkPane !== 'spx'; $('mkRe').hidden = mkPane !== 're';
+  if (mkPane === 'spx') { renderSpx(); renderRuns(); } else renderRE(reBuilt === reTab ? false : true);
+}
+document.querySelectorAll('[data-mk] button').forEach(b => b.addEventListener('click', () => {
+  mkPane = b.dataset.p; try { localStorage.setItem('mkPane', mkPane); } catch (e) {}
+  renderMarkets();
+}));
+
+// Real estate: a rental property report (BiggerPockets-style inputs) and a wholesale deal check (70% rule + comps).
+const RE_DEF = {
+  addr: '', beds: 0, baths: 0, sqft: 0, year: 0, notes: '', photo: '',
+  price: 0, rehabOn: 0, rehab: 0, arv: 0, closing: 0, itemOn: 0, ciTitle: 0, ciLender: 0, ciInsp: 0, ciOther: 0, app: 3,
+  cash: 0, down: 20, rate: 7.21, term: 30, points: 0,
+  rent: 0, incOn: 0, u1: 0, u2: 0, u3: 0, u4: 0, oinc: 0, rg: 2,
+  tax: 0, taxPer: 'yr', ins: 0, insPer: 'yr', rep: 5, capex: 5, vac: 5, mgmt: 0, elec: 0, gas: 0, water: 0, hoa: 0, garb: 0, oexp: 0, eg: 2, sell: 6,
+  wArv: 0, wRep: 0, wRule: 70, wFee: 10000, wAsk: 0, compMode: 'close', comps: [],
+};
+const RE_TEXT = new Set(['addr', 'notes', 'photo', 'taxPer', 'insPer', 'compMode']);
+let reIn = JSON.parse(JSON.stringify(RE_DEF)), reDeals = [], reTab = 'rental', reDone = false;
+function reLoad(v) {
+  const o = JSON.parse(JSON.stringify(RE_DEF));
+  if (v && typeof v === 'object') Object.keys(RE_DEF).forEach(k => {
+    if (k === 'comps') { if (Array.isArray(v.comps)) o.comps = v.comps.filter(c => c && typeof c === 'object').slice(0, 40).map(c => ({a: String(c.a || '').slice(0, 80), bd: +c.bd || 0, ba: +c.ba || 0, sf: +c.sf || 0, p: +c.p || 0, d: String(c.d || '').slice(0, 10), mi: +c.mi || 0})); }
+    else if (RE_TEXT.has(k)) { if (typeof v[k] === 'string') o[k] = v[k].slice(0, k === 'photo' ? 400000 : 400); }
+    else if (Number.isFinite(+v[k])) o[k] = +v[k];
+  });
+  return o;
+}
+try { reIn = reLoad(JSON.parse(localStorage.getItem('reInputs2') || 'null')); } catch (e) {}
+try { const d = JSON.parse(localStorage.getItem('reDeals') || '[]'); if (Array.isArray(d)) reDeals = d.filter(x => x && typeof x.name === 'string' && x.v).slice(0, 30); } catch (e) {}
+try { if (localStorage.getItem('reTab') === 'wholesale') reTab = 'wholesale'; } catch (e) {}
+const reSave = () => { try { localStorage.setItem('reInputs2', JSON.stringify(reIn)); localStorage.setItem('reDeals', JSON.stringify(reDeals)); } catch (e) {} };
+const money = v => num(v) === null ? '–' : (v < 0 ? '−$' : '$') + Math.round(Math.abs(v)).toLocaleString();
+
+/* form pieces */
+const fx = (k, pre, suf, attrs = '') => `<span class="fx">${pre ? `<i>${pre}</i>` : ''}<input type="number" inputmode="decimal" step="any" data-k="${k}" value="${reIn[k] ? esc(reIn[k]) : ''}" placeholder="0"${attrs}>${suf ? `<i>${suf}</i>` : ''}</span>`;
+const F = (k, label, pre = '$', suf = '', attrs = '', full = false) => `<label${full ? ' class="full"' : ''}>${esc(label)}${fx(k, pre, suf, attrs)}</label>`;
+const P = (k, label) => F(k, label, '', '%');
+const M = (k, label) => F(k, label, '$', 'per month');
+const SW = (k, label) => `<label class="tg"><input type="checkbox" data-k="${k}"${reIn[k] ? ' checked' : ''}><span class="tog"></span>${esc(label)}</label>`;
+const PER = k => `<select data-k="${k}" aria-label="Period"><option value="yr"${reIn[k] === 'yr' ? ' selected' : ''}>Annual</option><option value="mo"${reIn[k] === 'mo' ? ' selected' : ''}>Monthly</option></select>`;
+const OPT = (title, body, open) => `<details class="opt"${open ? ' open' : ''}><summary><span><em>Optional</em> ${esc(title)}</span></summary><div class="re-grid">${body}</div></details>`;
+const SEC = (title, body) => `<section class="re-sec"><h3>${esc(title)}</h3><div class="re-grid">${body}</div></section>`;
+
+function rentalFormHtml() {
+  const x = reIn;
+  return SEC('Property', `<label class="full">Property address<input type="text" data-k="addr" value="${esc(x.addr)}" placeholder="123 Main St, City, State" maxlength="120"></label>`
+      + `<div class="full">${OPT('Features, notes & photo', F('beds', 'Bedrooms', '') + F('baths', 'Bathrooms', '') + F('sqft', 'Square feet', '') + F('year', 'Year built', '')
+        + `<label class="full">Notes<textarea data-k="notes" rows="2" maxlength="400">${esc(x.notes)}</textarea></label>`
+        + `<label class="full">Photo<input type="file" accept="image/*" id="rePhoto"></label>${x.photo ? `<div class="full re-photo"><img src="${esc(x.photo)}" alt="Property photo"><button type="button" id="rePhotoDel">Remove</button></div>` : ''}`)}</div>`)
+    + SEC('Purchase', F('price', 'Purchase price', '$', '', '', true) + `<div class="full">${SW('rehabOn', 'I will be rehabbing this property')}</div>`
+      + (x.rehabOn ? F('rehab', 'Rehab cost') + F('arv', 'After repair value') : '')
+      + (x.itemOn ? '' : F('closing', 'Closing costs', '$', '', '', true)) + `<div class="full">${SW('itemOn', 'Itemize closing costs')}</div>`
+      + (x.itemOn ? F('ciTitle', 'Title & escrow') + F('ciLender', 'Lender fees') + F('ciInsp', 'Inspection & appraisal') + F('ciOther', 'Other') : '')
+      + `<div class="full">${OPT('Property value growth', F('app', 'Value growth / year', '', '%', '', true))}</div>`)
+    + SEC('Financing', `<div class="full">${SW('cash', 'Purchasing with cash')}</div>`
+      + (x.cash ? '' : `<label>Down payment${fx('downUsd', '$', '', '')}</label>${P('down', 'Down payment')}${P('rate', 'Interest rate')}${F('term', 'Loan term', '', 'years')}${P('points', 'Points')}`))
+    + SEC('Rental income', (x.incOn ? F('u1', 'Unit 1 rent') + F('u2', 'Unit 2 rent') + F('u3', 'Unit 3 rent') + F('u4', 'Unit 4 rent') + F('oinc', 'Other income / mo') : F('rent', 'Gross monthly income', '$', '', '', true))
+      + `<div class="full">${SW('incOn', 'Break down income by unit')}</div><div class="full">${OPT('Income growth', F('rg', 'Rent growth / year', '', '%', '', true))}</div>`)
+    + SEC('Expenses', `<label>Property taxes${fx('tax', '$', '')}</label><label>&nbsp;${PER('taxPer')}</label><label>Insurance${fx('ins', '$', '')}</label><label>&nbsp;${PER('insPer')}</label>`
+      + P('rep', 'Repairs & maintenance') + P('capex', 'Capital expenditures') + P('vac', 'Vacancy') + P('mgmt', 'Management')
+      + `<p class="full mute small" style="margin:-2px 0 4px">Percentages are of gross monthly income.</p>`
+      + M('elec', 'Electricity') + M('gas', 'Gas') + M('water', 'Water & sewer') + M('hoa', 'HOA fees') + M('garb', 'Garbage') + M('oexp', 'Other')
+      + `<div class="full">${OPT('Expense growth & selling costs', P('eg', 'Expense growth / year') + P('sell', 'Selling costs'))}</div>`);
+}
+
+function reCalc(x) {
+  const closing = x.itemOn ? x.ciTitle + x.ciLender + x.ciInsp + x.ciOther : x.closing;
+  const rehab = x.rehabOn ? x.rehab : 0, arv = x.rehabOn && x.arv ? x.arv : x.price;
+  const loan = x.cash ? 0 : x.price * (1 - x.down / 100), r = x.rate / 1200, n = Math.max(1, Math.round(x.term * 12));
+  const pi = loan > 0 ? (r ? loan * r / (1 - Math.pow(1 + r, -n)) : loan / n) : 0;
+  const cashIn = x.price - loan + closing + rehab + loan * x.points / 100;
+  const inc = x.incOn ? x.u1 + x.u2 + x.u3 + x.u4 + x.oinc : x.rent;
+  const tax = x.taxPer === 'mo' ? x.tax : x.tax / 12, ins = x.insPer === 'mo' ? x.ins : x.ins / 12;
+  const pctx = (x.vac + x.rep + x.capex + x.mgmt) / 100, fixedMo = tax + ins + x.elec + x.gas + x.water + x.hoa + x.garb + x.oexp;
+  const opex = fixedMo + inc * pctx, noi = inc - opex, cf = noi - pi;
+  const lines = [['Taxes', tax], ['Insurance', ins], ['Repairs', inc * x.rep / 100], ['Capital expenditures', inc * x.capex / 100], ['Vacancy', inc * x.vac / 100], ['Management', inc * x.mgmt / 100],
+    ['Electricity', x.elec], ['Gas', x.gas], ['Water & sewer', x.water], ['HOA', x.hoa], ['Garbage', x.garb], ['Other', x.oexp]].filter(l => l[1]);
+  const bal = m => { if (!(loan > 0)) return 0; if (!r) return Math.max(0, loan - pi * m); return Math.max(0, loan * Math.pow(1 + r, m) - pi * (Math.pow(1 + r, m) - 1) / r); };
+  const rows = []; let cum = 0; const flows = [-cashIn];
+  for (let y = 1; y <= 30; y++) {
+    const iy = inc * 12 * Math.pow(1 + x.rg / 100, y - 1), ey = fixedMo * 12 * Math.pow(1 + x.eg / 100, y - 1) + iy * pctx;
+    const debt = Math.min(12, Math.max(0, n - (y - 1) * 12)) * pi, cfy = iy - ey - debt;
+    cum += cfy; flows.push(cfy);
+    const val = arv * Math.pow(1 + x.app / 100, y), b = bal(Math.min(y * 12, n));
+    if ([1, 2, 3, 5, 10, 20, 30].includes(y)) {
+      const sale = val * (1 - x.sell / 100) - b, f = flows.slice(); f[f.length - 1] += sale;
+      rows.push({y, inc: iy, exp: ey, cf: cfy, equity: val - b, bal: b, val, profit: sale + cum - cashIn, irr: cashIn > 0 ? irr(f) : null});
+    }
+  }
+  return {closing, rehab, arv, loan, pi, cashIn, inc, opex, noi, cf, lines,
+    coc: cashIn > 0 ? cf * 12 / cashIn : null, cap: x.price ? noi * 12 / x.price : null, capArv: arv ? noi * 12 / arv : null,
+    dscr: pi ? noi / pi : null, one: (x.price + rehab) ? inc / (x.price + rehab) : null, fifty: inc * .5 - pi, rows};
+}
+function irr(f) {
+  const npv = k => f.reduce((a, v, i) => a + v / Math.pow(1 + k, i), 0);
+  let lo = -0.99, hi = 2;
+  if (!(npv(lo) * npv(hi) <= 0)) return null;
+  for (let i = 0; i < 90; i++) { const m = (lo + hi) / 2; if (npv(lo) * npv(m) <= 0) hi = m; else lo = m; }
+  return (lo + hi) / 2;
+}
+function reportHtmlRE(R) {
+  const x = reIn, c = (ok, l) => ok === null ? '' : `<span class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'} ${esc(l)}</span>`;
+  const feat = [x.beds && x.beds + ' bd', x.baths && x.baths + ' ba', x.sqft && x.sqft.toLocaleString() + ' sq ft', x.year && 'built ' + x.year].filter(Boolean).join(' · ');
+  return `<div class="panel"><div class="re-head">${x.photo ? `<img src="${esc(x.photo)}" alt="">` : ''}<div><h3 style="margin:0">${esc(x.addr || 'Rental property')}</h3><p class="mute small" style="margin:2px 0 0">${esc(feat || 'Rental property report')}</p></div></div>
+    <p class="re-big ${cls(R.cf)}">${esc(money(R.cf))}<small>cash flow / month</small></p>
+    <div class="tiles"><div><span>Cash-on-cash</span><b class="${cls(R.coc)}">${R.coc === null ? '–' : esc(pct(R.coc))}</b></div><div><span>Cap rate</span><b>${R.cap === null ? '–' : esc(pct(R.cap))}</b></div><div><span>Cash needed</span><b>${esc(money(R.cashIn))}</b></div><div><span>NOI / month</span><b class="${cls(R.noi)}">${esc(money(R.noi))}</b></div><div><span>Mortgage / month</span><b>${esc(money(R.pi))}</b></div><div><span>Expenses / month</span><b>${esc(money(R.opex))}</b></div></div>
+    <div class="re-checks">${c(R.one === null ? null : R.one >= .01, `1% rule ${R.one === null ? '' : (R.one * 100).toFixed(2) + '%'}`)}${c(R.inc ? R.fifty >= 0 : null, `50% rule ${money(R.fifty)}`)}${R.dscr === null ? '' : c(R.dscr >= 1.25, `DSCR ${R.dscr.toFixed(2)}`)}</div>
+    <details class="nums"><summary>Breakdown</summary><ul class="pp-list">
+      <li><span>Purchase price</span><b>${esc(money(x.price))}</b></li>${R.rehab ? `<li><span>Rehab</span><b>${esc(money(R.rehab))}</b></li><li><span>After repair value</span><b>${esc(money(R.arv))}</b></li>` : ''}
+      <li><span>Closing costs</span><b>${esc(money(R.closing))}</b></li><li><span>Loan</span><b>${esc(money(R.loan))}</b></li>${R.capArv !== null && R.rehab ? `<li><span>Cap rate on ARV</span><b>${esc(pct(R.capArv))}</b></li>` : ''}
+      <li><span>Income / month</span><b>${esc(money(R.inc))}</b></li>${R.lines.map(l => `<li><span>${esc(l[0])}</span><b>${esc(money(l[1]))}</b></li>`).join('')}
+    </ul></details></div>
+    <div class="panel" style="margin-top:14px"><h3 style="margin:0 0 6px">Projection</h3><div class="scroll"><table class="re-proj"><thead><tr><th>Year</th><th>Cash flow</th><th>Equity</th><th>If sold</th><th>Return/yr</th></tr></thead><tbody>${R.rows.map(w => `<tr><td>${w.y}</td><td class="${cls(w.cf)}">${esc(money(w.cf))}</td><td>${esc(money(w.equity))}</td><td class="${cls(w.profit)}">${esc(money(w.profit))}</td><td class="${cls(w.irr)}">${w.irr === null ? '–' : esc(pct(w.irr))}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+
+/* wholesale: 70% rule and comps */
+const median = a => { const s = a.slice().sort((p, q) => p - q), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null; };
+function compMatch(c) {
+  const x = reIn;
+  if (!x.beds && !x.baths) return true;
+  if (reIn.compMode === 'exact') return c.bd === x.beds && c.ba === x.baths;
+  const sfOk = !(x.sqft && c.sf) || Math.abs(c.sf - x.sqft) / x.sqft <= .2;
+  return Math.abs(c.bd - x.beds) <= 1 && Math.abs(c.ba - x.baths) <= 1 && sfOk;
+}
+function wCalc() {
+  const x = reIn, use = x.comps.filter(c => c.p > 0 && compMatch(c));
+  const ppsf = median(use.filter(c => c.sf > 0).map(c => c.p / c.sf));
+  const est = ppsf && x.sqft ? ppsf * x.sqft : median(use.map(c => c.p));
+  const arv = x.wArv || est || 0, mao = arv * x.wRule / 100 - x.wRep, offer = mao - x.wFee;
+  return {use, ppsf, est, arv, mao, offer, spread: x.wAsk ? offer - x.wAsk : null};
+}
+function wholesaleFormHtml() {
+  const x = reIn;
+  return SEC('Property', `<label class="full">Property address<input type="text" data-k="addr" value="${esc(x.addr)}" placeholder="123 Main St, City, State" maxlength="120"></label>` + F('beds', 'Bedrooms', '') + F('baths', 'Bathrooms', '') + F('sqft', 'Square feet', '') + F('wAsk', "Seller's asking price"))
+    + SEC('Deal', F('wArv', 'After repair value (blank = comps)') + F('wRep', 'Repair estimate') + P('wRule', 'Rule (% of ARV)') + F('wFee', 'Your wholesale fee'));
+}
+function wholesaleSumHtml(W) {
+  const ok = W.spread === null ? null : W.spread >= 0;
+  return `<h3 style="margin:0">Max offer</h3><p class="re-big ${W.offer > 0 ? '' : 'down'}">${esc(money(W.offer))}<small>to the seller</small></p>
+    <div class="tiles"><div><span>ARV ${reIn.wArv ? '' : '(comps)'}</span><b>${esc(money(W.arv))}</b></div><div><span>${esc(reIn.wRule)}% of ARV − repairs</span><b>${esc(money(W.mao))}</b></div><div><span>Your fee</span><b>${esc(money(reIn.wFee))}</b></div>${W.spread === null ? '' : `<div><span>vs asking</span><b class="${ok ? 'up' : 'down'}">${esc(money(W.spread))}</b></div>`}</div>
+    ${ok === null ? '' : `<div class="re-checks"><span class="${ok ? 'ok' : 'no'}">${ok ? '✓ Asking price fits' : '✗ Asking price too high'}</span></div>`}
+    <p class="mute small" style="margin:8px 0 0">Max offer = ARV × ${esc(reIn.wRule)}% − repairs − fee. An end buyer pays up to ${esc(money(W.mao))}.</p>`;
+}
+function compsHtml(W) {
+  const x = reIn;
+  return `<div class="row"><h3 style="margin:0">Comps</h3><span class="range" data-cm role="group" aria-label="Match"><button type="button" data-m="exact" aria-pressed="${x.compMode === 'exact'}">Same bd/ba</button><button type="button" data-m="close" aria-pressed="${x.compMode === 'close'}">Close</button></span></div>
+    <p class="mute small" style="margin:6px 0 0">${x.beds || x.baths ? `Subject ${x.beds || '?'} bd / ${x.baths || '?'} ba${x.sqft ? ' / ' + x.sqft.toLocaleString() + ' sq ft' : ''}. ${x.compMode === 'exact' ? 'Same beds and baths.' : 'Within 1 bed, 1 bath and 20% size.'}` : 'Add the subject\'s beds and baths to filter comps.'}</p>
+    <ul class="re-comps">${x.comps.map((c, i) => `<li class="${compMatch(c) ? '' : 'off'}"><span><b>${esc(c.a || 'Comp ' + (i + 1))}</b><em>${c.bd} bd · ${c.ba} ba${c.sf ? ' · ' + c.sf.toLocaleString() + ' sf' : ''}${c.mi ? ' · ' + c.mi + ' mi' : ''}${c.d ? ' · ' + esc(c.d) : ''}</em></span><span><b>${esc(money(c.p))}</b>${c.sf ? `<em>$${Math.round(c.p / c.sf)}/sf</em>` : ''}</span><button type="button" data-cdel="${i}" aria-label="Remove comp">×</button></li>`).join('') || '<li class="mute small">No comps yet.</li>'}</ul>
+    <details class="nums"><summary>Add a sold comp</summary><div class="re-grid" id="compAdd">
+      <label class="full">Address<input type="text" data-c="a" maxlength="80" placeholder="45 Elm St"></label>
+      <label>Beds<input type="number" inputmode="decimal" data-c="bd"></label><label>Baths<input type="number" inputmode="decimal" step="0.5" data-c="ba"></label>
+      <label>Square feet<input type="number" inputmode="decimal" data-c="sf"></label><label>Sold price<span class="fx"><i>$</i><input type="number" inputmode="decimal" data-c="p"></span></label>
+      <label>Sold date<input type="date" data-c="d"></label><label>Distance (mi)<input type="number" inputmode="decimal" step="0.1" data-c="mi"></label>
+      <button class="press rp re-go full" type="button" id="compAddBtn">Add comp</button></div></details>
+    ${W.use.length ? `<p class="small" style="margin:10px 0 0"><b>${W.use.length}</b> matching · median ${W.ppsf ? '$' + Math.round(W.ppsf) + '/sf' : money(W.est)} · ARV estimate <b>${esc(money(W.est))}</b></p>` : ''}`;
+}
+
+/* render + events */
+let reBuilt = '';
+function renderRE(force) {
+  document.querySelectorAll('[data-re-tab] button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === reTab)));
+  $('reRental').hidden = reTab !== 'rental'; $('reWhole').hidden = reTab !== 'wholesale';
+  // rebuild the form only when its layout changes, so background refreshes never interrupt typing
+  if (force !== false && (force || reBuilt !== reTab)) {
+    if (reTab === 'rental') { $('reForm').innerHTML = rentalFormHtml(); syncDown(); } else $('whForm').innerHTML = wholesaleFormHtml();
+    reBuilt = reTab;
+  }
+  reUpdate(); renderDeals();
+}
+function syncDown() { const e = document.querySelector('#reForm [data-k="downUsd"]'); if (e && document.activeElement !== e) e.value = reIn.price ? Math.round(reIn.price * reIn.down / 100) : ''; }
+function reUpdate() {
+  if (reTab === 'rental') { $('reReport').hidden = !reDone; if (reDone) $('reReport').innerHTML = reportHtmlRE(reCalc(reIn)); }
+  else { const W = wCalc(); $('whSum').innerHTML = wholesaleSumHtml(W); $('whComps').innerHTML = compsHtml(W); }
+}
+function renderDeals() {
+  $('reDeals').innerHTML = reDeals.map((d, i) => `<span class="chip re-deal"><button type="button" data-load="${i}" style="color:var(--ink);font-size:14px;font-weight:700">${esc(d.name)}</button><button type="button" data-del="${i}" aria-label="Delete ${esc(d.name)}">×</button></span>`).join('');
+}
+function onReInput(e) {
+  const t = e.target, k = t.dataset && t.dataset.k; if (!k) return;
+  if (k === 'downUsd') { const v = parseFloat(t.value); reIn.down = reIn.price && Number.isFinite(v) ? Math.round(v / reIn.price * 10000) / 100 : reIn.down; const d = document.querySelector('#reForm [data-k="down"]'); if (d) d.value = reIn.down; }
+  else if (t.type === 'checkbox') { reIn[k] = t.checked ? 1 : 0; reSave(); renderRE(true); return; }
+  else if (RE_TEXT.has(k)) reIn[k] = t.value;
+  else reIn[k] = Number.isFinite(parseFloat(t.value)) ? parseFloat(t.value) : 0;
+  if (k === 'price' || k === 'down') syncDown();
+  reSave(); reUpdate();
+}
+['reForm', 'whForm'].forEach(id => { $(id).addEventListener('input', onReInput); $(id).addEventListener('change', e => { if (e.target.tagName === 'SELECT') onReInput(e); }); });
+document.querySelectorAll('[data-re-tab] button').forEach(b => b.addEventListener('click', () => { reTab = b.dataset.t; try { localStorage.setItem('reTab', reTab); } catch (e) {} renderRE(true); }));
+$('reFinish').addEventListener('click', () => { reDone = true; reUpdate(); $('reReport').scrollIntoView({behavior: reduceMotion ? 'auto' : 'smooth', block: 'start'}); });
+$('reForm').addEventListener('change', e => {
+  if (e.target.id !== 'rePhoto' || !e.target.files || !e.target.files[0]) return;
+  const img = new Image(), url = URL.createObjectURL(e.target.files[0]);
+  img.onload = () => { const s = Math.min(1, 640 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); reIn.photo = c.toDataURL('image/jpeg', .72); URL.revokeObjectURL(url); reSave(); renderRE(true); };
+  img.src = url;
+});
+$('reForm').addEventListener('click', e => { if (e.target.id === 'rePhotoDel') { reIn.photo = ''; reSave(); renderRE(true); } });
+$('whComps').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.m) { reIn.compMode = b.dataset.m; reSave(); reUpdate(); return; }
+  if (b.dataset.cdel !== undefined) { reIn.comps.splice(+b.dataset.cdel, 1); reSave(); reUpdate(); return; }
+  if (b.id === 'compAddBtn') {
+    const g = k => { const el = document.querySelector(`#compAdd [data-c="${k}"]`); return el ? el.value : ''; };
+    const c = {a: g('a').trim().slice(0, 80), bd: +g('bd') || 0, ba: +g('ba') || 0, sf: +g('sf') || 0, p: +g('p') || 0, d: g('d').slice(0, 10), mi: +g('mi') || 0};
+    if (!c.p) { const el = document.querySelector('#compAdd [data-c="p"]'); if (el) el.focus(); return; }
+    reIn.comps.push(c); reIn.comps = reIn.comps.slice(-40); reSave(); reUpdate();
+    const d = document.querySelector('#whComps details'); if (d) d.open = true;
+  }
+});
+$('reSaveBtn').addEventListener('click', () => {
+  const name = $('reName').value.trim() || reIn.addr.trim() || `Deal ${reDeals.length + 1}`;
+  reDeals = [{name: name.slice(0, 40), v: JSON.parse(JSON.stringify(reIn))}, ...reDeals.filter(d => d.name !== name)].slice(0, 30);
+  $('reName').value = ''; reSave(); renderDeals();
+});
+$('reDeals').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.del !== undefined) { reDeals.splice(+b.dataset.del, 1); reSave(); renderDeals(); return; }
+  const d = reDeals[+b.dataset.load]; if (!d) return;
+  reIn = reLoad(d.v); reSave(); renderRE(true);
+});
 addEventListener('hashchange', applyRoute);
 
 /* ---------- charts ---------- */
@@ -1116,7 +1380,7 @@ function renderCurrent() {
   if (view === 'today') renderToday();
   else if (view === 'stocks') renderStocks();
   else if (view === 'trades') renderTrades();
-  else if (view === 'history') renderRuns();
+  else if (view === 'history') renderMarkets();
   else if (view === 'voo') renderVoo();
   else if (view === 'stock') renderStock();
   else if (view === 'bot') renderBot();
@@ -1261,7 +1525,6 @@ function renderVoo() {
   $('score').textContent = (sc > 0 ? '+' : '') + sc; meter($('meter'), sc);
   $('checks').innerHTML = checksHtml(p.reasons);
   $('horizons').innerHTML = (e.horizons || []).map(h => `<tr><td>${h.horizon <= 7 ? '1W' : h.horizon <= 31 ? '1M' : '1Y'}</td><td class="n">${pct(h.prob_up)}</td><td class="n">${pct(h.accuracy)}</td><td class="n">${pct(h.baseline)}</td></tr>`).join('');
-  renderSpx();
   $('edgeNote').textContent = b && num(b.accuracy) !== null ? `Tested on ${Math.round(b.n_predictions)} past calls it never trained on: right ${pct(b.accuracy)} of the time, versus ${pct(b.baseline_accuracy)} for simply assuming VOO rises.` : '';
 }
 let chartOpts = {scrub: true, vol: true, base: true};
