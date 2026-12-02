@@ -1,7 +1,7 @@
 # Refreshes the Olympus Stockbot website with new market data.
 # Every 15 minutes on weekdays during US market hours (9:30 AM-4:30 PM Eastern) GitHub runs the
 # full bot; outside those hours it runs hourly and refreshes Bitcoin only (stocks stop at the close).
-# Each run rebuilds site/, deploys it to Netlify, and pushes it.
+# Each run rebuilds site/ and pushes it.
 name: Refresh Olympus Stockbot
 
 on:
@@ -48,13 +48,6 @@ jobs:
           cp site/data/reports.json data/snapshot/reports.json 2>/dev/null || true
           python -m stockbot snapshot
           SITE_URL=https://olympus-stockbot.netlify.app python scripts/build_site.py
-
-      # Sends the new site straight to Netlify (skipped until the NETLIFY_AUTH_TOKEN secret is added).
-      - name: Deploy to Netlify
-        if: steps.gate.outputs.run == 'true'
-        env:
-          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-        run: bash scripts/deploy_netlify.sh
 
       - name: Publish
         if: steps.gate.outputs.run == 'true'
