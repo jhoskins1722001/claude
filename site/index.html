@@ -445,6 +445,7 @@ b.s3{color:var(--s3)}b.s2{color:var(--s2)}
 .re-comps li.off{opacity:.4}.re-comps em{display:block;font-style:normal;color:var(--mute);font-size:12px}.re-comps li>span:nth-child(2){text-align:right}.re-comps button{min-height:0;border:0;background:none;color:var(--mute);font-size:18px}
 .re-proj{width:100%;font-size:12px;border-collapse:collapse}.re-proj th,.re-proj td{padding:7px 3px;text-align:right;white-space:nowrap;border-top:1px solid var(--line)}.re-proj th:first-child,.re-proj td:first-child{text-align:left}.re-proj thead th{color:var(--mute);font-weight:600;border-top:0}
 .re-grid .addr{position:relative}.addr-drop{position:absolute;left:0;right:0;top:100%;margin:4px 0 0;z-index:40;list-style:none;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgb(0 0 0 / .28);text-align:left;font-weight:400}.addr-drop li[role=option]{display:grid;gap:1px;padding:10px 12px;border-radius:10px;cursor:pointer;color:var(--ink)}.addr-drop li[role=option] b{font-size:15px;font-weight:600}.addr-drop li[role=option] small{color:var(--mute);font-size:12.5px}.addr-drop li[aria-selected=true],.addr-drop li[role=option]:hover{background:var(--panel)}.addr-drop .addr-src{padding:6px 12px 4px;color:var(--mute);font-size:11px}
+.botline{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;font-size:13.5px;line-height:1.4}.botline[hidden]{display:none}.botbadge{flex:none;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--gold);color:#101418;font-weight:800;font-size:11px}
 .re-saverow{display:flex;gap:8px}.re-saverow button{padding:0 18px;border:0;background:var(--slab);color:var(--slabInk);font-weight:800}
 .re-deal{display:inline-flex;align-items:center;gap:6px}.re-deal button{min-height:0;padding:0 4px;border:0;background:none;color:var(--mute);font-size:16px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:8px;margin:10px 0}
@@ -765,6 +766,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
           <div class="readline"><b id="sRead">–</b><span id="sReadDate"></span></div>
           <div class="fig" id="sFig"></div>
           <div class="figbar" style="margin-top:8px"><span class="range tf" data-range role="group" aria-label="Time frame"><button type="button" data-r="MIN" aria-pressed="false">1D</button><button type="button" data-r="5D" aria-pressed="false">5D</button><button type="button" data-r="1M" aria-pressed="false">1M</button><button type="button" data-r="3M" aria-pressed="true">3M</button><button type="button" data-r="1Y" aria-pressed="false">1Y</button><button type="button" data-r="5Y" aria-pressed="false">5Y</button><button type="button" data-r="10Y" aria-pressed="false">10Y</button><button type="button" data-r="20Y" aria-pressed="false">20Y</button></span><span class="range" data-style role="group" aria-label="Chart style"><button type="button" data-s="line" aria-pressed="true">Line</button><button type="button" data-s="candle" aria-pressed="false">Candles</button></span></div>
+          <p class="botline" id="sBot" hidden></p>
           <p class="mute small x" style="margin:8px 0 0"><span id="sFigNote"></span><span id="sKey" hidden></span></p>
         </div>
         <div class="panel" id="sPos" hidden style="margin-bottom:14px">
@@ -806,7 +808,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <div class="stats" id="sStats" hidden></div>
 </section>
 
-<footer>Site updated Dec 2, 3:06 PM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
+<footer>Site updated Dec 2, 3:18 PM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
 </div></main>
 
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
@@ -1560,6 +1562,9 @@ function lineChart(box, series, opts) {
     series.forEach(r => keys.forEach(k => { const v = r[k]; if (num(v) !== null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }));
     if (candle) series.forEach(r => { if (num(r.l) !== null) lo = Math.min(lo, r.l); if (num(r.h) !== null) hi = Math.max(hi, r.h); });
     marks.forEach(t => { lo = Math.min(lo, t.price); hi = Math.max(hi, t.price); });
+    const intra = series[0].d.length > 10, lastD = series[series.length - 1].d;
+    const bot = (opts.bot || []).map(t => ({...t, k: intra ? t.at : t.at.slice(0, 10)}));  // trades after the last bar sit at the right edge
+    bot.forEach(t => { if (t.k >= first) { lo = Math.min(lo, t.price); hi = Math.max(hi, t.price); } });
     if (num(opts.baseline) !== null) { lo = Math.min(lo, opts.baseline); hi = Math.max(hi, opts.baseline); }
     const pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
     const band = (W - m.l - m.r) / series.length;
@@ -1590,6 +1595,22 @@ function lineChart(box, series, opts) {
       if (i === undefined) { i = series.findIndex(r => r.d >= t.date); if (i < 0) return; }
       const X = x(i), Y = y(t.price), up = t.side === 'BUY';
       s += `<path d="M${X} ${up ? Y - 1 : Y + 1}l-6 ${up ? 10 : -10}h12z" fill="var(--${up ? 'up' : 'down'})" stroke="var(--bg)"/>`;
+    });
+    // the practice bot: gold B / S badges, and a dashed line at its entry price while it holds
+    const bi = k => { const i = series.findIndex(r => r.d >= k); return i < 0 ? series.length - 1 : i; };
+    bot.forEach(t => {
+      if (t.side !== 'buy') return;
+      const ok = t.out ? (intra ? t.out.at : t.out.at.slice(0, 10)) : null;
+      if (ok && ok < first) return;
+      const x0 = t.k >= first ? x(bi(t.k)) : m.l, x1 = ok ? (ok > lastD ? W - m.r : x(bi(ok))) : W - m.r, Y = y(t.price);
+      if (!(Y >= m.t && Y <= H - m.b)) return;
+      s += `<line x1="${x0.toFixed(1)}" x2="${x1.toFixed(1)}" y1="${Y.toFixed(1)}" y2="${Y.toFixed(1)}" stroke="var(--gold)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+      if (!ok) s += `<text x="${(x1 - 4).toFixed(1)}" y="${(Y - 6).toFixed(1)}" text-anchor="end" style="fill:var(--gold);font-weight:700">Bot in ${usd(t.price)}</text>`;
+    });
+    bot.forEach(t => {
+      if (t.k < first) return;
+      const X = x(bi(t.k)), Y = y(t.price), b = t.side === 'buy';
+      s += `<g class="botmk"><circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="10" fill="var(--gold)" stroke="var(--bg)" stroke-width="2"/><text x="${X.toFixed(1)}" y="${(Y + 4.5).toFixed(1)}" text-anchor="middle" style="fill:#101418;font-weight:800;font-size:12px">${b ? 'B' : 'S'}</text></g>`;
     });
     const step = Math.max(1, Math.floor(series.length / (W < 520 ? 3 : 6)));
     const longView = ['5Y', '10Y', '20Y'].includes(rangeMode), fmt = longView ? {year: 'numeric'} : series.length <= 90 ? {month: 'short', day: 'numeric'} : {month: 'short'};
@@ -2050,6 +2071,25 @@ function evidenceHtml(t) {
 }
 // The practice account: pretend money the bot trades by itself on its odds, under fixed limits.
 const PP_WHY = {stop: 'stop −10%', trail: 'trailing stop', odds: 'odds fell'};
+/* The practice bot's trades in one stock, oldest first; each buy carries the sell that closed it (out). */
+function botTrades(t) {
+  const P = paperDoc; if (!P || !Array.isArray(P.trades)) return [];
+  const list = P.trades.filter(x => x.t === t && x.at && +x.px > 0).map(x => ({at: x.at, price: +x.px, side: x.side, qty: +x.qty, why: x.why, pl: x.pl})).sort((a, b) => a.at < b.at ? -1 : 1);
+  let open = null;
+  list.forEach(x => { if (x.side === 'buy') open = x; else if (open) { open.out = {at: x.at, price: x.price}; open = null; } });
+  return list;
+}
+function botWhen(at) { const d = new Date(at.replace(' ', 'T')); return d.toLocaleDateString(undefined, {month: 'short', day: 'numeric'}) + (at.length > 10 ? ', ' + d.toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'}) : ''); }
+function botLine(t, list, px) {
+  if (!list.length) return '';
+  const last = list[list.length - 1], held = paperDoc.positions && paperDoc.positions[t];
+  if (held && last.side === 'buy') {
+    const now = num(px) ?? held.px, r = now / last.price - 1, gain = (now - last.price) * last.qty;
+    return `<span class="botbadge">B</span><span><b>Bot bought</b> ${esc(botWhen(last.at))} at ${esc(usd(last.price))} · <b class="${cls(r)}">${r >= 0 ? '+' : '−'}${Math.abs(r * 100).toFixed(1)}% (${gain >= 0 ? '+' : '−'}$${Math.abs(Math.round(gain)).toLocaleString()})</b> · still holding</span>`;
+  }
+  const pl = num(last.pl);
+  return `<span class="botbadge">S</span><span><b>Bot sold</b> ${esc(botWhen(last.at))} at ${esc(usd(last.price))}${last.why ? ' · ' + esc(PP_WHY[last.why] || last.why) : ''}${pl !== null ? ` · <b class="${cls(pl)}">${pl >= 0 ? '+' : '−'}$${Math.abs(Math.round(pl)).toLocaleString()}</b>` : ''}</span>`;
+}
 function ppChart(rows) {
   if (!rows || rows.length < 2) return '';
   const all = rows.flatMap(r => [r[1], r[2]]), lo = Math.min(...all), hi = Math.max(...all), sp = hi - lo || 1, n = rows.length - 1;
@@ -2064,13 +2104,13 @@ function paperHtml() {
   const eq = Object.values(P.positions).reduce((a, p) => a + p.qty * p.px, 0) + P.cash;
   const pos = Object.entries(P.positions).sort((a, b) => b[1].qty * b[1].px - a[1].qty * a[1].px).map(([t, p]) => { const r = p.px / p.cost - 1;
     return `<li><a href="#s/${encodeURIComponent(t)}">${esc(t)}</a><span>${esc(pct(p.qty * p.px / eq))}</span><b class="${cls(r)}">${esc(sg(r))}</b></li>`; }).join('');
-  const tr = P.trades.slice(0, 5).map(x => `<li><span><b class="${x.side === 'buy' ? 'up' : 'down'}">${x.side === 'buy' ? 'Buy' : 'Sell'}</b> ${esc(x.t)}</span><em>${esc(PP_WHY[x.why] || x.why)}${x.pl !== undefined ? ' · ' + (x.pl >= 0 ? '+' : '−') + '$' + Math.abs(Math.round(x.pl)).toLocaleString() : ''}</em><em>${esc(x.at.slice(5).replace('-', '/'))}</em></li>`).join('');
+  const tr = P.trades.slice(0, 5).map(x => `<li><span><b class="${x.side === 'buy' ? 'up' : 'down'}">${x.side === 'buy' ? 'Buy' : 'Sell'}</b> <a href="#s/${encodeURIComponent(x.t)}">${esc(x.t)}</a></span><em>${esc(PP_WHY[x.why] || x.why)}${x.pl !== undefined ? ' · ' + (x.pl >= 0 ? '+' : '−') + '$' + Math.abs(Math.round(x.pl)).toLocaleString() : ''}</em><em>${esc(x.at.slice(5).replace('-', '/'))}</em></li>`).join('');
   return `<div class="pp-head"><h3 style="margin:0">Practice account</h3><span class="mute small">pretend $100k · since ${esc(since)}</span></div>
     <p class="pp-big">${esc(usd(S.equity).replace(/\.\d\d$/, ''))}<small class="${cls(S.ret)}">${esc(sg(S.ret))}</small></p>
     ${ppChart(rows)}
     <div class="tiles"><div><span>VOO</span><b class="${cls(S.bench_ret)}">${esc(sg(S.bench_ret))}</b></div><div><span>Today</span><b class="${cls(S.day_ret)}">${esc(sg(S.day_ret))}</b></div><div><span>Worst drop</span><b class="${S.max_dd < 0 ? 'down' : ''}">${esc(sg(S.max_dd))}</b></div></div>
     ${P.capped ? '<p class="pp-warn">Paused: down 3% today. No new buys until tomorrow.</p>' : ''}${S.strong_market === false ? '<p class="pp-warn">VOO under its 200-day average: max 4 positions.</p>' : ''}
-    ${pos ? `<details class="nums"><summary>Holding ${Object.keys(P.positions).length} · cash ${esc(pct(S.cash_pct))}</summary><ul class="pp-list">${pos}</ul></details>` : ''}
+    ${pos ? `<details class="nums"><summary>Holding ${Object.keys(P.positions).length} · cash ${esc(pct(S.cash_pct))}</summary><ul class="pp-list">${pos}</ul><p class="small mute" style="margin:8px 0 4px">Tap a stock to watch the bot\'s buy and sell on its chart.</p></details>` : ''}
     ${tr ? `<details class="nums" style="margin-top:0"><summary>Last trades${S.closed ? ` · ${S.wins}/${S.closed} wins` : ''}</summary><ul class="pp-list">${tr}</ul><p class="small mute" style="margin:10px 0 4px">Buys 1Y odds ≥ 75% · sells under 70% · stop −10% · trailing −15% · 3% daily cap · market hours only. Simulated.</p></details>` : ''}`;
 }
 function renderPaper() {
@@ -2104,9 +2144,11 @@ function renderStock() {
     if (i.series || ((rangeMode === '5D' || rangeMode === 'MIN') && (fiveDay(t) || minuteBars(t))) || longBars(t, 'm')) {
       const bars = rangeBars(['1M', '3M', '1Y'].includes(rangeMode) ? withLive(i.series, t) : i.series, t), lastBar = bars[bars.length - 1];
       $('sFigNote').textContent = rangeLabel();
-      lineChart($('sFig'), bars, {keys: ['c'], candle: chartStyle === 'candle', tone: true, volume: chartOpts.vol && rangeMode !== 'MIN' && rangeMode !== '5D', scrub: chartOpts.scrub, baseline: chartOpts.base && bars[0] ? (num(bars[0].o) ?? bars[0].c) : undefined, label: `${t} price`, legend: myTrades.length ? '▲ your buys · ▼ your sells' : '', marks: myTrades.map(x => ({date: x.date, price: x.price, side: x.side})), onScrub: r => readLine(r || lastBar)});
+      const botT = botTrades(t);
+      lineChart($('sFig'), bars, {bot: botT, keys: ['c'], candle: chartStyle === 'candle', tone: true, volume: chartOpts.vol && rangeMode !== 'MIN' && rangeMode !== '5D', scrub: chartOpts.scrub, baseline: chartOpts.base && bars[0] ? (num(bars[0].o) ?? bars[0].c) : undefined, label: `${t} price`, legend: myTrades.length ? '▲ your buys · ▼ your sells' : '', marks: myTrades.map(x => ({date: x.date, price: x.price, side: x.side})), onScrub: r => readLine(r || lastBar)});
       readLine(lastBar);
-    } else { $('sFigNote').textContent = ''; $('sRead').textContent = '–'; $('sReadDate').textContent = ''; $('sFig').innerHTML = `<div class="mute small" style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;border:1px dashed var(--line);border-radius:14px">The chart appears after the bot's next scan.</div>`; }
+      $('sBot').innerHTML = botLine(t, botT, i.price); $('sBot').hidden = !botT.length;
+    } else { $('sBot').hidden = true; $('sFigNote').textContent = ''; $('sRead').textContent = '–'; $('sReadDate').textContent = ''; $('sFig').innerHTML = `<div class="mute small" style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;border:1px dashed var(--line);border-radius:14px">The chart appears after the bot's next scan.</div>`; }
     $('sKey').textContent = chartStyle === 'candle' ? 'Green candle: closed higher; red: lower; wick: high and low.' : 'Dashed line: where this range started.';
     // detailed quote
     const ii = i.it, n = ii && Array.isArray(ii.c) ? ii.c.length : 0;
