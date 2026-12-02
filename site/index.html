@@ -69,15 +69,18 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 @keyframes rip{to{transform:scale(28);opacity:0}}
 
 /* header */
-header{position:sticky;top:env(safe-area-inset-top,0px);z-index:12;background:var(--bg);border-bottom:1px solid var(--line)}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:13;background:var(--bg);border-bottom:1px solid var(--line)}
 header .wrap{display:flex;align-items:center;gap:10px;min-height:58px}
 .brandmark{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
+.brandmark{background:none;border:0;padding:0;font:inherit;cursor:pointer;text-align:left}.brandmark .caret{font-size:9px;letter-spacing:0;margin-left:2px}
+.site-pick{position:relative}.site-menu{position:absolute;top:calc(100% + 8px);left:0;z-index:30;min-width:220px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 12px 32px rgb(0 0 0 / .28);display:grid;gap:2px}.site-menu[hidden]{display:none}.site-menu a{display:grid;padding:10px 12px;border-radius:10px;text-decoration:none;color:var(--ink)}.site-menu a small{color:var(--mute);font-size:12.5px}.site-menu a:hover,.site-menu a[aria-current=true]{background:var(--panel)}.site-menu a[aria-current=true] b::after{content:' ✓';color:var(--gold)}
+body.re-site nav.tabs,body.re-site .mk-top,body.re-site .status,body.re-site #liveRefresh{display:none}body.re-site{padding-bottom:env(safe-area-inset-bottom,0px)}body.re-site #setBtn{margin-left:auto}
 .brandmark .em{width:38px;height:38px;flex:none}
 .brandmark .wm{height:21px;width:auto;display:block}
 .brandmark .sub{display:block;font-size:10.5px;letter-spacing:.18em;color:var(--mute);margin-top:2px;text-transform:uppercase}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) header .wm{filter:invert(1)}}
 :root[data-theme=dark] header .wm{filter:invert(1)}
-@media(max-width:380px){.brandmark .sub{display:none}.brandmark .wm{height:17px}.brandmark .em{width:34px;height:34px}}
+@media(max-width:380px){.brandmark .wm{height:17px}.brandmark .em{width:34px;height:34px}}
 @media(min-width:720px){.brandmark .em{width:44px;height:44px}.brandmark .wm{height:25px}}
 .status{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);white-space:nowrap}
 @media(max-width:440px){#liveState{font-size:0}#liveState::after{content:attr(data-short);font-size:13px}.status{gap:6px}}
@@ -514,7 +517,8 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
 </div>
 
 <header class="pad"><div class="wrap">
-  <a class="brandmark" href="#today" aria-label="Olympus Acquisitions Stockbot home"><img class="em" src="brand/emblem.png" alt=""><span><img class="wm" src="brand/wordmark.png" alt="Olympus Acquisitions"><span class="sub">Stockbot</span></span></a>
+  <span class="site-pick"><button class="brandmark" id="siteBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Switch site"><img class="em" src="brand/emblem.png" alt=""><span><img class="wm" src="brand/wordmark.png" alt="Olympus Acquisitions"><span class="sub"><span id="siteName">Stockbot</span> <span class="caret" aria-hidden="true">▾</span></span></span></button>
+    <span class="site-menu" id="siteMenu" role="menu" hidden><a role="menuitem" href="#today" data-site="stock"><b>Stockbot</b><small>Stocks, bot &amp; trades</small></a><a role="menuitem" href="#realestate" data-site="re"><b>Real estate</b><small>Rentals &amp; wholesale</small></a></span></span>
   <span class="status"><span class="dot" id="liveDot"></span><span id="liveState">Loading</span></span>
   <button class="icon press" id="setBtn" type="button" aria-label="Settings" style="border:0;background:transparent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   <button class="icon press rp" id="liveRefresh" type="button" aria-label="Refresh prices" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg></button>
@@ -763,7 +767,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <div class="stats" id="sStats" hidden></div>
 </section>
 
-<footer>Site updated Dec 2, 8:27 AM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
+<footer>Site updated Dec 2, 8:31 AM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
 </div></main>
 
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
@@ -907,13 +911,20 @@ function parseRoute() {
   const h = decodeURIComponent(location.hash.slice(1));
   if (h.startsWith('s/')) { const t = normTick(h.slice(2)); if (TICK_RE.test(t)) return {v: 'stock', t}; }
   if (h === 'nvda') return {v: 'stock', t: 'NVDA'};
-  if (h === 'markets' || h === 'realestate') { if (h === 'realestate') mkPane = 're'; return {v: 'history'}; }
+  if (h === 'realestate') return {v: 'history', site: 're'};
+  if (h === 'markets') return {v: 'history'};
   return {v: [...TABS, 'voo'].includes(h) ? h : 'today'};
 }
 function applyRoute() {
   const r = parseRoute();
   if (r.v !== 'stocks' && view === 'stocks') editMode = false;
   view = r.v; currentStock = r.t || null; removeArmed = false;
+  site = r.site || 'stock'; mkPane = site === 're' ? 're' : 'spx';
+  try { localStorage.setItem('site', site); } catch (e) {}
+  document.body.classList.toggle('re-site', site === 're');
+  $('siteName').textContent = site === 're' ? 'Real estate' : 'Stockbot';
+  document.title = site === 're' ? 'Olympus Real Estate' : 'Olympus Stockbot';
+  document.querySelectorAll('#siteMenu a').forEach(a => a.setAttribute('aria-current', String(a.dataset.site === site)));
   ['today', 'stocks', 'trades', 'history', 'bot', 'voo', 'stock'].forEach(n => { $('v-' + n).hidden = n !== view; });
   if (view === 'bot') startCore(); else stopCore();
   const tab = view === 'stock' || view === 'voo' ? (view === 'stock' && holdingsMap()[currentStock] ? 'trades' : view === 'voo' ? 'today' : 'stocks') : view;
@@ -926,16 +937,21 @@ function applyRoute() {
 }
 
 /* ---------- Markets: S&P 500 | Real estate ---------- */
-let mkPane = 'spx';
-try { if (localStorage.getItem('mkPane') === 're') mkPane = 're'; } catch (e) {}
+let mkPane = 'spx', site = 'stock';
+// The logo switches between the two sites: Stockbot and Real estate. Opening with no link returns to the last one used.
+try { if (!location.hash && localStorage.getItem('site') === 're') history.replaceState(null, '', '#realestate'); } catch (e) {}
+const siteMenu = open => { $('siteMenu').hidden = !open; $('siteBtn').setAttribute('aria-expanded', String(open)); };
+$('siteBtn').addEventListener('click', e => { e.stopPropagation(); siteMenu($('siteMenu').hidden); });
+$('siteMenu').addEventListener('click', () => siteMenu(false));
+document.addEventListener('click', e => { if (!(e.target.closest && e.target.closest('.site-pick'))) siteMenu(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') siteMenu(false); });
 function renderMarkets() {
   document.querySelectorAll('[data-mk] button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === mkPane)));
   $('mkSpx').hidden = mkPane !== 'spx'; $('mkRe').hidden = mkPane !== 're';
   if (mkPane === 'spx') { renderSpx(); renderRuns(); } else renderRE(reBuilt === reTab ? false : true);
 }
 document.querySelectorAll('[data-mk] button').forEach(b => b.addEventListener('click', () => {
-  mkPane = b.dataset.p; try { localStorage.setItem('mkPane', mkPane); } catch (e) {}
-  renderMarkets();
+  if (b.dataset.p === 're') location.hash = '#realestate'; else if (mkPane !== 'spx') location.hash = '#markets';
 }));
 
 // Real estate: a rental property report (BiggerPockets-style inputs) and a wholesale deal check (70% rule + comps).
