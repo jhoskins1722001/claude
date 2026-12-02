@@ -171,6 +171,7 @@ p{margin:0 0 8px}
 details.nums{margin-top:12px;border-top:1px solid var(--line);padding-top:4px}
 details.nums summary{cursor:pointer;font-weight:700;font-size:14px;padding:10px 0;list-style:none;display:flex;justify-content:space-between}
 details.nums summary::-webkit-details-marker{display:none}
+.ro-more{margin:0;border-color:rgb(255 255 255 / .08)}.ro-more[open]>div{margin-bottom:8px}.ro-more summary{color:#cfd6dc}
 details.nums summary::after{content:"+";font-size:18px;line-height:1}
 details.nums[open] summary::after{content:"−"}
 .trend{font-size:12px;font-weight:700;white-space:nowrap}
@@ -285,6 +286,7 @@ html.noanim .tape div,html .tape.still div{animation:none;padding-left:16px}
 .status-card small{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#9aa6b1}
 .status-card b{display:block;font-size:15px;line-height:1.35;font-weight:600}
 .status-card .go{color:#9aa6b1;font-size:22px}
+.pm{margin-top:14px}.pm #hitBear{border-top:1px solid var(--line);margin-top:4px}
 .hitters{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);margin-top:14px}
 @media(min-width:720px){.hitters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .hit{border-radius:18px;padding:14px 14px 6px;border:1px solid var(--line)}
@@ -293,12 +295,12 @@ html.noanim .tape div,html .tape.still div{animation:none;padding-left:16px}
 .hit h3{display:flex;align-items:center;gap:8px;margin:0 0 2px}
 .hit h3 .tag{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;color:#fff;font-size:14px}
 .hit.bull .tag{background:var(--up)}.hit.bear .tag{background:var(--down)}
-.hit a{display:grid;grid-template-columns:minmax(0,1fr) 64px auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none}
-.hit a:first-of-type{border-top:0}
-.hit .t{font-weight:800}
-.hit .sub{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hit .mini{height:26px}
-.hit .big{font-weight:800;font-size:18px;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.hit a,.hr a{display:grid;grid-template-columns:minmax(0,1fr) 64px auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none}
+.hit a:first-of-type,.hr a:first-of-type{border-top:0}
+.hit .t,.hr .t{font-weight:800}
+.hit .sub,.hr .sub{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hit .mini,.hr .mini{height:26px}
+.hit .big,.hr .big{font-weight:800;font-size:18px;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 /* Bot tab: status report */
 .report h4{margin:16px 0 6px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .report h4:first-of-type{margin-top:6px}
@@ -506,16 +508,12 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
       <div class="mute small" id="cPfNote" style="margin-top:4px"></div>
     </a>
   </div>
-  <div class="hitters">
-    <div class="hit bull"><h3><span class="tag">▲</span>Hot streak</h3><p class="mute small x" style="margin:0 0 4px">Biggest gainers over the past month</p><p class="mute small s" style="margin:0 0 4px">Past month</p><div id="hitBull"></div></div>
-    <div class="hit bear"><h3><span class="tag">▼</span>Cold streak</h3><p class="mute small x" style="margin:0 0 4px">Biggest losers over the past month</p><p class="mute small s" style="margin:0 0 4px">Past month</p><div id="hitBear"></div></div>
+  <div class="panel pm">
+    <div class="row"><h3 style="margin:0">Past month</h3><a class="back press" href="#stocks" style="margin:0;padding:6px 10px;color:var(--ink)">All stocks ›</a></div>
+    <div class="hr" id="hitBull"></div><div class="hr" id="hitBear"></div>
   </div>
   <div class="cards" style="margin-top:14px">
-    <div class="panel">
-      <div class="row"><h3 style="margin:0">Biggest moves on your list</h3><span><button class="ghost press" id="editFromHome" type="button">Edit list</button> <a class="back press" href="#stocks" style="margin:0;padding:6px 10px;color:var(--ink)">See all ›</a></span></div>
-      <ul class="list" id="movers" style="margin-top:4px"></ul>
-    </div>
-    <div class="panel">
+    <div class="panel" id="pricesPanel" hidden>
       <div class="row"><h3 style="margin:0">Prices <span class="tier" id="tierBadge" hidden></span></h3>
         <label id="everyWrap" style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px" hidden>Update <select id="liveEvery" style="width:auto;min-height:38px;font-size:14px"><option value="0">Only when I tap ↻</option><option value="15000">Every 15 sec</option><option value="30000">Every 30 sec</option><option value="60000" selected>Every 1 min</option><option value="300000">Every 5 min</option></select></label>
       </div>
@@ -557,27 +555,28 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
     <div class="burst" id="burst" aria-live="polite"></div>
     <div class="fout" id="fout" aria-live="polite"></div>
     <div class="focus" id="focusBar" role="group" aria-label="Focus the core on"></div>
-    <div class="legend"><span><i style="background:#3ecf8e"></i>up</span><span><i style="background:#ff7a66"></i>down</span><span><i style="background:#f6c25b"></i>flat</span><span><i style="background:#ffe0a8"></i>decision center</span><span>small dots: each 5-minute move today</span><span>drag to turn</span></div>
-    <div class="readout"><div class="ro-main"><b id="coreProb">–</b><span id="coreLbl">Brain's output: chance VOO is higher in a month</span></div><div class="pulsebar" id="pulseRow"></div><div class="lobes" id="lobes"></div></div>
+    <div class="legend"><span><i style="background:#3ecf8e"></i>up</span><span><i style="background:#ff7a66"></i>down</span><span><i style="background:#f6c25b"></i>flat</span><span><i style="background:#ffe0a8"></i>decision center</span></div>
+    <div class="readout"><div class="ro-main"><b id="coreProb">–</b><span id="coreLbl">Brain's output: chance VOO is higher in a month</span></div><details class="nums ro-more"><summary>Signal detail</summary><div class="pulsebar" id="pulseRow"></div><div class="lobes" id="lobes"></div></details></div>
   </div>
   <div class="cols">
+    <div class="panel" id="paperPanel" hidden>
+      <div id="paper"></div>
+    </div>
     <div class="panel">
       <div class="row"><h3 style="margin:0">Status report</h3><span class="mute small" id="briefTime"></span></div>
       <div class="report" id="report"></div>
       <div class="signalbar" id="sigBar" style="margin-top:14px"></div>
       <p class="small mute" id="sigTxt" style="margin:0 0 6px"></p>
       <ol class="brief" id="brief" hidden></ol>
+      <a class="back press" href="#history" style="margin:4px 0 0;padding:6px 0;color:var(--ink)">Full report ›</a>
     </div>
     <div class="panel" id="cardPanel" hidden>
       <div id="mlLearn"></div>
     </div>
-    <div class="panel" id="paperPanel" hidden>
-      <div id="paper"></div>
-    </div>
     <div class="panel">
-      <h3>Under the hood</h3>
+      <details class="nums" style="margin:0;border:0;padding:0"><summary>Under the hood</summary>
       <div class="infra" id="infra"></div>
-      <p class="small mute x" style="margin:12px 0 0">Every signal comes from real closing prices. The bot can be wrong; it is a guide, not advice.</p>
+      <p class="small mute x" style="margin:12px 0 0">Every signal comes from real closing prices. The bot can be wrong; it is a guide, not advice.</p></details>
     </div>
   </div>
 </section>
@@ -589,9 +588,9 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <h2 style="margin-top:26px">VOO signal history</h2>
   <div class="scroll"><table><thead><tr><th>Date</th><th>Call</th><th class="hn">Trend</th><th class="n">1M</th><th class="n">VOO</th><th class="n hn">NVDA</th></tr></thead><tbody id="runs"></tbody></table></div>
   <div class="panel" style="margin-top:18px">
-    <h3>About this app</h3>
+    <details class="nums" style="margin:0;border:0;padding:0"><summary>About this app</summary>
     <p class="small">Built for Olympus Acquisitions. The bot scans VOO and every stock on the watchlist every 15 minutes while the market is open, using 5-minute prices, and retrains its forecasts each time. Your trades and your watchlist are private to you. There is no brokerage connection, so nothing here can place an order.</p>
-    <p class="small mute" style="margin:0">Not financial advice. Short-term moves are close to random.</p>
+    <p class="small mute" style="margin:0">Not financial advice. Short-term moves are close to random.</p></details>
   </div>
 </section>
 
@@ -1153,8 +1152,6 @@ function renderToday() {
     $('cPfUn').className = 'chg ' + cls(un); $('cPfUn').textContent = `You're ${un >= 0 ? 'up' : 'down'} ${usd(Math.abs(un))} (${pct(Math.abs(un / pf.basis))})`;
     $('cPfNote').textContent = (num(pf.dayAbs) !== null && pf.dayAbs ? `${signed(pf.dayAbs)} on the latest day · ` : '') + pf.rows.map(r => r.t).slice(0, 4).join(', ') + (pf.rows.length > 4 ? '…' : '') + (pf.priced ? '' : ' · some prices pending');
   }
-  const rows = myList().filter(t => t !== 'VOO').map(info).filter(i => num(i.chg) !== null).sort((a, b) => Math.abs(b.chg) - Math.abs(a.chg)).slice(0, 4);
-  $('movers').innerHTML = rows.length ? rows.map(i => rowHtml(i, priceRight(i))).join('') : `<li class="mute small" style="padding:8px">Moves appear after the bot scans your watchlist.</li>`;
 }
 function renderStocks() {
   $('editBtn').setAttribute('aria-pressed', String(editMode)); $('editBtn').textContent = editMode ? 'Done' : 'Edit';
@@ -1402,11 +1399,10 @@ function paperHtml() {
   return `<div class="pp-head"><h3 style="margin:0">Practice account</h3><span class="mute small">pretend $100k · since ${esc(since)}</span></div>
     <p class="pp-big">${esc(usd(S.equity).replace(/\.\d\d$/, ''))}<small class="${cls(S.ret)}">${esc(sg(S.ret))}</small></p>
     ${ppChart(rows)}
-    <div class="tiles"><div><span>Bot</span><b class="${cls(S.ret)}">${esc(sg(S.ret))}</b></div><div><span>VOO</span><b class="${cls(S.bench_ret)}">${esc(sg(S.bench_ret))}</b></div><div><span>Today</span><b class="${cls(S.day_ret)}">${esc(sg(S.day_ret))}</b></div><div><span>Worst drop</span><b class="down">${esc(sg(S.max_dd))}</b></div><div><span>Cash</span><b>${esc(pct(S.cash_pct))}</b></div><div><span>Closed wins</span><b>${S.closed ? esc(S.wins + '/' + S.closed) : '–'}</b></div></div>
+    <div class="tiles"><div><span>VOO</span><b class="${cls(S.bench_ret)}">${esc(sg(S.bench_ret))}</b></div><div><span>Today</span><b class="${cls(S.day_ret)}">${esc(sg(S.day_ret))}</b></div><div><span>Worst drop</span><b class="${S.max_dd < 0 ? 'down' : ''}">${esc(sg(S.max_dd))}</b></div></div>
     ${P.capped ? '<p class="pp-warn">Paused: down 3% today. No new buys until tomorrow.</p>' : ''}${S.strong_market === false ? '<p class="pp-warn">VOO under its 200-day average: max 4 positions.</p>' : ''}
-    ${pos ? `<h3 style="margin:14px 0 0;font-size:14px">Holding</h3><ul class="pp-list">${pos}</ul>` : ''}
-    ${tr ? `<h3 style="margin:14px 0 0;font-size:14px">Last trades</h3><ul class="pp-list">${tr}</ul>` : ''}
-    <p class="small mute" style="margin:12px 0 0">Buys 1Y odds ≥ 75% · sells under 70% · stop −10% · trailing −15% · 3% daily cap · stocks in market hours only. Simulated, no real money.</p>`;
+    ${pos ? `<details class="nums"><summary>Holding ${Object.keys(P.positions).length} · cash ${esc(pct(S.cash_pct))}</summary><ul class="pp-list">${pos}</ul></details>` : ''}
+    ${tr ? `<details class="nums" style="margin-top:0"><summary>Last trades${S.closed ? ` · ${S.wins}/${S.closed} wins` : ''}</summary><ul class="pp-list">${tr}</ul><p class="small mute" style="margin:10px 0 4px">Buys 1Y odds ≥ 75% · sells under 70% · stop −10% · trailing −15% · 3% daily cap · market hours only. Simulated.</p></details>` : ''}`;
 }
 function renderPaper() {
   const h = paperHtml();
@@ -1744,12 +1740,12 @@ function reportHtml(r, noHead) {
 }
 function renderReport() {
   const r = reportDoc;
-  $('report').innerHTML = r && Array.isArray(r.sections) ? reportHtml(r) : '<p class="mute small">The bot writes its status report each time it runs.</p>';
+  $('report').innerHTML = r && Array.isArray(r.sections) ? reportHtml({headline: r.headline, sections: r.sections.slice(0, 1)}) : '<p class="mute small">The bot writes its status report each time it runs.</p>';
 }
 let reportsArchive = [];
 function renderDays() {
   const list = reportsArchive.filter(r => r && typeof r.day === 'string' && Array.isArray(r.sections));
-  $('dayList').innerHTML = list.length ? list.map((r, k) => `<li><details${k === 0 ? ' open' : ''}><summary><i class="${r.tone === 'up' ? 'up' : r.tone === 'down' ? 'down' : ''}"></i><span><span class="d">${esc(new Date(r.day + 'T12:00:00').toLocaleDateString(undefined, {weekday: 'short', month: 'short', day: 'numeric'}))}${k === 0 && r.live ? ' · live' : ''}</span><div class="h">${esc(r.headline)}</div></span><span class="chev">›</span></summary><div class="report">${reportHtml(r, true)}</div></details></li>`).join('')
+  $('dayList').innerHTML = list.length ? list.map((r, k) => `<li><details><summary><i class="${r.tone === 'up' ? 'up' : r.tone === 'down' ? 'down' : ''}"></i><span><span class="d">${esc(new Date(r.day + 'T12:00:00').toLocaleDateString(undefined, {weekday: 'short', month: 'short', day: 'numeric'}))}${k === 0 && r.live ? ' · live' : ''}</span><div class="h">${esc(r.headline)}</div></span><span class="chev">›</span></summary><div class="report">${reportHtml(r, true)}</div></details></li>`).join('')
     : '<li class="mute small" style="padding:12px 0">Reports appear here after the bot runs.</li>';
 }
 function renderSpx() {
@@ -1830,7 +1826,6 @@ async function removeTicker(t) {
   toast(`Removed ${t}`, async () => { prefs = before; invalidate(); await savePrefs(); });
 }
 $('editBtn').addEventListener('click', () => { editMode = !editMode; if (editMode) { sortMode = 'list'; document.querySelectorAll('.chips .chip[data-sort]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.sort === 'list'))); } renderStocks(); });
-$('editFromHome').addEventListener('click', () => { editMode = true; sortMode = 'list'; location.hash = '#stocks'; });
 $('wl').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) removeTicker(b.dataset.rm); });
 $('restore').addEventListener('click', async e => { const b = e.target.closest('[data-back]'); if (!b) return; const t = b.dataset.back; prefs.removed = prefs.removed.filter(x => x !== t); invalidate(); await savePrefs(); toast(`Added ${t} back`); });
 
@@ -2033,6 +2028,7 @@ function schedule() {
 let lastLiveKey = '';
 setInterval(() => { if (!document.hidden) renderLive(); }, 60000);
 function renderLive() {
+  if ($('pricesPanel')) $('pricesPanel').hidden = !mcp;
   const open = marketOpen(), polling = !!pollTimer, any = Object.keys(live).length > 0;
   const t = Object.values(live).map(L => L.at).sort().pop();
   const when = t ? new Date(t).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'}) : '';
