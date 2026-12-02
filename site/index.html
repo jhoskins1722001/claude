@@ -412,6 +412,25 @@ label.tg input:checked+.tog{background:var(--up)}label.tg input:checked+.tog::af
 details.opt{border-top:1px solid var(--line);margin-top:2px}details.opt summary{list-style:none;cursor:pointer;padding:12px 0;font-weight:700;font-size:14px;display:flex;justify-content:space-between}details.opt summary::-webkit-details-marker{display:none}
 details.opt summary em{font-style:normal;color:var(--mute);font-weight:600}details.opt summary::after{content:"⌄";color:var(--mute)}details.opt[open] summary::after{content:"⌃"}
 .re-photo{display:flex;align-items:center;gap:10px}.re-photo img{width:96px;height:72px;object-fit:cover;border-radius:10px}.re-photo button{min-height:36px;padding:0 12px;border:1px solid var(--line);background:none;color:var(--ink)}
+.re-back{display:inline-block;margin:0 0 10px;color:var(--ink);font-weight:700;text-decoration:none;font-size:15px}
+:root{--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--s4:light-dark(#f2a600,#d28e05);--s5:light-dark(#ee7fac,#e24d8b)}
+.re-nav{margin-bottom:10px}.re-nav .re-back{margin:0}
+.re-top{text-align:center}.re-photo{width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-bottom:12px}.re-top h2{margin:0;font-size:19px;line-height:1.2}.re-top h2 span{display:block;font-size:15px;color:var(--mute);font-weight:600;margin-top:2px}.re-top .hl-links{justify-content:center}
+.re-badge{display:inline-block;margin:10px 0 2px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;background:var(--hover)}.re-badge.up{color:var(--up)}.re-badge.down{color:var(--down)}
+.re-yr{display:flex;align-items:center;justify-content:center;gap:22px;margin:16px 0 6px;border-top:1px solid var(--line);padding-top:14px}.re-yr b{font-size:16px;min-width:5em}.re-yr button{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--ink);font-size:20px;line-height:1}.re-yr button:disabled{opacity:.3}
+.re-lbl{margin:10px 0 0;font-size:14px;color:var(--mute);font-weight:600}.re-cf{font-size:34px;font-weight:800;letter-spacing:-.02em;margin:0;line-height:1.15}.re-cf small{font-size:15px;color:var(--mute);font-weight:600}
+.re-trio,.re-duo{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:14px}.re-duo{grid-template-columns:1fr 1fr;border-top:1px solid var(--line);padding-top:12px}.re-trio span,.re-duo span{display:block;font-size:12.5px;color:var(--mute);font-weight:600}.re-trio b,.re-duo b{font-size:17px;font-variant-numeric:tabular-nums}.re-trio b small{font-size:11px;color:var(--mute)}
+b.s3{color:var(--s3)}b.s2{color:var(--s2)}
+.re-chart{margin-top:6px;min-height:190px}.re-chart svg{display:block;touch-action:pan-y}.re-chart text{font-size:11px;fill:var(--mute)}.re-chart text.on{fill:var(--ink);font-weight:700}.re-chart .grid{stroke:var(--line);stroke-width:1}.re-chart .base{stroke:var(--mute);stroke-width:1}.re-chart rect.dim{opacity:.42}
+.re-leg{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:13px;color:var(--mute)}.re-leg span{display:flex;align-items:center;gap:6px}.re-leg i{width:10px;height:10px;border-radius:3px;flex:none}.re-leg b{color:var(--ink);font-variant-numeric:tabular-nums;margin-left:2px}.re-leg .tot{flex-basis:100%;font-weight:600}
+.re-sec{margin-top:14px;text-align:center}.re-sec .sl,.re-sec details{text-align:left}.re-h{font-size:20px;margin:0 0 6px}.re-edit{display:inline-block;margin-top:12px;padding:8px 16px;border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
+.re-ring{position:relative;width:150px;height:150px;margin:6px auto 4px}.re-ring svg{display:block}.re-ring>div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}.re-ring b{font-size:22px;font-variant-numeric:tabular-nums}.re-ring small{display:block;font-size:11px;color:var(--mute);max-width:90px;margin:0 auto}
+.re-stack{display:grid;gap:12px;margin-top:6px}.re-stack span{display:block;font-size:13px;color:var(--mute);font-weight:600}.re-stack b{font-size:22px;font-variant-numeric:tabular-nums}.re-stack.one{text-align:center;grid-template-columns:1fr 1fr;margin-bottom:6px}
+.re-float{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 59px);z-index:11;display:flex;justify-content:center;align-items:baseline;gap:26px;padding:8px 16px;background:var(--bg);border-bottom:1px solid var(--line);white-space:nowrap}.re-float[hidden]{display:none}.re-float span{display:flex;align-items:baseline;gap:8px}.re-float small{font-size:12px;color:var(--mute)}.re-float b{font-size:16px;font-variant-numeric:tabular-nums}
+.sl{display:grid;gap:2px;margin:12px 0 4px;font-size:14px}.sl span{display:flex;justify-content:space-between;gap:8px;color:var(--ink);font-weight:600}.sl b{color:var(--gold);font-variant-numeric:tabular-nums}.sl input[type=range]{width:100%;accent-color:var(--gold);min-height:28px;margin:0}.re-more{margin-top:8px}
+.re-ledger li span{display:flex;align-items:center;gap:8px}.re-ledger li i{width:10px;height:10px;border-radius:50%;flex:none}
+.re-yrtab{border-collapse:collapse;font-size:13px;white-space:nowrap}.re-yrtab th,.re-yrtab td{padding:7px 10px;text-align:right;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}.re-yrtab tbody th{text-align:left;font-weight:600;color:var(--mute)}.re-yrtab thead th{border-top:0;color:var(--mute);font-weight:600}.re-yrtab .on{background:var(--hover);color:var(--ink);font-weight:700}
+.re-ledger li.tot{font-weight:800;border-top:2px solid var(--ink)}.re-ledger li.tot span{color:var(--ink)}.re-ledger li.up b{color:var(--up)}.re-ledger li.down b{color:var(--down)}
 .re-go{width:100%;border:0;background:var(--slab);color:var(--slabInk);font-weight:800;margin:4px 0 14px}
 .re-head{display:flex;gap:12px;align-items:center}.re-head img{width:72px;height:56px;object-fit:cover;border-radius:10px}
 .hl-links{display:flex;gap:12px;flex-wrap:wrap;margin-top:4px;font-size:13px}.hl-links a{color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:2px}.re-comps em.ink{color:var(--ink)}.re-comps .linkbtn{font-size:12px;margin-top:4px}
@@ -656,8 +675,15 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   </div>
   </div>
   <div id="mkRe" hidden>
-    <div class="re-tabs"><span class="range" data-re-tab role="group" aria-label="Analysis"><button type="button" data-t="rental" aria-pressed="true">Rental</button><button type="button" data-t="wholesale" aria-pressed="false">Wholesale</button></span></div>
-    <div id="reRental"><div class="re-in" id="reForm"></div><button class="press rp re-go" id="reFinish" type="button">Finish analysis</button><div id="reReport" class="re-report" hidden></div></div>
+    <div class="re-tabs" id="reTabs"><span class="range" data-re-tab role="group" aria-label="Analysis"><button type="button" data-t="rental" aria-pressed="true">Rental</button><button type="button" data-t="wholesale" aria-pressed="false">Wholesale</button></span></div>
+    <div id="reRental"><div id="reEdit"><div class="re-in" id="reForm"></div><button class="press rp re-go" id="reFinish" type="button">Analyze</button></div>
+      <div id="reReport" class="re-report" hidden><div class="row re-nav"><a class="re-back" href="#realestate">‹ Edit inputs</a><button type="button" class="linkbtn small" id="reReset">Reset sliders</button></div>
+        <div id="reRepHead"></div><div id="reSentinel"></div>
+        <div class="panel re-sec"><h2 class="re-h">Rental income</h2><div id="ringInc"></div><div data-g="inc"></div><a class="re-edit press" href="#realestate">Edit details</a></div>
+        <div class="panel re-sec"><h2 class="re-h">Expenses</h2><div id="ringExp"></div><div data-g="exp"></div><a class="re-edit press" href="#realestate">Edit details</a></div>
+        <div class="panel re-sec"><h2 class="re-h">Loan details</h2><div id="reCashNeed"></div><div data-g="loan"></div><a class="re-edit press" href="#realestate">Edit details</a></div>
+        <div class="panel re-sec"><h2 class="re-h">Growth &amp; sale</h2><div data-g="grow"></div></div>
+        <div id="reRepBot"></div><div class="re-float" id="reBar" hidden></div></div></div>
     <div id="reWhole" hidden><div class="panel" id="whSum"></div><div class="re-in" id="whForm"></div><div class="panel" id="whComps" style="margin-top:14px"></div></div>
     <div class="panel re-save" style="margin-top:14px">
       <div class="re-saverow"><input id="reName" maxlength="40" placeholder="Save as… (defaults to address)" aria-label="Deal name"><button class="press rp" id="reSaveBtn" type="button">Save</button></div>
@@ -767,7 +793,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <div class="stats" id="sStats" hidden></div>
 </section>
 
-<footer>Site updated Dec 2, 8:33 AM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
+<footer>Site updated Dec 2, 8:46 AM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
 </div></main>
 
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
@@ -911,7 +937,7 @@ function parseRoute() {
   const h = decodeURIComponent(location.hash.slice(1));
   if (h.startsWith('s/')) { const t = normTick(h.slice(2)); if (TICK_RE.test(t)) return {v: 'stock', t}; }
   if (h === 'nvda') return {v: 'stock', t: 'NVDA'};
-  if (h === 'realestate') return {v: 'history', site: 're'};
+  if (h === 'realestate' || h === 'realestate/report') return {v: 'history', site: 're', rep: h === 'realestate/report'};
   if (h === 'markets') return {v: 'history'};
   return {v: [...TABS, 'voo'].includes(h) ? h : 'today'};
 }
@@ -919,7 +945,7 @@ function applyRoute() {
   const r = parseRoute();
   if (r.v !== 'stocks' && view === 'stocks') editMode = false;
   view = r.v; currentStock = r.t || null; removeArmed = false;
-  site = r.site || 'stock'; mkPane = site === 're' ? 're' : 'spx';
+  site = r.site || 'stock'; mkPane = site === 're' ? 're' : 'spx'; reRep = !!r.rep;
   try { localStorage.setItem('site', site); } catch (e) {}
   document.body.classList.toggle('re-site', site === 're');
   $('siteName').textContent = site === 're' ? 'Real estate' : 'Stockbot';
@@ -964,7 +990,7 @@ const RE_DEF = {
   wArv: 0, wRep: 0, wRule: 70, wFee: 10000, wAsk: 0, compMode: 'close', comps: [], rcEst: 0, rcLow: 0, rcHigh: 0, lsP: 0, lsD: '', lsHist: [], lsFor: '',
 };
 const RE_TEXT = new Set(['addr', 'notes', 'photo', 'taxPer', 'insPer', 'compMode', 'lsD', 'lsFor']);
-let reIn = JSON.parse(JSON.stringify(RE_DEF)), reDeals = [], reTab = 'rental', reDone = false;
+let reIn = JSON.parse(JSON.stringify(RE_DEF)), reDeals = [], reTab = 'rental';
 function reLoad(v) {
   const o = JSON.parse(JSON.stringify(RE_DEF));
   if (v && typeof v === 'object') Object.keys(RE_DEF).forEach(k => {
@@ -1026,12 +1052,14 @@ function reCalc(x) {
   const lines = [['Taxes', tax], ['Insurance', ins], ['Repairs', inc * x.rep / 100], ['Capital expenditures', inc * x.capex / 100], ['Vacancy', inc * x.vac / 100], ['Management', inc * x.mgmt / 100],
     ['Electricity', x.elec], ['Gas', x.gas], ['Water & sewer', x.water], ['HOA', x.hoa], ['Garbage', x.garb], ['Other', x.oexp]].filter(l => l[1]);
   const bal = m => { if (!(loan > 0)) return 0; if (!r) return Math.max(0, loan - pi * m); return Math.max(0, loan * Math.pow(1 + r, m) - pi * (Math.pow(1 + r, m) - 1) / r); };
-  const rows = []; let cum = 0; const flows = [-cashIn];
+  const rows = [], yrs = [null]; let cum = 0; const flows = [-cashIn];
   for (let y = 1; y <= 30; y++) {
     const iy = inc * 12 * Math.pow(1 + x.rg / 100, y - 1), ey = fixedMo * 12 * Math.pow(1 + x.eg / 100, y - 1) + iy * pctx;
     const debt = Math.min(12, Math.max(0, n - (y - 1) * 12)) * pi, cfy = iy - ey - debt;
     cum += cfy; flows.push(cfy);
     const val = arv * Math.pow(1 + x.app / 100, y), b = bal(Math.min(y * 12, n));
+    { const sale = val * (1 - x.sell / 100) - b, f = flows.slice(); f[f.length - 1] += sale;
+      yrs.push({y, inc: iy, exp: ey, debt, cf: cfy, val, bal: b, eq: val - b, cum, profit: sale + cum - cashIn, irr: cashIn > 0 ? irr(f) : null}); }
     if ([1, 2, 3, 5, 10, 20, 30].includes(y)) {
       const sale = val * (1 - x.sell / 100) - b, f = flows.slice(); f[f.length - 1] += sale;
       rows.push({y, inc: iy, exp: ey, cf: cfy, equity: val - b, bal: b, val, profit: sale + cum - cashIn, irr: cashIn > 0 ? irr(f) : null});
@@ -1039,7 +1067,7 @@ function reCalc(x) {
   }
   return {closing, rehab, arv, loan, pi, cashIn, inc, opex, noi, cf, lines,
     coc: cashIn > 0 ? cf * 12 / cashIn : null, cap: x.price ? noi * 12 / x.price : null, capArv: arv ? noi * 12 / arv : null,
-    dscr: pi ? noi / pi : null, one: (x.price + rehab) ? inc / (x.price + rehab) : null, fifty: inc * .5 - pi, rows};
+    dscr: pi ? noi / pi : null, one: (x.price + rehab) ? inc / (x.price + rehab) : null, fifty: inc * .5 - pi, rows, yrs, tax, ins};
 }
 function irr(f) {
   const npv = k => f.reduce((a, v, i) => a + v / Math.pow(1 + k, i), 0);
@@ -1048,20 +1076,132 @@ function irr(f) {
   for (let i = 0; i < 90; i++) { const m = (lo + hi) / 2; if (npv(lo) * npv(m) <= 0) hi = m; else lo = m; }
   return (lo + hi) / 2;
 }
-function reportHtmlRE(R) {
-  const x = reIn, c = (ok, l) => ok === null ? '' : `<span class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'} ${esc(l)}</span>`;
-  const feat = [x.beds && x.beds + ' bd', x.baths && x.baths + ' ba', x.sqft && x.sqft.toLocaleString() + ' sq ft', x.year && 'built ' + x.year].filter(Boolean).join(' · ');
-  return `<div class="panel"><div class="re-head">${x.photo ? `<img src="${esc(x.photo)}" alt="">` : ''}<div><h3 style="margin:0">${esc(x.addr || 'Rental property')}</h3><p class="mute small" style="margin:2px 0 0">${esc(feat || 'Rental property report')}${x.lsFor === x.addr.trim() && x.lsP ? ` · last sold ${esc(money(x.lsP))} ${esc(shortDate(x.lsD))}` : ''}</p>${homeLinks(x.addr)}</div></div>
-    <p class="re-big ${cls(R.cf)}">${esc(money(R.cf))}<small>cash flow / month</small></p>
-    <div class="tiles"><div><span>Cash-on-cash</span><b class="${cls(R.coc)}">${R.coc === null ? '–' : esc(pct(R.coc))}</b></div><div><span>Cap rate</span><b>${R.cap === null ? '–' : esc(pct(R.cap))}</b></div><div><span>Cash needed</span><b>${esc(money(R.cashIn))}</b></div><div><span>NOI / month</span><b class="${cls(R.noi)}">${esc(money(R.noi))}</b></div><div><span>Mortgage / month</span><b>${esc(money(R.pi))}</b></div><div><span>Expenses / month</span><b>${esc(money(R.opex))}</b></div></div>
-    <div class="re-checks">${c(R.one === null ? null : R.one >= .01, `1% rule ${R.one === null ? '' : (R.one * 100).toFixed(2) + '%'}`)}${c(R.inc ? R.fifty >= 0 : null, `50% rule ${money(R.fifty)}`)}${R.dscr === null ? '' : c(R.dscr >= 1.25, `DSCR ${R.dscr.toFixed(2)}`)}</div>
-    <details class="nums"><summary>Breakdown</summary><ul class="pp-list">
-      <li><span>Purchase price</span><b>${esc(money(x.price))}</b></li>${R.rehab ? `<li><span>Rehab</span><b>${esc(money(R.rehab))}</b></li><li><span>After repair value</span><b>${esc(money(R.arv))}</b></li>` : ''}
-      <li><span>Closing costs</span><b>${esc(money(R.closing))}</b></li><li><span>Loan</span><b>${esc(money(R.loan))}</b></li>${R.capArv !== null && R.rehab ? `<li><span>Cap rate on ARV</span><b>${esc(pct(R.capArv))}</b></li>` : ''}
-      <li><span>Income / month</span><b>${esc(money(R.inc))}</b></li>${R.lines.map(l => `<li><span>${esc(l[0])}</span><b>${esc(money(l[1]))}</b></li>`).join('')}
-    </ul></details></div>
-    <div class="panel" style="margin-top:14px"><h3 style="margin:0 0 6px">Projection</h3><div class="scroll"><table class="re-proj"><thead><tr><th>Year</th><th>Cash flow</th><th>Equity</th><th>If sold</th><th>Return/yr</th></tr></thead><tbody>${R.rows.map(w => `<tr><td>${w.y}</td><td class="${cls(w.cf)}">${esc(money(w.cf))}</td><td>${esc(money(w.equity))}</td><td class="${cls(w.profit)}">${esc(money(w.profit))}</td><td class="${cls(w.irr)}">${w.irr === null ? '–' : esc(pct(w.irr))}</td></tr>`).join('')}</tbody></table></div></div>`;
+/* Rental report page (BiggerPockets-style): a year picker drives every number, one over-time bar graph, sections with sliders. */
+const cocTxt = v => v === null ? '–' : pct(Math.abs(v) < 5e-4 ? 0 : v);
+const cocCls = v => cls(v === null || Math.abs(v) < 5e-4 ? 0 : v);
+const kMoney = v => { const a = Math.abs(v), sg = v < 0 ? '−' : ''; return sg + '$' + (a >= 1e6 ? (a / 1e6).toFixed(a >= 1e7 ? 0 : 1) + 'M' : a >= 1e3 ? Math.round(a / 1e3) + 'k' : Math.round(a)); };
+function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw || 1))), f = raw / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
+let reRep = false, reSlBuilt = false, reSnap = null, reYear = 1;
+
+// Month-by-month split for a given year, matching reCalc's growth rules.
+function reMonth(R, N) {
+  const x = reIn, d = R.yrs[N], g = Math.pow(1 + x.eg / 100, N - 1), inc = d.inc / 12;
+  const fix = [['Electricity', x.elec], ['Gas', x.gas], ['Water & sewer', x.water], ['HOA fees', x.hoa], ['Garbage', x.garb], ['Other', x.oexp]].map(([l, v]) => [l, v * g]);
+  const vr = [['Vacancy', x.vac], ['Repairs', x.rep], ['Capital expenditures', x.capex], ['Management', x.mgmt]].map(([l, v]) => [l, inc * v / 100]);
+  const sum = a => a.reduce((s, r) => s + r[1], 0);
+  const parts = [['Mortgage', d.debt / 12, 's1'], ['Taxes', R.tax * g, 's2'], ['Insurance', R.ins * g, 's3'], ['Variable expenses', sum(vr), 's4'], ['Fixed expenses', sum(fix), 's5']];
+  return {inc, opex: d.exp / 12, mort: d.debt / 12, cf: d.cf / 12, noi: (d.inc - d.exp), fix, vr, fixT: sum(fix), vrT: sum(vr), parts, total: sum(parts)};
 }
+function ring(segs, center, sub) {
+  const r = 52, C = 2 * Math.PI * r, tot = segs.reduce((s, x) => s + Math.max(0, x[1]), 0); let off = 0;
+  const arcs = tot > 0 ? segs.filter(x => x[1] > 0).map(([, v, c]) => { const len = v / tot * C, gap = segs.filter(x => x[1] > 0).length > 1 ? Math.min(3, len / 2) : 0;
+    const a = `<circle r="${r}" cx="64" cy="64" fill="none" stroke="var(--${c})" stroke-width="14" stroke-dasharray="${Math.max(0, len - gap).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 64 64)"/>`; off += len; return a; }).join('')
+    : `<circle r="${r}" cx="64" cy="64" fill="none" stroke="var(--line)" stroke-width="14"/>`;
+  return `<div class="re-ring"><svg viewBox="0 0 128 128" width="150" height="150" aria-hidden="true">${arcs}</svg><div><b>${esc(center)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div></div>`;
+}
+function reportHeadRE(R) {
+  const x = reIn, N = reYear, d = R.yrs[N], M = reMonth(R, N), coc = R.cashIn > 0 ? d.cf / R.cashIn : null, y5 = R.yrs[5].irr;
+  const feat = [x.beds && x.beds + ' bd', x.baths && x.baths + ' ba', x.sqft && x.sqft.toLocaleString() + ' sq ft', x.year && 'built ' + x.year].filter(Boolean).join(' · ');
+  return `<div class="panel re-top">${x.photo ? `<img class="re-photo" src="${esc(x.photo)}" alt="">` : ''}
+      <h2>${esc(x.addr || 'Rental property')}<span>Rental analysis</span></h2>
+      ${feat ? `<p class="mute small" style="margin:2px 0 0">${esc(feat)}${x.lsFor === x.addr.trim() && x.lsP ? ` · last sold ${esc(money(x.lsP))} ${esc(shortDate(x.lsD))}` : ''}</p>` : ''}
+      <span class="re-badge ${cls(R.yrs[1].cf)}">${esc(money(R.yrs[1].cf / 12))} monthly cash flow</span>${homeLinks(x.addr)}
+      <div class="re-yr"><button type="button" class="press" data-yr="-1" aria-label="Previous year"${N <= 1 ? ' disabled' : ''}>‹</button><b>Year ${N}</b><button type="button" class="press" data-yr="1" aria-label="Next year"${N >= 30 ? ' disabled' : ''}>›</button></div>
+      <p class="re-lbl">Monthly cash flow (year ${N})</p><p class="re-cf ${cls(M.cf)}">${esc(money(M.cf))} <small>/mo</small></p>
+      <div class="re-trio"><div><span>Income</span><b class="s3">${esc(money(M.inc))}<small>/mo</small></b></div><div><span>Expenses</span><b class="s2">${esc(money(M.opex + M.mort))}<small>/mo</small></b></div><div><span>CoC ROI</span><b class="${cocCls(coc)}">${esc(cocTxt(coc))}</b></div></div>
+      <div class="re-duo"><div><span>5-year annual return</span><b>${y5 === null ? '–' : esc(pct(y5))}</b></div><div><span>Mortgage payment</span><b>${esc(money(M.mort))}</b></div></div></div>
+    <div class="panel" style="margin-top:14px"><h3 style="margin:0">Over time</h3><p class="mute small" style="margin:2px 0 0">What you'd have each year: equity plus the cash flow you've collected. Tap a bar.</p>
+      <div class="re-leg" id="reLeg"></div><div id="reChart" class="re-chart"></div></div>`;
+}
+function reBars(R) {
+  const el = $('reChart'); if (!el) return;
+  const D = R.yrs.slice(1), W = Math.max(260, el.clientWidth || 320), H = W < 480 ? 190 : 230, L = 44, Rp = 4, T = 8, B = 22;
+  let lo = Math.min(0, ...D.map(d => Math.min(d.eq, d.cum, d.eq + d.cum))), hi = Math.max(1000, ...D.map(d => Math.max(d.eq, 0) + Math.max(d.cum, 0)));
+  if (lo < 0 && -lo < hi * .04) lo = Math.min(...D.map(d => Math.min(d.eq, d.cum))) < 0 ? -niceStep(hi / 4) / 2 : 0;
+  const st = niceStep((hi - lo) / 4); lo = Math.floor(lo / st) * st; hi = Math.ceil(hi / st) * st;
+  const Y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo)), bw = (W - L - Rp) / 30;
+  let g = '';
+  for (let v = lo; v <= hi + st / 2; v += st) g += `<line x1="${L}" x2="${W - Rp}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="${Math.abs(v) < st / 2 ? 'base' : 'grid'}"/><text x="${L - 6}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${esc(kMoney(v))}</text>`;
+  const rect = (x, a, b, c, on) => { const y1 = Math.min(Y(a), Y(b)), h = Math.abs(Y(a) - Y(b)); return h < .5 ? '' : `<rect x="${x.toFixed(1)}" y="${y1.toFixed(1)}" width="${Math.max(1, bw - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="1.5" style="fill:var(--${c})" class="${on ? '' : 'dim'}"/>`; };
+  D.forEach((d, i) => {
+    const x = L + i * bw + 1, on = d.y === reYear;
+    // equity sits on the zero line; collected cash flow stacks on top (or hangs below zero while it's negative)
+    g += rect(x, 0, d.eq, 's1', on);
+    g += d.cum >= 0 ? rect(x, Math.max(d.eq, 0), Math.max(d.eq, 0) + d.cum, 's2', on) : rect(x, Math.min(d.eq, 0), Math.min(d.eq, 0) + d.cum, 's2', on);
+    if ([1, 5, 10, 15, 20, 25, 30].includes(d.y)) g += `<text x="${(x + bw / 2 - 1).toFixed(1)}" y="${H - 6}" text-anchor="${d.y === 30 ? 'end' : 'middle'}" class="${on ? 'on' : ''}">${d.y === 1 ? 'Yr 1' : d.y}</text>`;
+    g += `<rect x="${(L + i * bw).toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${H}" fill="transparent" data-by="${d.y}" style="cursor:pointer"/>`;
+  });
+  el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Equity and collected cash flow for each of 30 years">${g}</svg>`;
+  const d = R.yrs[reYear];
+  $('reLeg').innerHTML = `<span><i style="background:var(--s1)"></i>Equity<b>${esc(money(d.eq))}</b></span><span><i style="background:var(--s2)"></i>Cash flow collected<b>${esc(money(d.cum))}</b></span><span class="tot">Year ${reYear} total<b>${esc(money(d.eq + d.cum))}</b></span>`;
+}
+function reportBotRE(R) {
+  const x = reIn, N = reYear, d = R.yrs[N], M = reMonth(R, N), li = (l, v, k = '', c = '') => `<li class="${k}"><span>${c ? `<i style="background:var(--${c})"></i>` : ''}${esc(l)}</span><b>${esc(v)}</b></li>`;
+  const coc = R.cashIn > 0 ? d.cf / R.cashIn : null, cols = [1, 2, 3, 4, 5, 10, 15, 20, 25, 30];
+  const row = (l, f, c) => `<tr><th>${esc(l)}</th>${cols.map(y => `<td class="${y === N ? 'on ' : ''}${c ? c(R.yrs[y]) : ''}">${esc(f(R.yrs[y]))}</td>`).join('')}</tr>`;
+  return `<div class="panel" style="margin-top:14px">${ring(M.parts.map(p => [p[0], p[1], p[2]]), money(M.total), 'per month')}
+      <h3 style="margin:10px 0 0">Monthly expense breakdown <span class="mute small">year ${N}</span></h3>
+      <ul class="pp-list re-ledger">${li('Total expenses', money(M.total), 'tot')}${M.parts.map(p => li(p[0], money(p[1]), '', p[2])).join('')}</ul>
+      <h3 style="margin:16px 0 0">Fixed expenses <span class="mute small">${esc(money(M.fixT))}</span></h3><ul class="pp-list re-ledger">${M.fix.map(f => li(f[0], money(f[1]))).join('')}</ul>
+      <h3 style="margin:16px 0 0">Variable expenses <span class="mute small">${esc(money(M.vrT))}</span></h3><ul class="pp-list re-ledger">${M.vr.map(f => li(f[0], money(f[1]))).join('')}</ul></div>
+    <div class="panel" style="margin-top:14px"><h2 class="re-h">Returns <span class="mute small">year ${N}</span></h2>
+      <div class="re-stack"><div><span>NOI</span><b>${esc(money(M.noi))}</b></div><div><span>CoC ROI</span><b class="${cocCls(coc)}">${esc(cocTxt(coc))}</b></div>
+      <div><span>Pro forma cap</span><b>${R.arv ? esc(pct(M.noi / R.arv)) : '–'}</b></div><div><span>Purchase cap</span><b>${x.price ? esc(pct(M.noi / x.price)) : '–'}</b></div></div></div>
+    <div class="panel" style="margin-top:14px"><h2 class="re-h">50% rule</h2>
+      <div class="re-stack"><div><span>Total monthly income</span><b>${esc(money(M.inc))}</b></div><div><span>50% for expenses</span><b>${esc(money(M.inc / 2))}</b></div>
+      <div><span>Monthly P&amp;I</span><b>${esc(money(M.mort))}</b></div><div><span>50% rule cash flow</span><b class="${cls(M.inc / 2 - M.mort)}">${esc(money(M.inc / 2 - M.mort))}</b></div></div></div>
+    <div class="panel" style="margin-top:14px"><h3 style="margin:0 0 6px">By year</h3><div class="scroll"><table class="re-yrtab"><thead><tr><th></th>${cols.map(y => `<th class="${y === N ? 'on' : ''}">Year ${y}</th>`).join('')}</tr></thead><tbody>
+      ${row('Property value', r => money(r.val))}${row('Equity', r => money(r.eq))}${row('Loan balance', r => money(r.bal))}${row('Cash flow', r => money(r.cf), r => cls(r.cf))}${row('Mortgage payment', r => money(r.debt))}${row('Profit if sold', r => money(r.profit), r => cls(r.profit))}${row('Annual return', r => r.irr === null ? '–' : pct(r.irr), r => cls(r.irr))}</tbody></table></div>
+      <p class="mute small" style="margin:8px 0 0">Profit if sold: sale price after ${esc(x.sell)}% selling costs and the loan payoff, plus all cash flow, minus the ${esc(money(R.cashIn))} you put in.</p></div>`;
+}
+function reRings(R) {
+  $('ringInc').innerHTML = ring([['Income', R.inc, 's3']], money(R.inc), 'per month');
+  $('ringExp').innerHTML = ring([['Expenses', R.opex + R.pi, 's2']], money(R.opex + R.pi), 'per month');
+  $('reCashNeed').innerHTML = `<div class="re-stack one"><div><span>Total cash needed</span><b>${esc(money(R.cashIn))}</b></div>${R.loan ? `<div><span>Loan amount</span><b>${esc(money(R.loan))}</b></div>` : ''}</div>`;
+}
+function reRenderReport() {
+  const R = reCalc(reIn); reYear = Math.max(1, Math.min(30, reYear));
+  $('reRepHead').innerHTML = reportHeadRE(R); $('reRepBot').innerHTML = reportBotRE(R); reBars(R); reRings(R);
+  const d = R.yrs[reYear], coc = R.cashIn > 0 ? d.cf / R.cashIn : null;
+  $('reBar').innerHTML = `<span><small>Cash flow · yr ${reYear}</small><b class="${cls(d.cf)}">${esc(money(d.cf / 12))}/mo</b></span><span><small>CoC ROI</small><b class="${cocCls(coc)}">${esc(cocTxt(coc))}</b></span>`;
+  reFloat();
+}
+function reFloat() { const s = $('reSentinel'); $('reBar').hidden = !(reRep && s && s.getBoundingClientRect().top < 60); }
+addEventListener('scroll', () => { if (reRep) reFloat(); }, {passive: true});
+addEventListener('resize', () => { if (reRep) reBars(reCalc(reIn)); });
+$('reReport').addEventListener('click', e => {
+  const t = e.target.closest && e.target.closest('[data-yr],[data-by]'); if (!t) return;
+  reYear = t.dataset.by ? +t.dataset.by : reYear + +t.dataset.yr; reRenderReport();
+});
+
+/* sliders: every number from the inputs, adjusted live; each lives in its BiggerPockets-style section */
+function reSliderDefs() {
+  const x = reIn;
+  const usd = (k, l, floor) => { const v = x[k] || 0, max = Math.max(floor, niceStep(v * 2 / 4) * 4); return {k, l, min: 0, max, step: Math.max(1, niceStep(max / 400)), f: 'usd'}; };
+  const pc = (k, l, max, step) => ({k, l, min: 0, max: Math.max(max, x[k] || 0), step, f: 'pct'});
+  return {
+    inc: [[x.incOn ? [usd('u1', 'Unit 1 rent', 2000), usd('u2', 'Unit 2 rent', 2000), usd('u3', 'Unit 3 rent', 2000), usd('u4', 'Unit 4 rent', 2000)] : [usd('rent', 'Rental income / mo', 3000)], [usd('oinc', 'Other income / mo', 500)]].flat(), []],
+    exp: [[usd('tax', `Property taxes / ${x.taxPer === 'mo' ? 'mo' : 'yr'}`, x.taxPer === 'mo' ? 500 : 6000), usd('ins', `Insurance / ${x.insPer === 'mo' ? 'mo' : 'yr'}`, x.insPer === 'mo' ? 300 : 3000), pc('vac', 'Vacancy', 25, .5), pc('rep', 'Repairs & maintenance', 25, .5), pc('capex', 'Capital expenditures', 25, .5), pc('mgmt', 'Management fees', 25, .5)],
+      [usd('elec', 'Electricity / mo', 300), usd('gas', 'Gas / mo', 300), usd('water', 'Water & sewer / mo', 300), usd('hoa', 'HOA fees / mo', 500), usd('garb', 'Garbage / mo', 100), usd('oexp', 'Other / mo', 300)]],
+    loan: [[usd('price', 'Purchase price', 100000), ...(x.cash ? [] : [pc('down', 'Down payment', 100, 1), {k: 'term', l: 'Loan term', min: 5, max: 40, step: 5, f: 'yr'}, pc('rate', 'Interest rate', 15, .05)])],
+      [x.rehabOn && usd('rehab', 'Rehab', 20000), x.rehabOn && usd('arv', 'After repair value', 100000), ...(x.itemOn ? [usd('ciTitle', 'Title & escrow', 3000), usd('ciLender', 'Lender fees', 3000), usd('ciInsp', 'Inspection', 1000), usd('ciOther', 'Other closing', 2000)] : [usd('closing', 'Closing costs', 5000)]), !x.cash && pc('points', 'Loan points', 5, .25)].filter(Boolean)],
+    grow: [[pc('rg', 'Rent growth / yr', 10, .1), pc('app', 'Value growth / yr', 10, .1), pc('eg', 'Expense growth / yr', 10, .1), pc('sell', 'Selling costs', 12, .5)], []],
+  };
+}
+const slFmt = (d, v) => d.f === 'usd' ? money(v) : d.f === 'yr' ? v + ' years' : (+v).toFixed(d.step < .1 ? 2 : d.step < 1 ? 1 : 0).replace(/\.0+$/, '') + '%';
+const slHtml = d => `<label class="sl"><span>${esc(d.l)}<b data-v="${d.k}">${esc(slFmt(d, reIn[d.k]))}</b></span><input type="range" data-s="${d.k}" min="${d.min}" max="${d.max}" step="${d.step}" value="${reIn[d.k]}" data-f="${d.f}" aria-label="${esc(d.l)}"></label>`;
+function buildSliders() {
+  const D = reSliderDefs(), more = {exp: 'Utilities & other', loan: 'Closing & rehab'};
+  document.querySelectorAll('#reReport [data-g]').forEach(el => { const [main, extra] = D[el.dataset.g];
+    el.innerHTML = main.map(slHtml).join('') + (extra.length ? `<details class="nums re-more"><summary>${esc(more[el.dataset.g])}</summary>${extra.map(slHtml).join('')}</details>` : ''); });
+}
+$('reReport').addEventListener('input', e => {
+  const t = e.target, k = t.dataset.s; if (!k) return;
+  reIn[k] = +t.value; const v = $('reReport').querySelector(`[data-v="${k}"]`);
+  if (v) v.textContent = slFmt({f: t.dataset.f, step: +t.step}, reIn[k]);
+  reSave(); reRenderReport();
+});
+$('reReset').addEventListener('click', () => { if (!reSnap) return; reIn = JSON.parse(JSON.stringify(reSnap)); reSave(); buildSliders(); reRenderReport(); });
 
 /* wholesale: 70% rule and comps */
 const median = a => { const s = a.slice().sort((p, q) => p - q), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null; };
@@ -1108,8 +1248,12 @@ function compsHtml(W) {
 /* render + events */
 let reBuilt = '';
 function renderRE(force) {
+  if (reRep) reTab = 'rental';
   document.querySelectorAll('[data-re-tab] button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === reTab)));
   $('reRental').hidden = reTab !== 'rental'; $('reWhole').hidden = reTab !== 'wholesale';
+  $('reTabs').hidden = reRep; $('reEdit').hidden = reRep; $('reReport').hidden = !reRep;
+  if (reRep && !reSlBuilt) { reSnap = JSON.parse(JSON.stringify(reIn)); buildSliders(); reSlBuilt = true; }
+  if (!reRep) reSlBuilt = false;
   // rebuild the form only when its layout changes, so background refreshes never interrupt typing
   if (force !== false && (force || reBuilt !== reTab)) {
     if (reTab === 'rental') { $('reForm').innerHTML = rentalFormHtml(); syncDown(); } else $('whForm').innerHTML = wholesaleFormHtml();
@@ -1119,7 +1263,7 @@ function renderRE(force) {
 }
 function syncDown() { const e = document.querySelector('#reForm [data-k="downUsd"]'); if (e && document.activeElement !== e) e.value = reIn.price ? Math.round(reIn.price * reIn.down / 100) : ''; }
 function reUpdate() {
-  if (reTab === 'rental') { $('reReport').hidden = !reDone; if (reDone) $('reReport').innerHTML = reportHtmlRE(reCalc(reIn)); }
+  if (reTab === 'rental') { if (reRep) reRenderReport(); }
   else { const W = wCalc(); $('whSum').innerHTML = wholesaleSumHtml(W); $('whComps').innerHTML = compsHtml(W); }
 }
 function renderDeals() {
@@ -1136,7 +1280,7 @@ function onReInput(e) {
 }
 ['reForm', 'whForm'].forEach(id => { $(id).addEventListener('input', onReInput); $(id).addEventListener('change', e => { if (e.target.tagName === 'SELECT') onReInput(e); }); });
 document.querySelectorAll('[data-re-tab] button').forEach(b => b.addEventListener('click', () => { reTab = b.dataset.t; try { localStorage.setItem('reTab', reTab); } catch (e) {} renderRE(true); }));
-$('reFinish').addEventListener('click', () => { reDone = true; reUpdate(); $('reReport').scrollIntoView({behavior: reduceMotion ? 'auto' : 'smooth', block: 'start'}); });
+$('reFinish').addEventListener('click', () => { reYear = 1; location.hash = '#realestate/report'; });
 $('reForm').addEventListener('change', e => {
   if (e.target.id !== 'rePhoto' || !e.target.files || !e.target.files[0]) return;
   const img = new Image(), url = URL.createObjectURL(e.target.files[0]);
