@@ -393,7 +393,7 @@ html.noanim .tape div,html .tape.still div{animation:none;padding-left:16px}
 .ev h3 small{font-size:12px;font-weight:600;color:var(--mute)}
 .ev .lead{font-size:15px;margin:0 0 8px}
 .pp-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.pp-big{font-size:28px;font-weight:700;letter-spacing:-.02em;margin:4px 0 0}.pp-big small{font-size:14px;margin-left:6px}
-.pp-chart{position:relative;height:150px;margin:12px 0 4px;touch-action:pan-y;cursor:crosshair}.pp-mk{position:absolute;transform:translate(-50%,-50%);pointer-events:none;z-index:1}.pp-mk b{display:grid;place-items:center;min-width:20px;height:20px;padding:0 4px;border-radius:10px;background:var(--c);color:#fff;font-size:11px;font-weight:800;box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--r)}.pp-mk em{position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);font-style:normal;font-size:12px;font-weight:800;white-space:nowrap}.pp-mk em.nr{left:auto;right:-4px;transform:none}.pp-cur{position:absolute;top:0;bottom:0;width:1px;background:var(--ink);opacity:.5;pointer-events:none}.pp-axis{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-bottom:6px}.pp-key i.dash{width:12px;height:0;border-top:1.5px dashed var(--mute);background:none}.pp-chart svg{width:100%;height:100%;display:block}.pp-key{display:flex;gap:12px;font-size:12px;color:var(--mute)}.pp-key i{display:inline-block;width:10px;height:2px;vertical-align:middle;margin-right:4px}
+.pp-chart{position:relative;height:150px;margin:12px 0 4px;touch-action:pan-y;cursor:crosshair}.pp-mk.low{transform:translate(-50%,calc(-50% + 26px))}.pp-mk{position:absolute;transform:translate(-50%,-50%);pointer-events:none;z-index:1}.pp-mk b{display:grid;place-items:center;min-width:20px;height:20px;padding:0 4px;border-radius:10px;background:var(--c);color:#fff;font-size:11px;font-weight:800;box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--r)}.pp-mk em{position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);font-style:normal;font-size:12px;font-weight:800;white-space:nowrap}.pp-mk em.nr{left:auto;right:-4px;transform:none}.pp-cur{position:absolute;top:0;bottom:0;width:1px;background:var(--ink);opacity:.5;pointer-events:none}.pp-axis{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-bottom:6px}.pp-key i.dash{width:12px;height:0;border-top:1.5px dashed var(--mute);background:none}.pp-chart svg{width:100%;height:100%;display:block}.pp-key{display:flex;gap:12px;font-size:12px;color:var(--mute)}.pp-key i{display:inline-block;width:10px;height:2px;vertical-align:middle;margin-right:4px}
 .pp-list{list-style:none;margin:8px 0 0;padding:0;font-size:14px}.pp-list li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.pp-list a{color:inherit;text-decoration:none;font-weight:600}.pp-list em{font-style:normal;color:var(--mute);font-size:12px}
 .pp-warn{color:var(--gold);font-size:13px;margin:6px 0 0}
 .mk-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 14px}
@@ -778,7 +778,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <div class="stats" id="sStats" hidden></div>
 </section>
 
-<footer>Site updated Dec 2, 4:16 PM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
+<footer>Site updated Dec 2, 4:17 PM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
 </div></main>
 
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
@@ -2064,7 +2064,7 @@ function ppSeries(P) {
   (P.intraday || []).forEach(r => pts.push({t: today + ' ' + r[0], e: r[1], b: r[2]}));
   return pts;
 }
-let ppPts = [], ppSells = {};
+let ppPts = [], ppSells = {}, ppBuys = {};
 function ppChart(P, who = 'Bot') {
   const pts = ppSeries(P); ppPts = pts;
   if (pts.length < 2) return '';
@@ -2074,17 +2074,21 @@ function ppChart(P, who = 'Bot') {
   const line = (k, c, w) => `<polyline points="${pts.map((p, i) => `${X(i)},${Y(p[k])}`).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>`;
   const col = pts[n].e >= c0 ? 'var(--up)' : 'var(--down)';
   // sells: an S on the account line where each one happened, green with the gain or red with the loss
-  const ring = who === 'Momentum' ? 'var(--s1)' : 'var(--gold)', at = {};
-  ppSells = {};
-  P.trades.filter(x => x.side === 'sell' && x.at).forEach(x => {
+  const ring = who === 'Momentum' ? 'var(--s1)' : 'var(--gold)', at = {}, bt = {};
+  ppSells = {}; ppBuys = {};
+  P.trades.filter(x => x.at && (x.side === 'sell' || x.side === 'buy')).forEach(x => {
     let i = 0; pts.forEach((p, k) => { if (p.t <= x.at) i = k; });
-    (at[i] = at[i] || []).push(x);
+    const g = x.side === 'sell' ? at : bt; (g[i] = g[i] || []).push(x);
   });
+  const bmk = Object.entries(bt).map(([i, L]) => {
+    ppBuys[i] = L;
+    return `<span class="pp-mk${at[i] ? ' low' : ''}" style="left:${X(+i)}%;top:${Y(pts[+i].e)}%;--c:var(--up);--r:${ring}"><b>B${L.length > 1 ? '×' + L.length : ''}</b></span>`;
+  }).join('');
   const mk = Object.entries(at).map(([i, L]) => {
     const pl = L.reduce((a, x) => a + (+x.pl || 0), 0), c = pl < 0 ? 'var(--down)' : 'var(--up)', xi = +i, near = xi / n > .85;
     ppSells[i] = L;
     return `<span class="pp-mk" style="left:${X(xi)}%;top:${Y(pts[xi].e)}%;--c:${c};--r:${ring}"><b>S${L.length > 1 ? '×' + L.length : ''}</b><em class="${near ? 'nr' : ''}" style="color:${c}">${pl >= 0 ? '+' : '−'}$${Math.abs(Math.round(pl)).toLocaleString()}</em></span>`;
-  }).join('');
+  }).join('') + bmk;
   return `<div class="pp-chart" id="ppChart"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="${esc(who)} vs VOO since ${esc(ppWhen(pts[0].t))}"><line x1="0" x2="100" y1="${Y(c0)}" y2="${Y(c0)}" stroke="var(--mute)" stroke-width="1" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>${line('b', 'var(--mute)', 1.4)}${line('e', col, 2.2)}</svg>${mk}<i class="pp-cur" hidden></i></div>
     <div class="pp-axis"><span>Started ${esc(ppWhen(pts[0].t))}</span><span>Now</span></div>
     <div class="pp-key"><span><i style="background:${col}"></i>${esc(who)}</span><span><i style="background:var(--mute)"></i>VOO</span><span><i class="dash"></i>Start $${Math.round(c0).toLocaleString()}</span></div>`;
@@ -2097,7 +2101,8 @@ function ppScrub(el) {
     cur.hidden = false; cur.style.left = (i / n * 100) + '%';
     big.innerHTML = `${esc(usd(p.e).replace(/\.\d\d$/, ''))}<small class="${cls(g)}">${g >= 0 ? '+' : '−'}$${Math.abs(Math.round(g)).toLocaleString()} (${k >= 0 ? '+' : '−'}${Math.abs(k * 100).toFixed(2)}%)</small>`;
     const sold = (ppSells[i] || []).map(x => `sold ${x.t} ${+x.pl >= 0 ? '+' : '−'}$${Math.abs(Math.round(+x.pl || 0)).toLocaleString()}`).join(', ');
-    when.textContent = `${ppWhen(p.t)} · VOO ${p.b >= c0 ? '+' : '−'}${Math.abs((p.b / c0 - 1) * 100).toFixed(2)}%` + (sold ? ' · ' + sold : '');
+    const B = ppBuys[i] || [], bought = !B.length ? '' : 'bought ' + (B.length > 3 ? B.length + ' stocks' : B.map(x => x.t).join(', '));
+    when.textContent = `${ppWhen(p.t)} · VOO ${p.b >= c0 ? '+' : '−'}${Math.abs((p.b / c0 - 1) * 100).toFixed(2)}%` + (bought ? ' · ' + bought : '') + (sold ? ' · ' + sold : '');
   };
   const reset = () => { cur.hidden = true; big.innerHTML = keep.big; when.textContent = keep.when; };
   el.addEventListener('pointerdown', show); el.addEventListener('pointermove', show);
