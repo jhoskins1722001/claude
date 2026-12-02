@@ -778,7 +778,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <div class="stats" id="sStats" hidden></div>
 </section>
 
-<footer>Site updated Dec 2, 4:17 PM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
+<footer>Site updated Dec 2, 4:20 PM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
 </div></main>
 
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
@@ -2080,6 +2080,14 @@ function ppChart(P, who = 'Bot') {
     let i = 0; pts.forEach((p, k) => { if (p.t <= x.at) i = k; });
     const g = x.side === 'sell' ? at : bt; (g[i] = g[i] || []).push(x);
   });
+  const idxOf = at0 => { let i = 0; pts.forEach((p, k) => { if (p.t <= at0) i = k; }); return i; }, held = {};
+  let conn = '';
+  [...P.trades].filter(x => x.at).sort((a, b) => a.at < b.at ? -1 : 1).forEach(x => {
+    if (x.side === 'buy') { held[x.t] = x; return; }
+    const b0 = held[x.t]; if (x.side !== 'sell' || !b0) return; delete held[x.t];
+    const i0 = idxOf(b0.at), i1 = idxOf(x.at), c = +x.pl < 0 ? 'var(--down)' : 'var(--up)';
+    conn += `<line x1="${X(i0)}" y1="${Y(pts[i0].e)}" x2="${X(i1)}" y2="${Y(pts[i1].e)}" stroke="${c}" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke" opacity=".9"/>`;
+  });
   const bmk = Object.entries(bt).map(([i, L]) => {
     ppBuys[i] = L;
     return `<span class="pp-mk${at[i] ? ' low' : ''}" style="left:${X(+i)}%;top:${Y(pts[+i].e)}%;--c:var(--up);--r:${ring}"><b>B${L.length > 1 ? '×' + L.length : ''}</b></span>`;
@@ -2089,7 +2097,7 @@ function ppChart(P, who = 'Bot') {
     ppSells[i] = L;
     return `<span class="pp-mk" style="left:${X(xi)}%;top:${Y(pts[xi].e)}%;--c:${c};--r:${ring}"><b>S${L.length > 1 ? '×' + L.length : ''}</b><em class="${near ? 'nr' : ''}" style="color:${c}">${pl >= 0 ? '+' : '−'}$${Math.abs(Math.round(pl)).toLocaleString()}</em></span>`;
   }).join('') + bmk;
-  return `<div class="pp-chart" id="ppChart"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="${esc(who)} vs VOO since ${esc(ppWhen(pts[0].t))}"><line x1="0" x2="100" y1="${Y(c0)}" y2="${Y(c0)}" stroke="var(--mute)" stroke-width="1" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>${line('b', 'var(--mute)', 1.4)}${line('e', col, 2.2)}</svg>${mk}<i class="pp-cur" hidden></i></div>
+  return `<div class="pp-chart" id="ppChart"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="${esc(who)} vs VOO since ${esc(ppWhen(pts[0].t))}"><line x1="0" x2="100" y1="${Y(c0)}" y2="${Y(c0)}" stroke="var(--mute)" stroke-width="1" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>${line('b', 'var(--mute)', 1.4)}${line('e', col, 2.2)}${conn}</svg>${mk}<i class="pp-cur" hidden></i></div>
     <div class="pp-axis"><span>Started ${esc(ppWhen(pts[0].t))}</span><span>Now</span></div>
     <div class="pp-key"><span><i style="background:${col}"></i>${esc(who)}</span><span><i style="background:var(--mute)"></i>VOO</span><span><i class="dash"></i>Start $${Math.round(c0).toLocaleString()}</span></div>`;
 }
