@@ -231,3 +231,18 @@ def test_live_features_match_full_recalculation():
         feat, cols = ml.features(full, mfull)
         assert max(abs(f[c] - feat[c].iloc[-1]) for c in cols) < 1e-9
         assert pat == pattern_series(full).iloc[-1]
+
+
+def test_market_hours_hard_stop():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from stockbot.crypto import market_open_now
+
+    et = ZoneInfo("America/New_York")
+    at = lambda d, h, m: datetime(2026, 12, d, h, m, tzinfo=et)
+    assert not market_open_now(at(2, 9, 29))   # Wednesday before the open
+    assert market_open_now(at(2, 9, 30))       # the opening bell
+    assert market_open_now(at(2, 16, 19))      # last run records the close
+    assert not market_open_now(at(2, 16, 31))  # hard stop
+    assert not market_open_now(at(5, 12, 0))   # Saturday

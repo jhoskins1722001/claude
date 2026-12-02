@@ -76,7 +76,16 @@ def cmd_report(a) -> int:
 def cmd_snapshot(a) -> int:
     from pathlib import Path
 
-    from stockbot import snapshot
+    from stockbot import crypto, snapshot
+
+    # Hard stop: stocks refresh only while the US market is open (and just after the close, to record
+    # closing prices). Outside those hours only crypto, which trades around the clock, is updated.
+    if a.mode == "crypto" or (a.mode == "auto" and not crypto.market_open_now()):
+        out = Path(a.out)
+        base = Path(a.base) if Path(a.base).exists() else out
+        done = crypto.refresh(base, out)
+        print(f"market closed: crypto-only refresh ({', '.join(done) or 'nothing updated'}); stocks left at the close")
+        return 0
 
     etf_df = data.completed_sessions(data.get_history(a.etf, a.etf_csv))
     stock_df = data.completed_sessions(data.get_history(a.stock, a.stock_csv, period="2y"))
@@ -242,6 +251,9 @@ def build_parser() -> argparse.ArgumentParser:
                    help="comma-separated watchlist tickers (default: built-in list of 16)")
     p.add_argument("--extra", default="", help="extra comma-separated tickers people added in the app")
     p.add_argument("--no-options", action="store_true", help="skip the options-market read (faster)")
+    p.add_argument("--mode", choices=("auto", "full", "crypto"), default="auto",
+                   help="auto (default): full refresh while the US market is open, crypto-only otherwise")
+    p.add_argument("--base", default="site/data", help="last published data, used by crypto-only refreshes")
     p.set_defaults(func=cmd_snapshot)
     return ap
 
