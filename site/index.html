@@ -393,7 +393,7 @@ html.noanim .tape div,html .tape.still div{animation:none;padding-left:16px}
 .ev h3 small{font-size:12px;font-weight:600;color:var(--mute)}
 .ev .lead{font-size:15px;margin:0 0 8px}
 .pp-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.pp-big{font-size:28px;font-weight:700;letter-spacing:-.02em;margin:4px 0 0}.pp-big small{font-size:14px;margin-left:6px}
-.pp-chart{height:64px;margin:8px 0 2px}.pp-chart svg{width:100%;height:100%;display:block}.pp-key{display:flex;gap:12px;font-size:12px;color:var(--mute)}.pp-key i{display:inline-block;width:10px;height:2px;vertical-align:middle;margin-right:4px}
+.pp-chart{position:relative;height:150px;margin:12px 0 4px;touch-action:pan-y;cursor:crosshair}.pp-cur{position:absolute;top:0;bottom:0;width:1px;background:var(--ink);opacity:.5;pointer-events:none}.pp-axis{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-bottom:6px}.pp-key i.dash{width:12px;height:0;border-top:1.5px dashed var(--mute);background:none}.pp-chart svg{width:100%;height:100%;display:block}.pp-key{display:flex;gap:12px;font-size:12px;color:var(--mute)}.pp-key i{display:inline-block;width:10px;height:2px;vertical-align:middle;margin-right:4px}
 .pp-list{list-style:none;margin:8px 0 0;padding:0;font-size:14px}.pp-list li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.pp-list a{color:inherit;text-decoration:none;font-weight:600}.pp-list em{font-style:normal;color:var(--mute);font-size:12px}
 .pp-warn{color:var(--gold);font-size:13px;margin:6px 0 0}
 .mk-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 14px}
@@ -778,7 +778,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <div class="stats" id="sStats" hidden></div>
 </section>
 
-<footer>Site updated Dec 2, 4:03 PM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
+<footer>Site updated Dec 2, 4:08 PM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
 </div></main>
 
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
@@ -2034,16 +2034,44 @@ function botLine(t, list, px, doc = paperDoc, src = 'bot') {
   const pl = num(last.pl);
   return `<span class="botbadge${bc}">S</span><span><b>${who} sold</b> ${esc(botWhen(last.at))} at ${esc(usd(last.price))}${last.why ? ' · ' + esc(PP_WHY[last.why] || last.why) : ''}${pl !== null ? ` · <b class="${cls(pl)}">${pl >= 0 ? '+' : '−'}$${Math.abs(Math.round(pl)).toLocaleString()}</b>` : ''}</span>`;
 }
-function ppChart(rows, who = 'Bot') {
-  if (!rows || rows.length < 2) return '';
-  const all = rows.flatMap(r => [r[1], r[2]]), lo = Math.min(...all), hi = Math.max(...all), sp = hi - lo || 1, n = rows.length - 1;
-  const line = (k, c) => `<polyline points="${rows.map((r, i) => `${(i * 100 / n).toFixed(2)},${(30 - (r[k] - lo) / sp * 28).toFixed(2)}`).join(' ')}" fill="none" stroke="${c}" stroke-width="1.8" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`;
-  return `<div class="pp-chart"><svg viewBox="0 0 100 31" preserveAspectRatio="none" aria-label="Bot vs VOO">${line(2, 'var(--mute)')}${line(1, 'var(--accent,#ffe0a8)')}</svg></div><div class="pp-key"><span><i style="background:var(--accent,#ffe0a8)"></i>${who}</span><span><i style="background:var(--mute)"></i>VOO</span></div>`;
+// Practice account history since it opened, like a brokerage "All" chart: starts at the $100k opening balance.
+const ppWhen = t => t.length > 10 ? new Date(t.replace(' ', 'T')).toLocaleString(undefined, {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : new Date(t + 'T12:00:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric', year: 'numeric'});
+function ppSeries(P) {
+  const c0 = +P.cash0 || 100000, today = P.day && P.day.date, oldest = P.trades.length ? P.trades[P.trades.length - 1].at : '';
+  const pts = [{t: oldest && oldest.slice(0, 10) === P.start ? oldest : P.start, e: c0, b: c0}];
+  P.equity.forEach(r => { if (r.d !== today) pts.push({t: r.d, e: r.e, b: r.b}); });
+  (P.intraday || []).forEach(r => pts.push({t: today + ' ' + r[0], e: r[1], b: r[2]}));
+  return pts;
+}
+let ppPts = [];
+function ppChart(P, who = 'Bot') {
+  const pts = ppSeries(P); ppPts = pts;
+  if (pts.length < 2) return '';
+  const c0 = pts[0].e, n = pts.length - 1, all = pts.flatMap(p => [p.e, p.b]).concat(c0);
+  let lo = Math.min(...all), hi = Math.max(...all); const pad = Math.max((hi - lo) * .12, c0 * .002); lo -= pad; hi += pad;
+  const X = i => (i * 100 / n).toFixed(2), Y = v => (100 - (v - lo) / (hi - lo) * 100).toFixed(2);
+  const line = (k, c, w) => `<polyline points="${pts.map((p, i) => `${X(i)},${Y(p[k])}`).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const col = pts[n].e >= c0 ? 'var(--up)' : 'var(--down)';
+  return `<div class="pp-chart" id="ppChart"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="${esc(who)} vs VOO since ${esc(ppWhen(pts[0].t))}"><line x1="0" x2="100" y1="${Y(c0)}" y2="${Y(c0)}" stroke="var(--mute)" stroke-width="1" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>${line('b', 'var(--mute)', 1.4)}${line('e', col, 2.2)}</svg><i class="pp-cur" hidden></i></div>
+    <div class="pp-axis"><span>Started ${esc(ppWhen(pts[0].t))}</span><span>Now</span></div>
+    <div class="pp-key"><span><i style="background:${col}"></i>${esc(who)}</span><span><i style="background:var(--mute)"></i>VOO</span><span><i class="dash"></i>Start $${Math.round(c0).toLocaleString()}</span></div>`;
+}
+function ppScrub(el) {
+  const big = $('paper').querySelector('.pp-big'), when = $('ppWhen'), cur = el.querySelector('.pp-cur');
+  const keep = {big: big.innerHTML, when: when.textContent}, n = ppPts.length - 1, c0 = ppPts[0].e;
+  const show = ev => {
+    const r = el.getBoundingClientRect(), i = Math.max(0, Math.min(n, Math.round((ev.clientX - r.left) / r.width * n))), p = ppPts[i], g = p.e - c0, k = p.e / c0 - 1;
+    cur.hidden = false; cur.style.left = (i / n * 100) + '%';
+    big.innerHTML = `${esc(usd(p.e).replace(/\.\d\d$/, ''))}<small class="${cls(g)}">${g >= 0 ? '+' : '−'}$${Math.abs(Math.round(g)).toLocaleString()} (${k >= 0 ? '+' : '−'}${Math.abs(k * 100).toFixed(2)}%)</small>`;
+    when.textContent = `${ppWhen(p.t)} · VOO ${p.b >= c0 ? '+' : '−'}${Math.abs((p.b / c0 - 1) * 100).toFixed(2)}%`;
+  };
+  const reset = () => { cur.hidden = true; big.innerHTML = keep.big; when.textContent = keep.when; };
+  el.addEventListener('pointerdown', show); el.addEventListener('pointermove', show);
+  el.addEventListener('pointerleave', reset); el.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') reset(); }); el.addEventListener('pointercancel', reset);
 }
 function paperHtml() {
   const mom = ppAcct === 'mom' && !!momDoc, P = mom ? momDoc : paperDoc, S = P && P.stats, sg = v => Math.abs(v) < .0005 ? '0.0%' : (v > 0 ? '+' : '−') + Math.abs(v * 100).toFixed(1) + '%';
   if (!S) return '';
-  const rows = P.equity.length > 1 ? P.equity.map(r => [r.d, r.e, r.b]) : P.intraday;
   const since = new Date(P.start + 'T12:00:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
   const eq = Object.values(P.positions).reduce((a, p) => a + p.qty * p.px, 0) + P.cash;
   const pos = Object.entries(P.positions).sort((a, b) => b[1].qty * b[1].px - a[1].qty * a[1].px).map(([t, p]) => { const r = p.px / p.cost - 1;
@@ -2052,9 +2080,9 @@ function paperHtml() {
   const acct = (k, D, name) => D && D.stats ? `<button type="button" data-pp="${k}" aria-pressed="${(k === 'mom') === mom}"><span>${name}</span><b class="${cls(D.stats.ret)}">${esc(sg(D.stats.ret))}</b></button>` : '';
   const cmp = `<div class="pp-cmp" role="group" aria-label="Practice accounts">${acct('bot', paperDoc, 'Bot')}${acct('mom', momDoc, 'Momentum')}<div><span>VOO</span><b class="${cls(S.bench_ret)}">${esc(sg(S.bench_ret))}</b></div></div>`;
   return `<div class="pp-head"><h3 style="margin:0">Practice accounts</h3><span class="mute small">pretend $100k each</span></div>${cmp}
-    <p class="mute small" style="margin:12px 0 0"><b style="color:var(--ink)">${mom ? 'Momentum' : 'Bot'}</b> · since ${esc(since)}</p>
-    <p class="pp-big" style="margin-top:2px">${esc(usd(S.equity).replace(/\.\d\d$/, ''))}<small class="${cls(S.ret)}">${esc(sg(S.ret))}</small></p>
-    ${ppChart(rows, mom ? 'Momentum' : 'Bot')}
+    <p class="mute small" style="margin:12px 0 0"><b style="color:var(--ink)">${mom ? 'Momentum' : 'Bot'}</b> · <span id="ppWhen">all time</span></p>
+    <p class="pp-big" style="margin-top:2px">${esc(usd(S.equity).replace(/\.\d\d$/, ''))}<small class="${cls(S.ret)}">${(() => { const g = S.equity - (+P.cash0 || 100000); return `${g >= 0 ? '+' : '−'}$${Math.abs(Math.round(g)).toLocaleString()} (${S.ret >= 0 ? '+' : '−'}${Math.abs(S.ret * 100).toFixed(2)}%)`; })()}</small></p>
+    ${ppChart(P, mom ? 'Momentum' : 'Bot')}
     <div class="tiles"><div><span>Today</span><b class="${cls(S.day_ret)}">${esc(sg(S.day_ret))}</b></div><div><span>Worst drop</span><b class="${S.max_dd < 0 ? 'down' : ''}">${esc(sg(S.max_dd))}</b></div></div>
     ${mom ? `<p class="small mute" style="margin:8px 0 0">Next swap: ${esc(P.next || 'first market day of next month')}.</p>` : ''}${!mom && P.capped ? '<p class="pp-warn">Paused: down 3% today. No new buys until tomorrow.</p>' : ''}${!mom && S.strong_market === false ? '<p class="pp-warn">VOO under its 200-day average: max 4 positions.</p>' : ''}
     ${pos ? `<details class="nums"><summary>Holding ${Object.keys(P.positions).length} · cash ${esc(pct(S.cash_pct))}</summary><ul class="pp-list">${pos}</ul><p class="small mute" style="margin:8px 0 4px">Tap a stock to watch the buy and sell on its chart.</p></details>` : ''}
@@ -2068,6 +2096,7 @@ function renderPaper() {
   const h = paperHtml();
   $('paper').innerHTML = h;
   $('paperPanel').hidden = !h;
+  const c = $('ppChart'); if (c) ppScrub(c);
 }
 function renderCard() {
   const L = mlLearnHtml();
