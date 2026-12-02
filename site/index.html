@@ -35,15 +35,13 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#06080c);--ink:light-dark(#101418,#e9eef4);--mute:light-dark(#5b6670,#8794a3);--line:light-dark(#e3e6e9,#18202a);--panel:light-dark(#f5f6f7,#0c1118);--hover:light-dark(#eceef0,#131a23);--slab:#ffd84a;--slabInk:#101418;--up:light-dark(#0a7d43,#36d399);--down:light-dark(#c4321e,#ff6b6b);--mass:light-dark(#dfe7ee,#121b26);--accent:light-dark(#101418,#ffd27a);--gold:light-dark(#9a6b00,#ffd27a);--ease:cubic-bezier(.2,.8,.2,1)}
 :root[data-theme=dark] body{background:radial-gradient(900px 520px at 50% -180px,rgb(255 210 122 / .09),transparent 70%),radial-gradient(700px 500px at 110% 30%,rgb(54 211 153 / .04),transparent 70%),var(--bg);background-attachment:fixed}
 :root[data-theme=dark] header,:root[data-theme=dark] nav.tabs{background:rgb(6 8 12 / .86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-color:rgb(255 255 255 / .06)}
-:root[data-theme=dark] .panel,:root[data-theme=dark] .card,:root[data-theme=dark] .hit{background:linear-gradient(180deg,rgb(255 255 255 / .035),rgb(255 255 255 / .012));border-color:rgb(255 255 255 / .07)}
+:root[data-theme=dark] .panel,:root[data-theme=dark] .card{background:linear-gradient(180deg,rgb(255 255 255 / .035),rgb(255 255 255 / .012));border-color:rgb(255 255 255 / .07)}
 :root[data-theme=dark] .px,:root[data-theme=dark] .verdict{text-shadow:0 0 22px rgb(255 210 122 / .12)}
 :root[data-theme=dark] nav.tabs a[aria-current=page]{color:var(--gold)}
 :root[data-theme=dark] nav.tabs .ind{background:var(--gold);box-shadow:0 0 12px rgb(255 210 122 / .6)}
 :root[data-theme=dark] .range button[aria-pressed=true],:root[data-theme=dark] .chip[aria-pressed=true]{background:var(--gold);color:#0b0d10;border-color:var(--gold)}
 :root[data-theme=dark] .fab,:root[data-theme=dark] #addForm button,:root[data-theme=dark] #tradeForm button[type=submit],:root[data-theme=dark] #setDone{background:var(--gold);color:#0b0d10;border-color:var(--gold);box-shadow:0 0 18px rgb(255 210 122 / .25)}
 :root[data-theme=dark] .status-card{border:1px solid rgb(255 210 122 / .18);background:linear-gradient(120deg,rgb(255 210 122 / .07),rgb(255 255 255 / .02))}
-:root[data-theme=dark] .hit.bull{background:linear-gradient(180deg,rgb(54 211 153 / .08),rgb(54 211 153 / .02))}
-:root[data-theme=dark] .hit.bear{background:linear-gradient(180deg,rgb(255 107 107 / .08),rgb(255 107 107 / .02))}
 /* less words: helper sentences (.x) hide when Explanations is off; short versions (.s) show instead */
 body.lean .x{display:none!important}
 body:not(.lean) .s{display:none!important}
@@ -72,8 +70,8 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 header{position:sticky;top:env(safe-area-inset-top,0px);z-index:13;background:var(--bg);border-bottom:1px solid var(--line)}
 header .wrap{display:flex;align-items:center;gap:10px;min-height:58px}
 .brandmark{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
-.brandmark{background:none;border:0;padding:0;font:inherit;cursor:pointer;text-align:left}.brandmark .caret{font-size:9px;letter-spacing:0;margin-left:2px}
-.site-pick{position:relative}.site-menu{position:absolute;top:calc(100% + 8px);left:0;z-index:30;min-width:220px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 12px 32px rgb(0 0 0 / .28);display:grid;gap:2px}.site-menu[hidden]{display:none}.site-menu a{display:grid;padding:10px 12px;border-radius:10px;text-decoration:none;color:var(--ink)}.site-menu a small{color:var(--mute);font-size:12.5px}.site-menu a:hover,.site-menu a[aria-current=true]{background:var(--panel)}.site-menu a[aria-current=true] b::after{content:' ✓';color:var(--gold)}
+.brandmark{background:none;border:0;padding:0;font:inherit;cursor:pointer;text-align:left}
+.site-pick{position:relative}
 body.re-site .status,body.re-site #liveRefresh{display:none}bodybody.re-site #setBtn{margin-left:auto}
 .brandmark .em{width:38px;height:38px;flex:none}
 .brandmark .wm{height:21px;width:auto;display:block}
@@ -136,15 +134,11 @@ p{margin:0 0 8px}
 .range{display:inline-flex;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px}
 .range button{min-height:30px;padding:2px 12px;font-size:13px;border-radius:999px;background:transparent;color:var(--ink);border:0;font-weight:700}
 .range button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.stylebar{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin:8px 0 4px}
-.stylebar .mute{flex:1 1 200px}
 @media(max-width:420px){.range button{padding:2px 9px}.figbar{gap:6px}}
 .range.tf{display:flex;max-width:100%;overflow-x:auto;scrollbar-width:none;flex:1 1 100%}
 .range.tf::-webkit-scrollbar{display:none}
 .range.tf button{flex:1 0 auto;padding:2px 10px}
 .figbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 6px;flex-wrap:wrap}
-.livedot{animation:ldot 1.6s ease-out infinite;transform-box:fill-box;transform-origin:center}
-@keyframes ldot{0%{opacity:.5;transform:scale(1)}100%{opacity:0;transform:scale(3.2)}}
 .tier{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--line);color:var(--ink);vertical-align:middle}
 .tier.rt{background:var(--up);color:#fff}
 .fig{position:relative;min-height:240px}.schart{margin:0 0 18px}.schart .fig{min-height:310px}.schart .figbar{margin:10px 0 0;flex-wrap:nowrap}.schart .range.tf{flex:1 1 auto}.schart .gear{flex:none}.schart .chartset{margin-top:8px}.swhen{display:block;font-size:12px;color:var(--mute);margin-top:1px}
@@ -186,9 +180,6 @@ p{margin:0 0 8px}
 .verdict{font-size:clamp(24px,6vw,30px);font-weight:800;letter-spacing:-.02em;line-height:1.08;margin:2px 0 6px}
 .verdict.up,.trend.up{color:var(--up)}.verdict.down,.trend.down{color:var(--down)}.verdict.mid,.trend.mid{color:light-dark(#8a6100,#f6c25b)}
 .odds{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:14px;align-items:center;padding-top:12px;border-top:1px solid var(--line)}
-.dots{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
-.dots i{aspect-ratio:1;border-radius:50%;background:var(--line)}
-.dots i.on{background:var(--up)}
 .plain{list-style:none;margin:0;padding:0}
 .plain li{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--line);font-size:15px}
 .plain li:first-child{border-top:0}
@@ -198,7 +189,6 @@ p{margin:0 0 8px}
 details.nums{margin-top:12px;border-top:1px solid var(--line);padding-top:4px}
 details.nums summary{cursor:pointer;font-weight:700;font-size:14px;padding:10px 0;list-style:none;display:flex;justify-content:space-between}
 details.nums summary::-webkit-details-marker{display:none}
-.ro-more{margin:0;border-color:rgb(255 255 255 / .08)}.ro-more[open]>div{margin-bottom:8px}.ro-more summary{color:#cfd6dc}
 details.nums summary::after{content:"+";font-size:18px;line-height:1}
 details.nums[open] summary::after{content:"−"}
 .trend{font-size:12px;font-weight:700;white-space:nowrap}
@@ -206,49 +196,12 @@ details.nums[open] summary::after{content:"−"}
 .intro ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:15px}
 .intro li{display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:center}
 .intro button{justify-self:start;background:var(--bg);color:var(--ink);border-color:var(--bg);min-height:40px}
-/* Bot tab: the 3D signal network */
-.stage{position:relative;background:radial-gradient(circle at 50% 45%,#141a22 0%,#05070a 70%);border-radius:22px;overflow:hidden;color:#eef1f4;margin-bottom:14px}
-.stage canvas{display:block;width:100%;aspect-ratio:1/1;max-height:min(78svh,560px);touch-action:none;cursor:grab}
-.stage canvas:active{cursor:grabbing}
-.stage .hud{position:absolute;left:0;right:0;top:12px;display:flex;justify-content:space-between;padding:0 16px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#9aa6b1;pointer-events:none}
-.stage .hud b{color:#eef1f4;letter-spacing:.08em}
-.tape{position:absolute;left:0;right:0;top:34px;overflow:hidden;white-space:nowrap;font:600 12px ui-monospace,SFMono-Regular,Menlo,monospace;pointer-events:none;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
-.tape div{display:inline-block;padding-left:100%;animation:tape 38s linear infinite}
-.tape span{margin-right:22px}
-.tape .u{color:#36d399}.tape .d{color:#ff6b6b}
-@keyframes tape{to{transform:translateX(-100%)}}
-html.noanim .tape div,html .tape.still div{animation:none;padding-left:16px}
 .burst{position:absolute;left:0;right:0;bottom:12px;text-align:center;font:700 13px ui-monospace,SFMono-Regular,Menlo,monospace;color:#ffe0a8;opacity:0;transition:opacity .4s;pointer-events:none}
 .burst.on{opacity:1}
-.fout{position:absolute;left:16px;top:58px;display:flex;align-items:baseline;gap:8px;pointer-events:none;text-shadow:0 0 14px rgb(0 0 0 / .9);font-variant-numeric:tabular-nums}
-.fout .ft{font-size:15px;font-weight:800;color:#ffd27a;letter-spacing:.04em}
-.fout b{font-size:26px;font-weight:800;color:#fff}
-.fout span{font-size:12px;color:#aeb8c1}
-.fout.pop{animation:fpop .45s ease-out}
-@keyframes fpop{from{transform:scale(1.15);opacity:.3}to{transform:none;opacity:1}}
-.pulsebar{display:grid;grid-template-columns:minmax(0,1fr) 92px 52px;gap:10px;align-items:center;font-size:13px;color:#cfd6dc}
 .focus{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:10px 12px 2px;border-top:1px solid rgb(255 255 255 / .08)}
 .focus::-webkit-scrollbar{display:none}
 .focus button{flex:none;min-height:32px;padding:3px 12px;border-radius:999px;font-size:13px;font-weight:700;background:rgb(255 255 255 / .06);color:#cfd6dc;border:1px solid rgb(255 255 255 / .1)}
 .focus button[aria-pressed=true]{background:#ffd27a;color:#0b0d10;border-color:#ffd27a;box-shadow:0 0 14px rgb(255 210 122 / .35)}
-.ro-main small{display:block;font-size:12px;color:#8d98a3;margin-top:4px}
-.ro-main .tfp{color:#e9eef2;font-weight:700}
-.ro-main .ft{font-size:20px;font-weight:800;color:#ffd27a;letter-spacing:.02em;margin-right:4px}
-.readout{padding:14px 16px 16px;border-top:1px solid rgb(255 255 255 / .08);display:grid;gap:12px}
-.ro-main{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
-.ro-main b{font-size:clamp(34px,9vw,44px);font-weight:800;letter-spacing:-.02em;line-height:1;color:#ffe0a8}
-.ro-main span{font-size:13px;color:#cfd6dc;max-width:230px}
-.lobes{display:grid;gap:7px}
-.lobes div{display:grid;grid-template-columns:minmax(0,1fr) 92px 52px;gap:10px;align-items:center;font-size:13px;color:#cfd6dc}
-.lobes small{display:block;color:#8d98a3;font-size:11px}
-.lobes .bar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:rgb(255 255 255 / .1)}
-.lobes .bar i{display:block;height:100%}
-.lobes em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;color:#eef1f4;font-size:12px}
-.stage .core-read{position:absolute;left:50%;top:calc(50% - 20px);transform:translate(-50%,-50%);text-align:center;pointer-events:none;text-shadow:0 0 18px rgb(0 0 0 / .9)}
-.stage .core-read b{display:block;font-size:clamp(30px,9vw,46px);font-weight:800;letter-spacing:-.02em;line-height:1}
-.stage .core-read span{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#cfd6dc;margin-top:4px;max-width:150px}
-.stage .legend{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;font-size:12px;color:#b9c0c7;padding:10px 12px 14px;border-top:1px solid rgb(255 255 255 / .08)}
-.stage .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
 .signalbar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line);margin:8px 0 6px}
 .signalbar i{display:block;height:100%}
 .brief{list-style:none;margin:0;padding:0;font-size:15px}
@@ -279,23 +232,18 @@ html.noanim .tape div,html .tape.still div{animation:none;padding-left:16px}
 .subtabs button[aria-selected=true]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;background:var(--up);border-radius:2px}
 .card{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;margin-bottom:14px}
 .card > h3{margin:0 0 6px}
-.cardhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
-.cardhead h3{margin:0}
 .gear{width:36px;height:36px;min-height:36px;border-radius:50%;border:0;background:transparent;color:var(--mute);padding:0;display:grid;place-items:center}
 .gear[aria-expanded=true]{background:var(--panel);color:var(--ink)}
 .gear svg{width:20px;height:20px}
 .chartset{display:grid;gap:2px;background:var(--panel);border-radius:12px;padding:4px 12px;margin:0 0 8px}
 .sw{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;font-size:15px;color:var(--ink);cursor:pointer}
 .sw + .sw{border-top:1px solid var(--line)}
-.sw input{position:absolute;opacity:0;pointer-events:none}
+.sw{position:relative}.sw input{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
 .sw i{position:relative;width:46px;height:28px;border-radius:14px;background:var(--line);transition:background .2s;flex:none}
 .sw i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0 / .3);transition:transform .2s var(--ease)}
 .sw input:checked + i{background:var(--up)}
 .sw input:checked + i::after{transform:translateX(18px)}
 .sw input:focus-visible + i{outline:2px solid var(--ink);outline-offset:2px}
-.readline{text-align:center;padding:6px 0 8px;border-bottom:1px solid var(--line);margin:0 -14px 6px}
-.readline b{display:block;font-size:15px;font-variant-numeric:tabular-nums}
-.readline span{font-size:13px;color:var(--mute)}
 .fig{touch-action:pan-y}
 .rng{padding:10px 0 4px}
 .rng .lbl{font-weight:600;font-size:15px;margin-bottom:10px}
@@ -313,21 +261,6 @@ html.noanim .tape div,html .tape.still div{animation:none;padding-left:16px}
 .status-card small{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#9aa6b1}
 .status-card b{display:block;font-size:15px;line-height:1.35;font-weight:600}
 .status-card .go{color:#9aa6b1;font-size:22px}
-.pm{margin-top:14px}.pm #hitBear{border-top:1px solid var(--line);margin-top:4px}
-.hitters{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);margin-top:14px}
-@media(min-width:720px){.hitters{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.hit{border-radius:18px;padding:14px 14px 6px;border:1px solid var(--line)}
-.hit.bull{background:color-mix(in srgb,var(--up) 7%,var(--bg))}
-.hit.bear{background:color-mix(in srgb,var(--down) 7%,var(--bg))}
-.hit h3{display:flex;align-items:center;gap:8px;margin:0 0 2px}
-.hit h3 .tag{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;color:#fff;font-size:14px}
-.hit.bull .tag{background:var(--up)}.hit.bear .tag{background:var(--down)}
-.hit a,.hr a{display:grid;grid-template-columns:minmax(0,1fr) 64px auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none}
-.hit a:first-of-type,.hr a:first-of-type{border-top:0}
-.hit .t,.hr .t{font-weight:800}
-.hit .sub,.hr .sub{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hit .mini,.hr .mini{height:26px}
-.hit .big,.hr .big{font-weight:800;font-size:18px;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 /* Bot tab: status report */
 .report h4{margin:16px 0 6px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .report h4:first-of-type{margin-top:6px}
@@ -381,7 +314,6 @@ html.noanim .tape div,html .tape.still div{animation:none;padding-left:16px}
 .mlnote{margin:10px 0 0;font-size:14px;color:var(--mute)}.mlnote b{font-size:16px}
 .drv{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .drv span{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:rgb(127 127 127 / .1)}
-.lh{margin:16px 0 8px}
 .lrow{display:grid;grid-template-columns:30px 1fr 58px;align-items:center;gap:10px;padding:5px 0}
 .lrow small{grid-column:2/4;font-size:11px;color:var(--mute);margin-top:-4px}
 .lrow em{font-style:normal;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
@@ -396,8 +328,6 @@ html.noanim .tape div,html .tape.still div{animation:none;padding-left:16px}
 .pp-chart{position:relative;height:150px;margin:12px 0 4px;touch-action:pan-y;cursor:crosshair}.pp-mk.low{transform:translate(-50%,calc(-50% + 26px))}.pp-mk{position:absolute;transform:translate(-50%,-50%);pointer-events:none;z-index:1}.pp-mk b{display:grid;place-items:center;min-width:20px;height:20px;padding:0 4px;border-radius:10px;background:var(--c);color:#fff;font-size:11px;font-weight:800;box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--r)}.pp-mk em{position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);font-style:normal;font-size:12px;font-weight:800;white-space:nowrap}.pp-mk em.nr{left:auto;right:-4px;transform:none}.pp-cur{position:absolute;top:0;bottom:0;width:1px;background:var(--ink);opacity:.5;pointer-events:none}.pp-axis{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-bottom:6px}.pp-key i.dash{width:12px;height:0;border-top:1.5px dashed var(--mute);background:none}.pp-chart svg{width:100%;height:100%;display:block}.pp-key{display:flex;gap:12px;font-size:12px;color:var(--mute)}.pp-key i{display:inline-block;width:10px;height:2px;vertical-align:middle;margin-right:4px}
 .pp-list{list-style:none;margin:8px 0 0;padding:0;font-size:14px}.pp-list li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.pp-list a{color:inherit;text-decoration:none;font-weight:600}.pp-list em{font-style:normal;color:var(--mute);font-size:12px}
 .pp-warn{color:var(--gold);font-size:13px;margin:6px 0 0}
-.mk-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 14px}
-.re-big{font-size:30px;font-weight:800;letter-spacing:-.02em;margin:2px 0 0}.re-big small{font-size:14px;font-weight:600;color:var(--mute);margin-left:6px}
 .re-checks{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}.re-checks span{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line)}.re-checks .ok{color:var(--up);border-color:color-mix(in srgb,var(--up) 40%,transparent)}.re-checks .no{color:var(--down);border-color:color-mix(in srgb,var(--down) 40%,transparent)}
 .re-tabs{margin:0 0 12px}
 .re-sec{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 16px 6px;margin-bottom:12px}.re-sec h3{margin:0 0 10px}
@@ -417,9 +347,7 @@ details.opt summary em{font-style:normal;color:var(--mute);font-weight:600}detai
 .re-nav{margin-bottom:10px}.re-nav .re-back{margin:0}
 .re-top{text-align:center}.re-photo{width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-bottom:12px}.re-top h2{margin:0;font-size:19px;line-height:1.2}.re-top h2 span{display:block;font-size:15px;color:var(--mute);font-weight:600;margin-top:2px}.re-top .hl-links{justify-content:center}
 .re-badge{display:inline-block;margin:10px 0 2px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;background:var(--hover)}.re-badge.up{color:var(--up)}.re-badge.down{color:var(--down)}
-.re-yr{display:flex;align-items:center;justify-content:center;gap:22px;margin:16px 0 6px;border-top:1px solid var(--line);padding-top:14px}.re-yr b{font-size:16px;min-width:5em}.re-yr button{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--ink);font-size:20px;line-height:1}.re-yr button:disabled{opacity:.3}
-.re-lbl{margin:10px 0 0;font-size:14px;color:var(--mute);font-weight:600}.re-cf{font-size:34px;font-weight:800;letter-spacing:-.02em;margin:0;line-height:1.15}.re-cf small{font-size:15px;color:var(--mute);font-weight:600}
-.re-trio,.re-duo{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:14px}.re-duo{grid-template-columns:1fr 1fr;border-top:1px solid var(--line);padding-top:12px}.re-trio span,.re-duo span{display:block;font-size:12.5px;color:var(--mute);font-weight:600}.re-trio b,.re-duo b{font-size:17px;font-variant-numeric:tabular-nums}.re-trio b small{font-size:11px;color:var(--mute)}
+.re-duo{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:14px}.re-duo{grid-template-columns:1fr 1fr;border-top:1px solid var(--line);padding-top:12px}.re-duo span{display:block;font-size:12.5px;color:var(--mute);font-weight:600}.re-duo b{font-size:17px;font-variant-numeric:tabular-nums}
 b.s3{color:var(--s3)}b.s2{color:var(--s2)}
 .re-chart{margin-top:6px;min-height:190px}.re-chart svg{display:block;touch-action:pan-y}.re-chart text{font-size:11px;fill:var(--mute)}.re-chart text.on{fill:var(--ink);font-weight:700}.re-chart .grid{stroke:var(--line);stroke-width:1}.re-chart .base{stroke:var(--mute);stroke-width:1}.re-chart rect.dim{opacity:.42}
 .re-leg{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:13px;color:var(--mute)}.re-leg span{display:flex;align-items:center;gap:6px}.re-leg i{width:10px;height:10px;border-radius:3px;flex:none}.re-leg b{color:var(--ink);font-variant-numeric:tabular-nums;margin-left:2px}.re-leg .tot{flex-basis:100%;font-weight:600}
@@ -438,14 +366,12 @@ b.s3{color:var(--s3)}b.s2{color:var(--s2)}
 .re-yrtab{border-collapse:collapse;font-size:13px;white-space:nowrap}.re-yrtab th,.re-yrtab td{padding:7px 10px;text-align:right;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}.re-yrtab tbody th{text-align:left;font-weight:600;color:var(--mute)}.re-yrtab thead th{border-top:0;color:var(--mute);font-weight:600}.re-yrtab .on{background:var(--hover);color:var(--ink);font-weight:700}
 .re-ledger li.tot{font-weight:800;border-top:2px solid var(--ink)}.re-ledger li.tot span{color:var(--ink)}.re-ledger li.up b{color:var(--up)}.re-ledger li.down b{color:var(--down)}
 .re-go{width:100%;border:0;background:var(--slab);color:var(--slabInk);font-weight:800;margin:4px 0 14px}
-.re-head{display:flex;gap:12px;align-items:center}.re-head img{width:72px;height:56px;object-fit:cover;border-radius:10px}
 .hl-links{display:flex;gap:12px;flex-wrap:wrap;margin-top:4px;font-size:13px}.hl-links a{color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:2px}.re-comps em.ink{color:var(--ink)}.re-comps .linkbtn{font-size:12px;margin-top:4px}
 .rc{border-bottom:1px solid var(--line);margin:0 0 12px;padding:0 0 4px}.rc .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.linkbtn{min-height:0;padding:0;border:0;background:none;color:var(--ink);text-decoration:underline;font-size:inherit}
 .re-comps{list-style:none;margin:10px 0 0;padding:0}.re-comps li{display:grid;grid-template-columns:minmax(0,1fr) auto 28px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
 .re-comps li.off{opacity:.4}.re-comps em{display:block;font-style:normal;color:var(--mute);font-size:12px}.re-comps li>span:nth-child(2){text-align:right}.re-comps button{min-height:0;border:0;background:none;color:var(--mute);font-size:18px}
-.re-proj{width:100%;font-size:12px;border-collapse:collapse}.re-proj th,.re-proj td{padding:7px 3px;text-align:right;white-space:nowrap;border-top:1px solid var(--line)}.re-proj th:first-child,.re-proj td:first-child{text-align:left}.re-proj thead th{color:var(--mute);font-weight:600;border-top:0}
 .re-grid .addr{position:relative}.addr-drop{position:absolute;left:0;right:0;top:100%;margin:4px 0 0;z-index:40;list-style:none;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgb(0 0 0 / .28);text-align:left;font-weight:400}.addr-drop li[role=option]{display:grid;gap:1px;padding:10px 12px;border-radius:10px;cursor:pointer;color:var(--ink)}.addr-drop li[role=option] b{font-size:15px;font-weight:600}.addr-drop li[role=option] small{color:var(--mute);font-size:12.5px}.addr-drop li[aria-selected=true],.addr-drop li[role=option]:hover{background:var(--panel)}.addr-drop .addr-src{padding:6px 12px 4px;color:var(--mute);font-size:11px}
-.botline{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;font-size:13.5px;line-height:1.4}.botline[hidden]{display:none}.how{padding:0}.how>details>summary{list-style:none;cursor:pointer;padding:16px 18px;display:flex;flex-direction:column;gap:2px}.how>details>summary::-webkit-details-marker{display:none}.how>details>summary small{color:var(--mute);font-size:13px}.how>details>summary b::after{content:" ›";color:var(--mute)}.how>details[open]>summary b::after{content:" ⌄"}.how-sec{padding:14px 18px;border-top:1px solid var(--line)}.setblk{padding:12px 0;border-bottom:1px solid var(--line)}.pp-cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 4px}.pp-cmp button,.pp-cmp div{display:flex;flex-direction:column;gap:2px;padding:10px;border-radius:14px;border:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left}.pp-cmp button[aria-pressed="true"]{border-color:var(--ink);background:rgb(127 127 127 / .08)}.pp-cmp span{font-size:12px;color:var(--mute)}.pp-cmp b{font-size:17px}.botbadge.buy,.botbadge.gain{background:var(--up);color:#fff}.botbadge.loss{background:var(--down);color:#fff}.botbadge.mom{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--s1)}.botline{flex-direction:column}.botrow{display:flex;gap:8px;align-items:flex-start}.pp-pick{margin:10px 0 2px}.botbadge{flex:none;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--gold);color:#101418;font-weight:800;font-size:11px;box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--gold);margin:2px}
+.botline{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;font-size:13.5px;line-height:1.4}.botline[hidden]{display:none}.how{padding:0}.how>details>summary{list-style:none;cursor:pointer;padding:16px 18px;display:flex;flex-direction:column;gap:2px}.how>details>summary::-webkit-details-marker{display:none}.how>details>summary small{color:var(--mute);font-size:13px}.how>details>summary b::after{content:" ›";color:var(--mute)}.how>details[open]>summary b::after{content:" ⌄"}.how-sec{padding:14px 18px;border-top:1px solid var(--line)}.setblk{padding:12px 0;border-bottom:1px solid var(--line)}.pp-cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 4px}.pp-cmp button,.pp-cmp div{display:flex;flex-direction:column;gap:2px;padding:10px;border-radius:14px;border:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left}.pp-cmp button[aria-pressed="true"]{border-color:var(--ink);background:rgb(127 127 127 / .08)}.pp-cmp span{font-size:12px;color:var(--mute)}.pp-cmp b{font-size:17px}.botbadge.buy,.botbadge.gain{background:var(--up);color:#fff}.botbadge.loss{background:var(--down);color:#fff}.botbadge.mom{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--s1)}.botline{flex-direction:column}.botrow{display:flex;gap:8px;align-items:flex-start}.botbadge{flex:none;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--gold);color:#101418;font-weight:800;font-size:11px;box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--gold);margin:2px}
 .lab-entry{display:flex;justify-content:space-between;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}.lab-entry small{display:block;color:var(--mute);font-size:13px;margin-top:3px}.lab-entry>span:last-child{font-size:22px;color:var(--mute)}
 .lab-fig{position:relative;height:240px;margin:12px 0 6px}.lab-fig.small-fig{height:150px}.lab-fig svg{position:absolute;inset:0;width:100%;height:100%}.lab-fig text{fill:var(--mute);font-size:11px}
 .lab-key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mute);margin:0 0 8px}.lab-key i,.lab-list i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
@@ -457,18 +383,6 @@ b.s3{color:var(--s3)}b.s2{color:var(--s2)}
 .tiles div{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--bg)}
 .tiles span{display:block;font-size:12px;color:var(--mute)}
 .tiles b{font-variant-numeric:tabular-nums;font-size:16px}
-.rangebar{position:relative;height:26px;margin:8px 4px 2px}
-.rangebar .zero{position:absolute;top:0;bottom:0;width:1px;background:var(--mute)}
-.rangebar .span{position:absolute;top:9px;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--down),var(--line) 50%,var(--up))}
-.rangebar .mid{position:absolute;top:4px;width:4px;height:18px;border-radius:2px;background:var(--ink);transform:translateX(-50%)}
-.rangelbl{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
-.calib{display:grid;gap:8px;margin-top:8px}
-.calib div{display:grid;grid-template-columns:7.2em 1fr 3.4em;gap:10px;align-items:center;font-size:13px;white-space:nowrap}
-.calib .bars{position:relative;height:16px}
-.calib .bars i{position:absolute;left:0;height:6px;border-radius:3px}
-.calib .bars i.s{top:0;background:var(--mute)}
-.calib .bars i.h{top:9px;background:var(--up)}
-.calib em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
 .erow{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 8px;border-bottom:1px solid var(--line)}
 .rm{width:32px;height:32px;min-height:32px;border-radius:50%;padding:0;border:0;background:var(--down);color:#fff;font-size:22px;line-height:1;display:grid;place-items:center}
 .restore{margin-top:14px}
@@ -477,7 +391,6 @@ b.s3{color:var(--s3)}b.s2{color:var(--s2)}
 #toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #toast button{min-height:34px;padding:4px 12px;font-size:14px;background:var(--bg);color:var(--ink);border-color:var(--bg)}
 @media(min-width:720px){#toast{bottom:24px}}
-.banner{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:14px;background:var(--panel);border:1px solid var(--line);color:inherit;text-decoration:none;margin-bottom:12px}
 
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px}
@@ -528,7 +441,6 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
 #splash .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;animation:flashbang .42s 1.4s ease-out}
 #splash .bolt{position:absolute;left:50%;top:0;width:min(40vw,190px);height:44vh;transform:translateX(-30%);opacity:0;animation:bolt .38s 1.33s steps(2)}
 #splash .skip{position:absolute;bottom:calc(22px + env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center;color:#6c757d;font-size:12px;opacity:0;animation:fade .4s .4s forwards}
-@keyframes emIn{to{opacity:1;transform:none;filter:none}}
 @keyframes zap{0%{filter:brightness(2.2) drop-shadow(0 0 18px #fff)}100%{filter:none}}
 @keyframes flashbang{0%{opacity:0}15%{opacity:.55}100%{opacity:0}}
 @keyframes bolt{0%{opacity:1}50%{opacity:.2}100%{opacity:0}}
@@ -632,16 +544,6 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
 </section>
 
 <section class="view" id="v-bot" hidden>
-  <div class="stage" hidden>
-    <canvas id="coreCanvas" aria-label="The bot's signal network: each stock's checks send green (up) or red (down) signals into a core that holds its probability"></canvas>
-    <div class="hud"><span>Olympus core</span><span id="coreStatus"><b>Online</b></span></div>
-    <div class="tape" id="tape" aria-hidden="true"></div>
-    <div class="burst" id="burst" aria-live="polite"></div>
-    <div class="fout" id="fout" aria-live="polite"></div>
-    <div class="focus" id="focusBar" role="group" aria-label="Focus the core on"></div>
-    <div class="legend"><span><i style="background:#3ecf8e"></i>up</span><span><i style="background:#ff7a66"></i>down</span><span><i style="background:#f6c25b"></i>flat</span><span><i style="background:#ffe0a8"></i>decision center</span></div>
-    <div class="readout"><div class="ro-main"><b id="coreProb">–</b><span id="coreLbl">Brain's output: chance VOO is higher in a month</span></div><details class="nums ro-more"><summary>Signal detail</summary><div class="pulsebar" id="pulseRow"></div><div class="lobes" id="lobes"></div></details></div>
-  </div>
   <div class="cols">
     <div class="panel" id="paperPanel" hidden>
       <div id="paper"></div>
@@ -778,7 +680,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <div class="stats" id="sStats" hidden></div>
 </section>
 
-<footer>Site updated Dec 2, 4:21 PM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
+<footer>Site updated Dec 2, 4:30 PM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
 </div></main>
 
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
@@ -881,7 +783,6 @@ document.querySelectorAll('[data-style] button').forEach(b => b.addEventListener
   chartStyle = b.dataset.s; try { localStorage.setItem('chartStyle', chartStyle); } catch (e) {}
   syncToggles(); invalidate();
 }));
-const styleKey = () => chartStyle === 'candle' ? 'Each candle: body from open to close, green if it closed higher, red if lower; the thin wick shows the high and low.' : 'Line through each closing price.';
 // Bars for the chosen range: 3M = daily, 1Y = daily line or weekly candles (wide enough to read on a phone).
 // Min: 5-minute bars of the latest session · Hour: last 5 sessions · Day: last 3 months · Week: last year.
 function minuteBars(t) {
@@ -942,13 +843,12 @@ function applyRoute() {
   const r = parseRoute();
   if (r.v !== 'stocks' && view === 'stocks') editMode = false;
   view = r.v; currentStock = r.t || null; removeArmed = false;
-  site = r.site || 'stock'; mkPane = site === 're' ? 're' : 'spx'; reRep = r.rep || '';
+  site = r.site || 'stock'; reRep = r.rep || '';
   try { localStorage.setItem('site', site); } catch (e) {}
   document.body.classList.toggle('re-site', site === 're');
   $('siteName').textContent = site === 're' ? 'Real estate' : 'Stockbot';
   document.title = site === 're' ? 'Olympus Real Estate' : 'Olympus Stockbot';
   ['today', 'stocks', 'trades', 're', 'bot', 'stock', 'lab'].forEach(n => { $('v-' + n).hidden = n !== view; });
-  stopCore();
   const tab = view === 'lab' ? 'bot' : view === 'stock' ? (holdingsMap()[currentStock] ? 'trades' : 'stocks') : view;
   document.querySelectorAll('nav.tabs a').forEach(a => { if (a.dataset.v === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   $('ind').style.transform = `translateX(${TABS.indexOf(tab) * 100}%)`;
@@ -959,12 +859,11 @@ function applyRoute() {
   if (r.how) { $('howBox').open = true; requestAnimationFrame(() => $('howPanel').scrollIntoView({block: 'start'})); }
 }
 
-/* ---------- Markets: S&P 500 | Real estate ---------- */
-let mkPane = 'spx', site = 'stock';
+/* ---------- Real estate tab ---------- */
+let site = 'stock';
 // The logo switches between the two sites: Stockbot and Real estate. Opening with no link returns to the last one used.
 try { if (!location.hash && localStorage.getItem('site') === 're') history.replaceState(null, '', '#realestate'); } catch (e) {}
 $('siteBtn').addEventListener('click', () => { location.hash = site === 're' ? '#realestate' : '#today'; });
-function renderMarkets() { renderRE(reBuilt === reTab ? false : true); }
 
 // Real estate: a rental property report (BiggerPockets-style inputs) and a wholesale deal check (70% rule + comps).
 const RE_DEF = {
@@ -1732,7 +1631,6 @@ function gaugeSVG(sc) {
     <line x1="100" y1="100" x2="${nx}" y2="${ny}" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="100" r="8" fill="var(--ink)"/>
     <text x="4" y="117">Falling</text><text x="196" y="117" text-anchor="end">Rising</text></svg>`;
 }
-const dotsHtml = n => Array.from({length: 20}, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
 // Turn the bot's technical checks into short plain rows: [icon, label, value].
 function plainWhy(reasons, ret3m) {
   const rows = [], R = (reasons || []).map(String), has = re => R.some(r => re.test(r));
@@ -1756,7 +1654,7 @@ function renderCurrent() {
   if (view === 'today') renderToday();
   else if (view === 'stocks') renderStocks();
   else if (view === 'trades') renderTrades();
-  else if (view === 're') renderMarkets();
+  else if (view === 're') renderRE(reBuilt !== reTab);
   else if (view === 'stock') renderStock();
   else if (view === 'bot') renderBot();
   else if (view === 'lab') renderLab();
@@ -1769,25 +1667,6 @@ function rowHtml(i, right, sub) {
 const priceRight = i => `${i.price === null ? '<span class="mute">–</span>' : esc(usd(i.price))}<br><span class="pill ${cls(i.chg)}">${i.chg === null ? 'new' : esc(pct2(i.chg))}</span>`;
 function flashRows(ul) {
   ul.querySelectorAll('.pr[data-t]').forEach(el => { const k = el.dataset.t, v = parseFloat(el.dataset.v), old = lastRowPx[k]; if (num(old) !== null && num(v) !== null && Math.abs(v - old) >= 0.005 && !reduceMotion) el.classList.add(v > old ? 'tick-up' : 'tick-down'); if (num(v) !== null) lastRowPx[k] = v; });
-}
-// Past-month bull and bear runs: 1-month return plus the current up/down-day streak.
-function monthRun(t) {
-  const i = info(t), c = i.it && Array.isArray(i.it.c) ? i.it.c.filter(v => num(v) !== null) : null;
-  if (!c || c.length < 23) return null;
-  const last = num(i.price) ?? c[c.length - 1], start = c[c.length - 22];
-  let streak = 0, sign = 0;
-  for (let k = c.length - 1; k > 0; k--) { const d = Math.sign(c[k] - c[k - 1]); if (!d || (sign && d !== sign)) break; sign = d; streak++; }
-  return {t, i, ret: last / start - 1, streak: streak * sign, spark: c.slice(-22)};
-}
-function hitterRows(list) {
-  return list.length ? list.map(r => `<a class="press" href="#s/${encodeURIComponent(r.t)}"><span><span class="t">${esc(r.t)}</span><div class="sub">${esc(Math.abs(r.streak) >= 2 ? `${Math.abs(r.streak)} ${r.streak > 0 ? 'up' : 'down'} days in a row` : (r.i.name || ''))}</div></span><span class="mini">${sparkSVG(r.spark, r.t + '-m')}</span><span class="big ${cls(r.ret)}">${esc(pct(r.ret, true))}</span></a>`).join('')
-    : '<p class="mute small" style="padding:8px 0">Nothing here this month.</p>';
-}
-function renderHitters() {
-  const runs = myList().map(monthRun).filter(Boolean);
-  const bulls = runs.filter(r => r.ret > 0).sort((a, b) => b.ret - a.ret).slice(0, 3);
-  const bears = runs.filter(r => r.ret < 0).sort((a, b) => a.ret - b.ret).slice(0, 3);
-  $('hitBull').innerHTML = hitterRows(bulls); $('hitBear').innerHTML = hitterRows(bears);
 }
 function renderToday() {
   renderSpx();
@@ -1807,7 +1686,7 @@ function renderToday() {
   }
   const pf = portfolio();
   $('cPfCount').textContent = tradesReady ? (pf.open ? `${pf.open} stock${pf.open === 1 ? '' : 's'}` : 'Empty') : '…';
-  if (!tradesReady) {}
+  if (!tradesReady) { /* trades still loading: leave the card's placeholders */ }
   else if (pf.err) { $('cPfVal').textContent = '–'; $('cPfUn').textContent = ''; $('cPfNote').textContent = 'Check your trades: ' + pf.err; }
   else if (!pf.open) { $('cPfVal').textContent = usd(0); $('cPfUn').textContent = ''; $('cPfNote').textContent = 'No open positions. Tap to record a trade.'; }
   else {
@@ -1903,12 +1782,6 @@ function stockHead(i, bars, base, r) {
   ch.className = 'chg ' + cls(i.price - base); ch.textContent = chgTxt(base, i.price);
   wh.textContent = RANGE_WORD[rangeMode] || (bars && bars[0] ? 'Since ' + bars[0].d.slice(0, 4) : '');
 }
-function readLine(r) {
-  if (!r || !$('sRead')) return;
-  const c = chartStyle === 'candle' && num(r.o) !== null ? `O ${usd(r.o)} · H ${usd(r.h)} · L ${usd(r.l)} · C ${usd(r.c)}` : `C: ${usd(r.c)}`;
-  $('sRead').textContent = c + (r.v && r.d.length <= 10 ? `, V: ${fmtVol(r.v)}` : '');
-  $('sReadDate').textContent = r.mo ? 'Month of ' + new Date(r.d + 'T12:00:00').toLocaleDateString(undefined, {month: 'long', year: 'numeric'}) : (r.wk ? 'Week ending ' : '') + fmtWhen(r.d);
-}
 function retRow(t) {
   const L = longDoc && longDoc.items && longDoc.items[t]; if (!L || !L.ret) return '';
   const R = L.ret, cells = [['1M', R['1M']], ['1Y', R['1Y']], ['5Y', R['5Y']], ['10Y', R['10Y']], ['20Y', R['20Y']]];
@@ -1923,10 +1796,6 @@ function rangeHtml(label, lo, hi, cur) {
 }
 // Evidence cards: odds from the stock's own history, long-term record, swing setup and options read.
 const sg = v => (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(1) + '%';
-function rangeBarHtml(lo, mid, hi) {
-  const a = Math.min(lo, 0), b = Math.max(hi, 0), X = v => ((v - a) / (b - a || 1) * 100).toFixed(1) + '%';
-  return `<div class="rangebar"><span class="span" style="left:${X(lo)};right:calc(100% - ${X(hi)})"></span><span class="zero" style="left:${X(0)}"></span><span class="mid" style="left:${X(mid)}"></span></div><div class="rangelbl"><span>${esc(sg(lo))}</span><span>middle ${esc(sg(mid))}</span><span>${esc(sg(hi))}</span></div>`;
-}
 // The bot's own machine-learning forecast: three numbers, what moves them, and its tested record.
 const TF = [['week', '1W'], ['month', '1M'], ['year', '1Y']];
 // Live odds: the trained model ships with the data, so each new price re-runs it on the phone.
@@ -2218,15 +2087,7 @@ function renderStock() {
 
 $('introOk').addEventListener('click', () => { try { localStorage.setItem('introDone', '1'); } catch (e) {} $('intro').hidden = true; });
 
-/* ---------- Bot tab: a 3D network of the day's signals flowing into the core ---------- */
-// The five checks the bot runs on every stock, read from its reasons: +1 up, -1 down, 0 neutral.
-function checkSignals(reasons, ret3m) {
-  const R = (reasons || []).map(String), has = re => R.some(r => re.test(r));
-  const pick = (u, d) => has(u) ? 1 : has(d) ? -1 : 0;
-  let m3 = 0; const r3 = num(ret3m);
-  if (r3 !== null) m3 = r3 > 0.02 ? 1 : r3 < -0.02 ? -1 : 0; else m3 = pick(/3-month return \+/, /3-month return -/);
-  return [pick(/above 200-day SMA/, /below 200-day SMA/), pick(/50-day SMA above/, /50-day SMA below/), pick(/above 20-day/, /below 20-day/), pick(/MACD above/, /MACD below/), m3];
-}
+/* ---------- Bot tab: the status brief ---------- */
 // Five readings per stock, one per brain region: right now, today, this week, 3 months, 1 year.
 const READ_TH = [.001, .002, .005, .01, .02];
 function stockReadings(t) {
@@ -2241,207 +2102,6 @@ function stockReadings(t) {
 }
 function networkInputs() {
   return myList().slice(0, 24).map(stockReadings).filter(r => r.mag.some(v => v !== null));
-}
-// Each of the five checks lives in its own brain region; every stock places one neuron in each.
-const LOBES = [
-  {lobe: 'Front (frontal)', check: 'Right now (last 30 min)', short: 'now', c: [0, .35, 1], k: 300},
-  {lobe: 'Top (parietal)', check: 'Today', short: 'today', c: [0, 1, -.15], k: 120},
-  {lobe: 'Sides (temporal)', check: 'This week', short: 'week', c: [1, -.25, .15], k: 40},
-  {lobe: 'Back (occipital)', check: 'Past 3 months', short: '3 mo', c: [0, .18, -1], k: 15},
-  {lobe: 'Cerebellum', check: 'Past year', short: 'year', c: [0, -.62, -.72], k: 6},
-];
-const core = {raf: 0, built: '', cloud: [], neurons: [], pulses: [], sparks: [], tags: [], rx: .28, ry: .85, vy: .0001, flash: 0, drag: null,
-  ring: [], lpulses: [], lsparks: [], ltags: [], orbit: 0, pace: 1, breadth: .5, prevPx: {}, bursts: []};
-// Today's live layer: one neuron per stock on an inner ring, driven by the bot's 5-minute prices.
-function updateLive() {
-  const old = {}; core.ring.forEach(r => { old[r.t] = r; });
-  const ring = [];
-  myList().forEach(t => {
-    const i = info(t); if (num(i.chg) === null) return;
-    const mb = minuteBars(t), recent = mb && mb.length > 7 ? mb[mb.length - 1].c / mb[mb.length - 7].c - 1 : 0;
-    const prev = core.prevPx[t];
-    if (num(prev) !== null && num(i.price) !== null && Math.abs(i.price / prev - 1) >= 0.001) core.bursts.push({t, d: i.price / prev - 1});
-    if (num(i.price) !== null) core.prevPx[t] = i.price;
-    ring.push({t, chg: i.chg, recent, v: Math.sign(i.chg), next: old[t] ? old[t].next : Math.random() * 3000});
-  });
-  ring.forEach((r, k) => { r.a = k / Math.max(1, ring.length) * Math.PI * 2; });
-  core.ring = ring;
-  const moves = ring.map(r => Math.abs(r.chg));
-  const avg = moves.length ? moves.reduce((a, b) => a + b, 0) / moves.length : 0;
-  core.pace = Math.max(.6, Math.min(2.4, .6 + avg * 90));
-  core.breadth = ring.length ? ring.filter(r => r.chg > 0).length / ring.length : .5;
-  // ticker tape and the pulse readout
-  const tape = [...ring].sort((a, b) => Math.abs(b.chg) - Math.abs(a.chg)).slice(0, 12);
-  const html = tape.map(r => `<span class="${r.chg >= 0 ? 'u' : 'd'}">${esc(r.t)} ${r.chg >= 0 ? '▲' : '▼'} ${esc(Math.abs(r.chg * 100).toFixed(2))}%</span>`).join('');
-  if ($('tape')) { $('tape').innerHTML = html ? `<div>${html}${html}</div>` : ''; $('tape').classList.toggle('still', reduceMotion); }
-  const up = ring.filter(r => r.chg > 0).length, dn = ring.filter(r => r.chg < 0).length, n = ring.length || 1, v = info('VOO');
-  if ($('pulseRow')) $('pulseRow').innerHTML = `<span>Today's pulse<small style="display:block;color:#8d98a3;font-size:11px">${v.live ? 'live from the bot\'s 5-minute prices' : 'latest session'}</small></span><span class="bar" style="display:flex;height:8px;border-radius:4px;overflow:hidden;background:rgb(255 255 255 / .1)"><i style="display:block;width:${up / n * 100}%;background:#36d399"></i><i style="display:block;width:${(n - up - dn) / n * 100}%;background:#6c757d"></i><i style="display:block;width:${dn / n * 100}%;background:#ff6b6b"></i></span><em style="font-style:normal;text-align:right;color:#eef1f4;font-size:12px">${up}▲ ${dn}▼</em>`;
-}
-let burstTimer = 0;
-// What the core is focused on: the whole market (VOO's model) or one stock.
-core.focus = null;
-try { const f = localStorage.getItem('coreFocus'); if (f && TICK_RE.test(f)) core.focus = f; } catch (e) {}
-const shortT = t => t.replace(/-USD$/, '');
-function renderFocusBar() {
-  if (core.focus && !myList().includes(core.focus)) core.focus = null;
-  const items = [['', 'Market'], ...myList().map(t => [t, shortT(t)])];
-  $('focusBar').innerHTML = items.map(([t, lbl]) => `<button type="button" class="press" data-focus="${esc(t)}" aria-pressed="${String((core.focus || '') === t)}">${esc(lbl)}</button>`).join('');
-}
-function foutHtml(t) {
-  const M = analysisDoc && analysisDoc.stocks && analysisDoc.stocks[t] && analysisDoc.stocks[t].ml;
-  const one = (k, l) => M && M[k] ? `<b>${pctR(odds(t, k))}</b><span>${l}</span>` : '';
-  return `<span class="ft">${core.focus ? esc(shortT(t)) : 'MARKET'}</span>${one('month', '1M')}${one('year', '1Y')}`;
-}
-function focusLbl(t) {
-  const I = info(t), M = analysisDoc && analysisDoc.stocks && analysisDoc.stocks[t] && analysisDoc.stocks[t].ml;
-  const tf = M ? TF.map(([k, l]) => M[k] ? `${l} <span class="tfp">${pctR(odds(t, k))}</span>` : '').filter(Boolean).join(' · ') : '';
-  return `<span class="ft">${core.focus ? esc(shortT(t)) : 'Market'}</span> ${esc(usd(I.price))} <span class="${cls(I.chg)}">${esc(pct(I.chg, true))}</span><small>Chance higher · ${tf || 'no forecast yet'}</small>`;
-}
-function setFocus(t) {
-  core.focus = t || null; core.built = ''; core.flash = 1;
-  const fo = $('fout'); fo.classList.remove('pop'); void fo.offsetWidth; fo.classList.add('pop');
-  try { if (core.focus) localStorage.setItem('coreFocus', core.focus); else localStorage.removeItem('coreFocus'); } catch (e) {}
-  renderBot();
-}
-const seeded = str => { let h = 2166136261; for (const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)) >>> 0) / 4294967296; };
-// Brain surface: two hemispheres (wider front-to-back), a groove down the middle, folds, flat underside, cerebellum at the back.
-function brainPoint(dx, dy, dz, rnd) {
-  const L = Math.hypot(dx, dy, dz) || 1; dx /= L; dy /= L; dz /= L;
-  const fold = 1 + .07 * Math.sin(11 * Math.atan2(dz, dx) + 3 * dy) * Math.sin(9 * Math.asin(Math.max(-1, Math.min(1, dy))) + 2 * dx);
-  let x = dx * .92 * fold, y = dy * .74 * fold, z = dz * 1.12 * fold;
-  if (Math.abs(dx) < .07) { x *= .5; y -= .05; }
-  x += Math.sign(dx || (rnd() - .5)) * .045;
-  if (y < -.42) y = -.42 - (y + .42) * .15;
-  return {x, y: y + .08, z};
-}
-function cerebellumPoint(rnd) {
-  const u = rnd() * 2 - 1, t = rnd() * Math.PI * 2, r = Math.sqrt(1 - u * u);
-  return {x: Math.cos(t) * r * .5, y: -.5 + u * .2 * (1 + .1 * Math.sin(20 * u)), z: -.72 + Math.sin(t) * r * .3};
-}
-function buildCore() {
-  const ins = networkInputs(), key = ins.map(x => x.t + x.sig.join('') + x.mag.map(v => v === null ? '' : v.toFixed(4)).join(',')).join('|') + (minuteDoc ? minuteDoc.generated_at : '') + '|' + (core.focus || '');
-  if (key === core.built) return; core.built = key;
-  const rnd = seeded('olympus-brain');
-  // Cerebrum tissue: one dot per 5-minute price move today, for every stock (each stock is a band of the brain).
-  const moves = [];
-  ins.forEach(x => { const mb = minuteBars(x.t); if (mb && mb.length > 1) for (let j = 1; j < mb.length; j++) moves.push({r: mb[j].c / mb[j - 1].c - 1, t: x.t}); });
-  if (moves.length < 200) ins.forEach(x => { const i = info(x.t); if (i.series) i.series.slice(-60).forEach((r, j, a) => { if (j) moves.push({r: r.c / a[j - 1].c - 1, t: x.t}); }); });
-  core.cloud = [];
-  const n = moves.length, ga = Math.PI * (3 - Math.sqrt(5));
-  moves.forEach((mv, i) => { const y = 1 - 2 * (i + .5) / n, rr = Math.sqrt(1 - y * y), a = i * ga * 7.0; core.cloud.push({...brainPoint(Math.cos(a) * rr, y, Math.sin(a) * rr, rnd), r: mv.r, t: mv.t}); });
-  // Cerebellum tissue: one dot per trading day of VOO over the past year.
-  const vs = info(core.focus || 'VOO').series || [];
-  vs.slice(-252).forEach((r, j, a) => { if (j) core.cloud.push({...cerebellumPoint(rnd), r: r.c / a[j - 1].c - 1, day: true}); });
-  core.cloudNote = moves.length >= 200 && minuteDoc ? 'today' : 'recent days';
-  core.neurons = [];
-  ins.forEach((s, k) => {
-    const r2 = seeded(s.t);
-    s.sig.forEach((v, j) => {
-      if (s.mag[j] === null) return;
-      const L = LOBES[j];
-      let p;
-      if (j === 4) p = cerebellumPoint(r2);
-      else { const side = j === 2 ? (k % 2 ? 1 : -1) : (r2() < .5 ? 1 : -1); const c = [L.c[0] * side || (r2() - .5) * .9 * side, L.c[1], L.c[2]]; p = brainPoint(c[0] + (r2() - .5) * .7, c[1] + (r2() - .5) * .55, c[2] + (r2() - .5) * .55, r2); }
-      core.neurons.push({...p, v, mag: s.mag[j], t: s.t, lobe: j, next: r2() * 4000});
-    });
-  });
-  core.neurons.forEach(n => { n.near = core.neurons.filter(m => m !== n && m.lobe === n.lobe).sort((a, b) => ((a.x - n.x) ** 2 + (a.y - n.y) ** 2 + (a.z - n.z) ** 2) - ((b.x - n.x) ** 2 + (b.y - n.y) ** 2 + (b.z - n.z) ** 2)).slice(0, 2); });
-  core.pulses = []; core.sparks = []; core.tags = [];
-}
-function stopCore() { cancelAnimationFrame(core.raf); core.raf = 0; }
-function startCore() {
-  buildCore();
-  const cv = $('coreCanvas'); if (!cv) return;
-  if (!cv._bound) {
-    cv._bound = true;
-    cv.addEventListener('pointerdown', e => { core.drag = {x: e.clientX, y: e.clientY, moved: 0}; cv.setPointerCapture(e.pointerId); });
-    cv.addEventListener('pointermove', e => { if (!core.drag) return; const dx = e.clientX - core.drag.x, dy = e.clientY - core.drag.y; core.drag.x = e.clientX; core.drag.y = e.clientY; core.drag.moved += Math.abs(dx) + Math.abs(dy); core.ry += dx * .007; core.rx = Math.max(-1.2, Math.min(1.2, core.rx + dy * .007)); });
-    const up = () => { if (!core.drag) return; if (core.drag.moved < 6) nextBrief(); core.drag = null; };
-    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  }
-  if (reduceMotion) { drawCore(0); return; }
-  if (!core.raf) { let last = performance.now(); const loop = now => { if (view !== 'bot' || document.hidden) { core.raf = 0; return; } drawCore(Math.min(50, now - last)); last = now; core.raf = requestAnimationFrame(loop); }; core.raf = requestAnimationFrame(loop); }
-}
-function drawCore(dt) {
-  const cv = $('coreCanvas'), ctx = cv.getContext('2d');
-  const W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
-  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-  if (!core.drag) core.ry += core.vy * dt;
-  const R = Math.min(W, H) * .37, cx = W / 2, cy = H * .5 + R * .2, f = 3.4;
-  const sx = Math.sin(core.rx), cxr = Math.cos(core.rx), sy = Math.sin(core.ry), cyr = Math.cos(core.ry);
-  const proj = p => { const x1 = p.x * cyr + p.z * sy, z1 = -p.x * sy + p.z * cyr, y2 = p.y * cxr - z1 * sx, z2 = p.y * sx + z1 * cxr, k = f / (f - z2); return {x: cx + x1 * R * k, y: cy - y2 * R * k, z: z2, k}; };
-  const UP = '62,207,142', DN = '255,122,102', MID = '246,194,91', tone = v => v > 0 ? UP : v < 0 ? DN : MID;
-  const C = proj({x: 0, y: -.12, z: -.05});
-  // the decision center glows a little each time a signal arrives
-  core.flash *= Math.pow(.965, dt / 16);
-  const g = ctx.createRadialGradient(C.x, C.y, 0, C.x, C.y, R * (.32 + .12 * core.flash));
-  const fr = core.focus && core.ring.find(r => r.t === core.focus), bth = fr ? Math.max(0, Math.min(1, .5 + fr.chg * 25)) : core.breadth, mix = (a, b, k) => a.map((x, i) => Math.round(x + (b[i] - x) * k));
-  const gc = bth >= .5 ? mix([255, 220, 150], [54, 211, 153], Math.min(1, (bth - .5) * 2.2)) : mix([255, 220, 150], [255, 107, 107], Math.min(1, (.5 - bth) * 2.2));
-  g.addColorStop(0, `rgba(${gc.join(',')},${.55 + .4 * core.flash})`); g.addColorStop(1, `rgba(${gc.join(',')},0)`);
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(C.x, C.y, R * (.32 + .12 * core.flash), 0, 7); ctx.fill();
-  // brain tissue as a point cloud, drawn in three depth bands
-  const P = core.cloud.map(proj);
-  // each tissue dot is one real price move: green up, red down, grey flat; bigger moves are brighter
-  const F = core.focus;
-  [[-9, -.25, .35], [-.25, .3, .65], [.3, 9, 1]].forEach(([a, b, dep]) => [['62,207,142', 1], ['255,107,107', -1], ['170,182,196', 0]].forEach(([col, sgn]) => [0, 1].forEach(big => [0, 1].forEach(hi => {
-    if (!F && hi) return;
-    ctx.fillStyle = `rgba(${col},${(big ? .85 : .38) * dep * (F && !hi ? .22 : 1)})`;
-    const sz = (big ? 2.2 : 1.6) * (F && hi ? 1.6 : 1);
-    core.cloud.forEach((d, i) => { if (F && (hi ? !(d.day || d.t === F) : (d.day || d.t === F))) return; const th = d.day ? .002 : .0004, sg = d.r > th ? 1 : d.r < -th ? -1 : 0; if (sg !== sgn || (Math.abs(d.r) > (d.day ? .012 : .002)) !== !!big) return; const q = P[i]; if (q.z >= a && q.z < b) ctx.fillRect(q.x - .8, q.y - .8, sz * q.k, sz * q.k); });
-  }))));
-  // neurons fire on their own clock; each firing sends a signal to the center and sometimes to a neighbour
-  const N = core.neurons.map(proj);
-  core.neurons.forEach((n, i) => {
-    n.next -= dt * core.pace * (core.focus && n.t !== core.focus ? .25 : 1);
-    if (n.next <= 0) {
-      n.next = Math.max(900, 6500 / (1 + Math.abs(n.mag || 0) * LOBES[n.lobe].k)) * (.7 + Math.random() * .6);
-      core.sparks.push({i, age: 0});
-      core.pulses.push({from: i, to: -1, t: 0, sp: .00045 + Math.random() * .0002});
-      if (n.near.length && Math.random() < .45) core.pulses.push({from: i, to: core.neurons.indexOf(n.near[Math.random() * n.near.length | 0]), t: 0, sp: .0012});
-      if ((core.focus ? n.t === core.focus : N[i].z > .05 && Math.abs(n.mag || 0) > READ_TH[n.lobe]) && core.tags.length < 4 && !core.tags.some(g => g.i === i)) core.tags.push({i, age: 0});
-    }
-  });
-  const bez = (a, c, b, t) => ({x: (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * c.x + t * t * b.x, y: (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * c.y + t * t * b.y});
-  ctx.lineCap = 'round';
-  core.pulses = core.pulses.filter(pu => {
-    pu.t += pu.sp * dt; if (pu.t < 0) return true;
-    const a = N[pu.from], b = pu.to < 0 ? C : N[pu.to];
-    if (pu.t >= 1) { if (pu.to < 0) core.flash = Math.min(1, core.flash + .06); else core.sparks.push({i: pu.to, age: 0, weak: true}); return false; }
-    const ctl = {x: (a.x + b.x) / 2 + (cy - (a.y + b.y) / 2) * .15, y: (a.y + b.y) / 2 - R * .12};
-    const v = core.neurons[pu.from].v, p1 = bez(a, ctl, b, pu.t), p0 = bez(a, ctl, b, Math.max(0, pu.t - .12));
-    const dim = core.focus && core.neurons[pu.from].t !== core.focus ? .25 : 1;
-    ctx.strokeStyle = `rgba(${tone(v)},${(pu.to < 0 ? .85 : .5) * dim})`; ctx.lineWidth = pu.to < 0 ? (dim < 1 ? 1.2 : 2.4) : 1.2;
-    ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.quadraticCurveTo((p0.x + p1.x) / 2, (p0.y + p1.y) / 2, p1.x, p1.y); ctx.stroke();
-    ctx.fillStyle = `rgba(${tone(v)},1)`; ctx.beginPath(); ctx.arc(p1.x, p1.y, pu.to < 0 ? 2.2 : 1.5, 0, 7); ctx.fill();
-    return true;
-  });
-  // resting neurons, then firing flashes
-  const order = N.map((q, i) => i).sort((a, b) => N[a].z - N[b].z);
-  order.forEach(i => { const q = N[i], nn = core.neurons[i], on = !core.focus || nn.t === core.focus, a = (.35 + .55 * (q.z + 1.2) / 2.4) * (on ? 1 : .25), rad = (on && core.focus ? 5 : 2.4) * q.k;
-    if (on && core.focus) { const gl = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, rad * 3); gl.addColorStop(0, `rgba(${tone(nn.v)},.35)`); gl.addColorStop(1, `rgba(${tone(nn.v)},0)`); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(q.x, q.y, rad * 3, 0, 7); ctx.fill(); }
-    ctx.fillStyle = `rgba(${tone(nn.v)},${a})`; ctx.beginPath(); ctx.arc(q.x, q.y, rad, 0, 7); ctx.fill(); });
-  core.sparks = core.sparks.filter(sp => {
-    sp.age += dt; const k = sp.age / 600; if (k >= 1) return false;
-    const q = N[sp.i], c = tone(core.neurons[sp.i].v);
-    ctx.strokeStyle = `rgba(${c},${(1 - k) * (sp.weak ? .4 : .9)})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(q.x, q.y, (3 + 14 * k) * q.k, 0, 7); ctx.stroke();
-    ctx.fillStyle = `rgba(255,255,255,${(1 - k) * .9})`; ctx.beginPath(); ctx.arc(q.x, q.y, 2.6 * q.k, 0, 7); ctx.fill();
-    return true;
-  });
-  // new prices since the last refresh: the stock's "right now" neuron bursts
-  if (core.bursts.length) {
-    const bu = core.bursts.shift(), i = core.neurons.findIndex(n => n.t === bu.t && n.lobe === 0);
-    if (i >= 0) { for (let j = 0; j < 3; j++) core.pulses.push({from: i, to: -1, t: -j * .1, sp: .0008}); core.sparks.push({i, age: 0}); core.flash = Math.min(1, core.flash + .3);
-      $('burst').textContent = `${bu.t} ${bu.d >= 0 ? '▲' : '▼'} ${Math.abs(bu.d * 100).toFixed(2)}% since the last update`; $('burst').classList.add('on'); clearTimeout(burstTimer); burstTimer = setTimeout(() => $('burst').classList.remove('on'), 2600); }
-  }
-  // a brief label on front-facing neurons as they fire
-  ctx.font = '600 11px ui-monospace,SFMono-Regular,Menlo,monospace'; ctx.textAlign = 'center';
-  core.tags = core.tags.filter(tg => {
-    tg.age += dt; const k = tg.age / 1600; if (k >= 1) return false;
-    const q = N[tg.i], n = core.neurons[tg.i], a = Math.min(1, (1 - k) * 2) * Math.max(0, Math.min(1, q.z + .3));
-    ctx.fillStyle = `rgba(${tone(n.v)},${a})`; ctx.fillText(`${n.t} ${LOBES[n.lobe].short} ${n.mag >= 0 ? '+' : '−'}${Math.abs(n.mag * 100).toFixed(1)}%`, q.x, q.y - 10 - 10 * k);
-    return true;
-  });
 }
 let briefLines = [], briefIdx = 0, briefTimer = 0;
 function buildBrief() {
@@ -2462,7 +2122,6 @@ function buildBrief() {
   L.push('Signals come from past prices only. Treat them as a forecast, not a promise.');
   return {L, up, dn, fl};
 }
-function nextBrief() { if (!briefLines.length) return; briefIdx = (briefIdx + 1) % briefLines.length; markBrief(); }
 function markBrief() { $('brief').querySelectorAll('li').forEach((li, i) => li.classList.toggle('on', i <= briefIdx)); }
 const toneDot = t => `<i class="${t === 'up' ? 'up' : t === 'down' ? 'down' : ''}"></i>`;
 function reportHtml(r, noHead) {
@@ -2573,9 +2232,6 @@ document.addEventListener('click', e => {
 ['labFig', 'labIntraFig'].forEach(id => new ResizeObserver(() => { const el = $(id); if (el._draw) el._draw(); }).observe($(id)));
 function renderBot() {
   if (!labDoc && !labLoading) loadLab();
-  renderFocusBar();
-  buildCore();
-  if (!core.ring.length) updateLive();
   renderReport();
   renderCard();
   renderPaper();
@@ -2594,34 +2250,14 @@ function renderBot() {
   const t = snap && new Date(snap.generated_at);
   const rt = reportDoc && new Date(reportDoc.generated_at), tt = rt && !isNaN(rt) ? rt : t;
   $('briefTime').textContent = tt && !isNaN(tt) ? 'Written ' + tt.toLocaleString(undefined, {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : '';
-  const ins2 = networkInputs();
-  const F = core.focus;
-  if (!F) {
-    const vo = odds('VOO'), vp = vo ? vo.p : snap && snap.etf ? num(snap.etf.prediction.prob_up) : null;
-    $('coreProb').textContent = vp === null ? '–' : Math.round(vp * 100) + '%';
-    $('coreLbl').innerHTML = focusLbl('VOO'); $('fout').innerHTML = foutHtml('VOO');
-    $('lobes').innerHTML = LOBES.map((L, j) => { const v = ins2.map(x => x.sig[j]), u = v.filter(x => x > 0).length, d = v.filter(x => x < 0).length, n = v.length || 1;
-      return `<div><span>${esc(L.check)}<small>${esc(L.lobe)}</small></span><span class="bar"><i style="width:${u / n * 100}%;background:#3ecf8e"></i><i style="width:${(n - u - d) / n * 100}%;background:#6c757d"></i><i style="width:${d / n * 100}%;background:#ff7a66"></i></span><em>${u}▲ ${d}▼</em></div>`; }).join('');
-  } else {
-    const A = analysisDoc && analysisDoc.stocks && analysisDoc.stocks[F], fo = odds(F), o = A && A.odds;
-    const p = fo ? fo.p : o ? (num(o.p_up_learned) ?? o.p_up) : null;
-    $('coreProb').textContent = num(p) === null ? '–' : Math.round(p * 100) + '%';
-    $('coreLbl').innerHTML = focusLbl(F); $('fout').innerHTML = foutHtml(F);
-    const R = stockReadings(F), mx = Math.max(...R.mag.map(v => Math.abs(v || 0)), .001);
-    $('lobes').innerHTML = LOBES.map((L, j) => { const v = R.mag[j], w = v === null ? 0 : Math.abs(v) / mx * 50;
-      return `<div><span>${esc(L.check)}<small>${esc(L.lobe)}</small></span><span class="bar" style="position:relative;background:rgb(255 255 255 / .06)"><i style="position:absolute;top:0;bottom:0;${v >= 0 ? `left:50%;width:${w}%;background:#3ecf8e` : `right:50%;width:${w}%;background:#ff7a66`}"></i></span><em class="${v === null ? '' : v >= 0 ? 'up' : 'down'}">${v === null ? '–' : (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(1) + '%'}</em></div>`; }).join('');
-  }
-  const vm2 = minuteBars('VOO'), vl2 = vm2 && vm2[vm2.length - 1];
-  $('coreStatus').innerHTML = !snap ? '<b>Loading</b>' : vl2 && vl2.d.slice(0, 10) > snap.etf.quote.as_of ? `<b>Live</b> · ${esc(new Date(vl2.d.replace(' ', 'T')).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'}))} ET` : `<b>Online</b> · ${esc(new Date(snap.etf.quote.as_of + 'T12:00:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric'}))} close`;
   const bt = snap && snap.etf && snap.etf.prediction.backtest, ins = networkInputs();
   $('infra').innerHTML = [
-    ['Stocks watched', String(ins.length)], ['Time frames per stock', '5'], ['Readings', String(ins.length * 5)], ['Brain tissue dots', String(core.cloud.length)],
+    ['Stocks watched', String(ins.length)], ['Time frames per stock', '5'], ['Readings', String(ins.length * 5)],
     ['Price history', '1 year daily + 5 days hourly'], ['Model tested on', bt ? `${Math.round(bt.n_predictions).toLocaleString()} past calls` : '–'],
     ['Hit rate vs. "always up"', bt ? `${pct(bt.accuracy)} vs ${pct(bt.baseline_accuracy)}` : '–'], ['Data source', 'Market closing prices'],
   ].map(([k, v]) => `<div><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('');
 }
 
-$('focusBar').addEventListener('click', e => { const b = e.target.closest('[data-focus]'); if (b) setFocus(b.dataset.focus); });
 
 /* ---------- Stocks tab: edit (remove / restore) ---------- */
 let toastTimer = 0, undoFn = null;
@@ -2964,7 +2600,7 @@ async function loadBotData() {
   if (K.status === 'fulfilled' && K.value && K.value.items) weekDoc = K.value;
   if (M.status === 'fulfilled' && M.value && M.value.items) minuteDoc = M.value;
   if (R.status === 'fulfilled' && Array.isArray(R.value)) runs = R.value.filter(r => r && typeof r.date === 'string').sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 60);
-  core.built = ''; updateLive(); invalidate();
+  invalidate();
 }
 loadBotData();
 let lastDataCheck = Date.now();
