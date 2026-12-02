@@ -345,3 +345,32 @@ def test_strategy_lab_backtests():
     fut = hist["AAA"].copy()
     fut.iloc[-50:, :4] *= 3
     assert (lab.sig_breakout(fut).iloc[:-50] == pos.iloc[:-50]).all()
+
+
+def test_momentum_practice_account():
+    from datetime import datetime
+
+    from stockbot import paper
+
+    ET = paper.ET
+    names = ["VOO", "NVDA", "AAPL", "MSFT", "AMZN", "META", "TSLA", "BTC-USD"]
+    # VOO strongest ... BTC weakest over the past year (skipping the last month)
+    watch = {"items": [{"ticker": t, "close": 100.0, "as_of": "2026-12-02",
+                        "c": [100.0 / (1 + 0.1 * (len(names) - i))] * 10 + [100.0] * 250} for i, t in enumerate(names)]}
+    sc = paper.momentum_scores(watch)
+    assert max(sc, key=sc.get) == "VOO" and min(sc, key=sc.get) == "BTC-USD"
+    q = {t: (100.0, "2026-12-02", "10:00") for t in names}
+    assert paper.step_momentum(None, q, sc, datetime(2026, 12, 2, 8, 0, tzinfo=ET)) is None  # waits for the open
+    s = paper.step_momentum(None, q, sc, datetime(2026, 12, 2, 10, 0, tzinfo=ET))
+    top = sorted(sc, key=lambda t: -sc[t])[:5]
+    assert set(s["positions"]) == set(top) and s["month"] == "2026-12"
+    assert abs(s["stats"]["equity"] - 100_000) < 100 and s["cash"] < 100
+    # same month: holds, no new trades
+    n = len(s["trades"])
+    s = paper.step_momentum(s, q, dict(sc, **{"BTC-USD": 9.9}), datetime(2026, 12, 15, 10, 0, tzinfo=ET))
+    assert len(s["trades"]) == n
+    # new month: Bitcoin jumps to #1, the weakest holding is sold and Bitcoin bought
+    q2 = {t: (100.0, "2027-01-04", "10:00") for t in names}
+    s = paper.step_momentum(s, q2, dict(sc, **{"BTC-USD": 9.9}), datetime(2027, 1, 4, 10, 0, tzinfo=ET))
+    assert "BTC-USD" in s["positions"] and "AMZN" not in s["positions"] and len(s["positions"]) == 5 and s["month"] == "2027-01"
+    assert any(x["side"] == "sell" and x["why"] == "left the top 5" for x in s["trades"])

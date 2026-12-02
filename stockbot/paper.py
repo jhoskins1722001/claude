@@ -167,8 +167,14 @@ def step(state: dict | None, q: dict, od: dict, now: datetime, strong_market: bo
             P[t] = {"qty": qty, "cost": fill, "px": q[t][0], "peak": q[t][0], "since": today}
             trade(t, "buy", qty, fill, f"1Y {od[t][0]:.0%} · 1M {od[t][1]:.0%}")
 
-    # record
-    eq = equity()
+    return _record(state, now, {"strong_market": strong_market})
+
+
+def _record(state: dict, now: datetime, extra: dict) -> dict:
+    """Mark the account's equity for today and the intraday line, and refresh its stats."""
+    P = state["positions"]
+    today, stamp = now.strftime("%Y-%m-%d"), now.strftime("%Y-%m-%d %H:%M")
+    eq = state["cash"] + sum(p["qty"] * p["px"] for p in P.values())
     b = state["bench"]["qty"] * state["bench"]["px"]
     if state["equity"] and state["equity"][-1]["d"] == today:
         state["equity"][-1].update(e=_r(eq), b=_r(b))
@@ -186,10 +192,83 @@ def step(state: dict | None, q: dict, od: dict, now: datetime, strong_market: bo
         "equity": _r(eq), "ret": round(eq / state["cash0"] - 1, 4), "bench_ret": round(b / state["cash0"] - 1, 4),
         "day_ret": round(eq / state["day"]["start"] - 1, 4), "max_dd": round(mdd, 4),
         "cash_pct": round(state["cash"] / eq, 4), "n_pos": len(P), "n_trades": len(state["trades"]),
-        "closed": len(closed), "wins": sum(1 for x in closed if x.get("pl", 0) > 0),
-        "strong_market": strong_market,
+        "closed": len(closed), "wins": sum(1 for x in closed if x.get("pl", 0) > 0), **extra,
     }
     state["cash"] = _r(state["cash"], 4)
+    state["updated_at"] = stamp
+    return state
+
+
+MOMENTUM = {"top": 5, "slip": 0.0005, "lookback": 252, "skip": 21}
+
+
+def momentum_scores(watch: dict) -> dict:
+    """Past-year return skipping the latest month, from the watchlist's daily closes (the lab's momentum rule)."""
+    M, res = MOMENTUM, {}
+    for it in (watch or {}).get("items", []):
+        c = it.get("c") or []
+        if len(c) > M["lookback"] and c[-1 - M["lookback"]] and c[-1 - M["skip"]]:
+            res[it["ticker"]] = c[-1 - M["skip"]] / c[-1 - M["lookback"]] - 1
+    return res
+
+
+def step_momentum(state: dict | None, q: dict, scores: dict, now: datetime) -> dict | None:
+    """Second practice account: hold the 5 strongest past-year stocks, swapping them once a month.
+
+    Rebalances on its first run while the stock market is open in each new month: sells what fell out
+    of the top 5 and splits the money evenly into the newcomers. Between rebalances it just holds.
+    """
+    now = now.astimezone(ET)
+    today, stamp, month = now.strftime("%Y-%m-%d"), now.strftime("%Y-%m-%d %H:%M"), now.strftime("%Y-%m")
+    M = MOMENTUM
+    live = stocks_trading(now) and BENCH in q and q[BENCH][1] == today
+    if state is None:
+        if not live:
+            return None
+        px = q[BENCH][0]
+        state = {"start": today, "cash0": START_CASH, "cash": START_CASH, "positions": {},
+                 "bench": {"t": BENCH, "qty": START_CASH / (px * (1 + M["slip"])), "px": px},
+                 "day": {"date": today, "start": START_CASH}, "trades": [], "equity": [], "intraday": [],
+                 "rules": M, "month": ""}
+    P = state["positions"]
+    for t, p in P.items():
+        if t in q:
+            p["px"] = q[t][0]
+    if BENCH in q:
+        state["bench"]["px"] = q[BENCH][0]
+    eq = state["cash"] + sum(p["qty"] * p["px"] for p in P.values())
+    if state["day"]["date"] != today:
+        state["day"] = {"date": today, "start": round(eq, 2)}
+        state["intraday"] = []
+
+    def trade(t, side, qty, px, why, pl=None):
+        rec = {"at": stamp, "t": t, "side": side, "qty": round(qty, 6), "px": _r(px, 4), "value": _r(qty * px), "why": why}
+        if pl is not None:
+            rec["pl"] = _r(pl)
+        state["trades"].insert(0, rec)
+        del state["trades"][300:]
+
+    ranked = sorted((t for t in scores if t in q and (t in CRYPTO or q[t][1] == today)), key=lambda t: (-scores[t], t))
+    if live and state.get("month") != month and len(ranked) >= M["top"]:
+        top = ranked[:M["top"]]
+        for t in [t for t in P if t not in top]:
+            p, fill = P[t], q[t][0] * (1 - M["slip"])
+            trade(t, "sell", p["qty"], fill, "left the top 5", p["qty"] * (fill - p["cost"]))
+            state["cash"] += p["qty"] * fill
+            del P[t]
+        new = [t for t in top if t not in P]
+        eq = state["cash"] + sum(p["qty"] * p["px"] for p in P.values())
+        for i, t in enumerate(new):
+            spend = min(eq / M["top"], state["cash"] / (len(new) - i))
+            fill = q[t][0] * (1 + M["slip"])
+            qty = spend / fill
+            state["cash"] -= qty * fill
+            P[t] = {"qty": qty, "cost": fill, "px": q[t][0], "peak": q[t][0], "since": today}
+            trade(t, "buy", qty, fill, f"#{top.index(t) + 1} · past year {scores[t]:+.0%}")
+        state["month"] = month
+        state["picks"] = [{"t": t, "score": round(scores[t], 4)} for t in top]
+    state["next"] = "first market day of next month" if state.get("month") == month else "next market-hours run"
+    state = _record(state, now, {})
     state["updated_at"] = stamp
     return state
 
@@ -205,4 +284,15 @@ def run(prev_path: Path, out: Path, watch: dict, minute: dict | None, analysis: 
     new = step(state, q, odds(analysis), now, above_200(watch, q.get(BENCH, (None,))[0]))
     if new is not None:
         (out / "paper.json").write_text(json.dumps(new, separators=(",", ":")))
+    # the momentum account, kept next to the bot's account
+    mprev = Path(prev_path).parent / "paper_momentum.json"
+    try:
+        mstate = json.loads(mprev.read_text())
+    except (OSError, ValueError):
+        mstate = None
+    mom = step_momentum(mstate, q, momentum_scores(watch), now)
+    if mom is not None:
+        (out / "paper_momentum.json").write_text(json.dumps(mom, separators=(",", ":")))
+    elif mstate is not None and mprev.resolve() != (out / "paper_momentum.json").resolve():
+        (out / "paper_momentum.json").write_text(json.dumps(mstate, separators=(",", ":")))
     return new

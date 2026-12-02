@@ -445,7 +445,7 @@ b.s3{color:var(--s3)}b.s2{color:var(--s2)}
 .re-comps li.off{opacity:.4}.re-comps em{display:block;font-style:normal;color:var(--mute);font-size:12px}.re-comps li>span:nth-child(2){text-align:right}.re-comps button{min-height:0;border:0;background:none;color:var(--mute);font-size:18px}
 .re-proj{width:100%;font-size:12px;border-collapse:collapse}.re-proj th,.re-proj td{padding:7px 3px;text-align:right;white-space:nowrap;border-top:1px solid var(--line)}.re-proj th:first-child,.re-proj td:first-child{text-align:left}.re-proj thead th{color:var(--mute);font-weight:600;border-top:0}
 .re-grid .addr{position:relative}.addr-drop{position:absolute;left:0;right:0;top:100%;margin:4px 0 0;z-index:40;list-style:none;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgb(0 0 0 / .28);text-align:left;font-weight:400}.addr-drop li[role=option]{display:grid;gap:1px;padding:10px 12px;border-radius:10px;cursor:pointer;color:var(--ink)}.addr-drop li[role=option] b{font-size:15px;font-weight:600}.addr-drop li[role=option] small{color:var(--mute);font-size:12.5px}.addr-drop li[aria-selected=true],.addr-drop li[role=option]:hover{background:var(--panel)}.addr-drop .addr-src{padding:6px 12px 4px;color:var(--mute);font-size:11px}
-.botline{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;font-size:13.5px;line-height:1.4}.botline[hidden]{display:none}.botbadge{flex:none;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--gold);color:#101418;font-weight:800;font-size:11px}
+.botline{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;font-size:13.5px;line-height:1.4}.botline[hidden]{display:none}.botbadge.mom{background:var(--s1);color:#fff}.botline{flex-direction:column}.botrow{display:flex;gap:8px;align-items:flex-start}.pp-pick{margin:10px 0 2px}.botbadge{flex:none;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--gold);color:#101418;font-weight:800;font-size:11px}
 .lab-entry{display:flex;justify-content:space-between;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}.lab-entry small{display:block;color:var(--mute);font-size:13px;margin-top:3px}.lab-entry>span:last-child{font-size:22px;color:var(--mute)}
 .lab-fig{position:relative;height:240px;margin:12px 0 6px}.lab-fig.small-fig{height:150px}.lab-fig svg{position:absolute;inset:0;width:100%;height:100%}.lab-fig text{fill:var(--mute);font-size:11px}
 .lab-key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mute);margin:0 0 8px}.lab-key i,.lab-list i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
@@ -833,7 +833,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <div class="stats" id="sStats" hidden></div>
 </section>
 
-<footer>Site updated Dec 2, 3:27 PM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
+<footer>Site updated Dec 2, 3:31 PM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
 </div></main>
 
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
@@ -887,7 +887,8 @@ const TICK_RE = /^[A-Z][A-Z0-9\-]{0,9}$/;
 const normTick = v => String(v || '').trim().toUpperCase().replace(/^\$/, '').replace(/\./g, '-');
 const DEFAULT_WATCH = {VOO: 'Vanguard S&P 500 ETF', QQQ: 'Invesco QQQ (Nasdaq-100)', NVDA: 'NVIDIA', AAPL: 'Apple', MSFT: 'Microsoft', AMZN: 'Amazon', GOOGL: 'Alphabet', META: 'Meta Platforms', TSLA: 'Tesla', AVGO: 'Broadcom', AMD: 'AMD', NFLX: 'Netflix', JPM: 'JPMorgan Chase', 'BRK-B': 'Berkshire Hathaway', COST: 'Costco', PLTR: 'Palantir', 'BTC-USD': 'Bitcoin'};
 
-let weekDoc = null, minuteDoc = null, reportDoc = null, analysisDoc = null, longDoc = null, paperDoc = null, editMode = false;
+let weekDoc = null, minuteDoc = null, reportDoc = null, analysisDoc = null, longDoc = null, paperDoc = null, momDoc = null, ppAcct = 'bot', editMode = false;
+try { if (localStorage.getItem('ppAcct') === 'mom') ppAcct = 'mom'; } catch (e) {}
 let dataError = false;
 let snap = null, watchDoc = null, trades = [], runs = [], db = null, uid = null, tradesReady = false;
 let prefs = {added: [], removed: []}, sortMode = 'list', view = 'today', currentStock = null, removeArmed = false, pendingDelete = null, side = 'BUY', rangeMode = '3M';
@@ -1630,13 +1631,14 @@ function lineChart(box, series, opts) {
       if (ok && ok < first) return;
       const x0 = t.k >= first ? x(bi(t.k)) : m.l, x1 = ok ? (ok > lastD ? W - m.r : x(bi(ok))) : W - m.r, Y = y(t.price);
       if (!(Y >= m.t && Y <= H - m.b)) return;
-      s += `<line x1="${x0.toFixed(1)}" x2="${x1.toFixed(1)}" y1="${Y.toFixed(1)}" y2="${Y.toFixed(1)}" stroke="var(--gold)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
-      if (!ok) s += `<text x="${(x1 - 4).toFixed(1)}" y="${(Y - 6).toFixed(1)}" text-anchor="end" style="fill:var(--gold);font-weight:700">Bot in ${usd(t.price)}</text>`;
+      const col = t.src === 'mom' ? 'var(--s1)' : 'var(--gold)';
+      s += `<line x1="${x0.toFixed(1)}" x2="${x1.toFixed(1)}" y1="${Y.toFixed(1)}" y2="${Y.toFixed(1)}" stroke="${col}" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+      if (!ok) s += `<text x="${(x1 - 4).toFixed(1)}" y="${(Y + (t.src === 'mom' ? 14 : -6)).toFixed(1)}" text-anchor="end" style="fill:${col};font-weight:700">${t.src === 'mom' ? 'Momentum' : 'Bot'} in ${usd(t.price)}</text>`;
     });
     bot.forEach(t => {
       if (t.k < first) return;
       const X = x(bi(t.k)), Y = y(t.price), b = t.side === 'buy';
-      s += `<g class="botmk"><circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="10" fill="var(--gold)" stroke="var(--bg)" stroke-width="2"/><text x="${X.toFixed(1)}" y="${(Y + 4.5).toFixed(1)}" text-anchor="middle" style="fill:#101418;font-weight:800;font-size:12px">${b ? 'B' : 'S'}</text></g>`;
+      s += `<g class="botmk"><circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="10" fill="${t.src === 'mom' ? 'var(--s1)' : 'var(--gold)'}" stroke="var(--bg)" stroke-width="2"/><text x="${X.toFixed(1)}" y="${(Y + 4.5).toFixed(1)}" text-anchor="middle" style="fill:${t.src === 'mom' ? '#fff' : '#101418'};font-weight:800;font-size:12px">${b ? 'B' : 'S'}</text></g>`;
     });
     const step = Math.max(1, Math.floor(series.length / (W < 520 ? 3 : 6)));
     const longView = ['5Y', '10Y', '20Y'].includes(rangeMode), fmt = longView ? {year: 'numeric'} : series.length <= 90 ? {month: 'short', day: 'numeric'} : {month: 'short'};
@@ -2099,32 +2101,36 @@ function evidenceHtml(t) {
 // The practice account: pretend money the bot trades by itself on its odds, under fixed limits.
 const PP_WHY = {stop: 'stop −10%', trail: 'trailing stop', odds: 'odds fell'};
 /* The practice bot's trades in one stock, oldest first; each buy carries the sell that closed it (out). */
-function botTrades(t) {
-  const P = paperDoc; if (!P || !Array.isArray(P.trades)) return [];
-  const list = P.trades.filter(x => x.t === t && x.at && +x.px > 0).map(x => ({at: x.at, price: +x.px, side: x.side, qty: +x.qty, why: x.why, pl: x.pl})).sort((a, b) => a.at < b.at ? -1 : 1);
+function botTrades(t, P = paperDoc, src = 'bot') {
+  if (!P || !Array.isArray(P.trades)) return [];
+  const list = P.trades.filter(x => x.t === t && x.at && +x.px > 0).map(x => ({at: x.at, price: +x.px, side: x.side, qty: +x.qty, why: x.why, pl: x.pl, src})).sort((a, b) => a.at < b.at ? -1 : 1);
   let open = null;
   list.forEach(x => { if (x.side === 'buy') open = x; else if (open) { open.out = {at: x.at, price: x.price}; open = null; } });
   return list;
 }
 function botWhen(at) { const d = new Date(at.replace(' ', 'T')); return d.toLocaleDateString(undefined, {month: 'short', day: 'numeric'}) + (at.length > 10 ? ', ' + d.toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'}) : ''); }
-function botLine(t, list, px) {
-  if (!list.length) return '';
-  const last = list[list.length - 1], held = paperDoc.positions && paperDoc.positions[t];
+function botLines(t, list, px) {
+  return ['bot', 'mom'].map(src => botLine(t, list.filter(x => x.src === src), px, src === 'mom' ? momDoc : paperDoc, src)).filter(Boolean).map(h => `<span class="botrow">${h}</span>`).join('');
+}
+function botLine(t, list, px, doc = paperDoc, src = 'bot') {
+  if (!list.length || !doc) return '';
+  const who = src === 'mom' ? 'Momentum' : 'Bot', bc = src === 'mom' ? ' mom' : '';
+  const last = list[list.length - 1], held = doc.positions && doc.positions[t];
   if (held && last.side === 'buy') {
     const now = num(px) ?? held.px, r = now / last.price - 1, gain = (now - last.price) * last.qty;
-    return `<span class="botbadge">B</span><span><b>Bot bought</b> ${esc(botWhen(last.at))} at ${esc(usd(last.price))} · <b class="${cls(r)}">${r >= 0 ? '+' : '−'}${Math.abs(r * 100).toFixed(1)}% (${gain >= 0 ? '+' : '−'}$${Math.abs(Math.round(gain)).toLocaleString()})</b> · still holding</span>`;
+    return `<span class="botbadge${bc}">B</span><span><b>${who} bought</b> ${esc(botWhen(last.at))} at ${esc(usd(last.price))} · <b class="${cls(r)}">${r >= 0 ? '+' : '−'}${Math.abs(r * 100).toFixed(1)}% (${gain >= 0 ? '+' : '−'}$${Math.abs(Math.round(gain)).toLocaleString()})</b> · still holding</span>`;
   }
   const pl = num(last.pl);
-  return `<span class="botbadge">S</span><span><b>Bot sold</b> ${esc(botWhen(last.at))} at ${esc(usd(last.price))}${last.why ? ' · ' + esc(PP_WHY[last.why] || last.why) : ''}${pl !== null ? ` · <b class="${cls(pl)}">${pl >= 0 ? '+' : '−'}$${Math.abs(Math.round(pl)).toLocaleString()}</b>` : ''}</span>`;
+  return `<span class="botbadge${bc}">S</span><span><b>${who} sold</b> ${esc(botWhen(last.at))} at ${esc(usd(last.price))}${last.why ? ' · ' + esc(PP_WHY[last.why] || last.why) : ''}${pl !== null ? ` · <b class="${cls(pl)}">${pl >= 0 ? '+' : '−'}$${Math.abs(Math.round(pl)).toLocaleString()}</b>` : ''}</span>`;
 }
-function ppChart(rows) {
+function ppChart(rows, who = 'Bot') {
   if (!rows || rows.length < 2) return '';
   const all = rows.flatMap(r => [r[1], r[2]]), lo = Math.min(...all), hi = Math.max(...all), sp = hi - lo || 1, n = rows.length - 1;
   const line = (k, c) => `<polyline points="${rows.map((r, i) => `${(i * 100 / n).toFixed(2)},${(30 - (r[k] - lo) / sp * 28).toFixed(2)}`).join(' ')}" fill="none" stroke="${c}" stroke-width="1.8" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`;
-  return `<div class="pp-chart"><svg viewBox="0 0 100 31" preserveAspectRatio="none" aria-label="Bot vs VOO">${line(2, 'var(--mute)')}${line(1, 'var(--accent,#ffe0a8)')}</svg></div><div class="pp-key"><span><i style="background:var(--accent,#ffe0a8)"></i>Bot</span><span><i style="background:var(--mute)"></i>VOO</span></div>`;
+  return `<div class="pp-chart"><svg viewBox="0 0 100 31" preserveAspectRatio="none" aria-label="Bot vs VOO">${line(2, 'var(--mute)')}${line(1, 'var(--accent,#ffe0a8)')}</svg></div><div class="pp-key"><span><i style="background:var(--accent,#ffe0a8)"></i>${who}</span><span><i style="background:var(--mute)"></i>VOO</span></div>`;
 }
 function paperHtml() {
-  const P = paperDoc, S = P && P.stats, sg = v => Math.abs(v) < .0005 ? '0.0%' : (v > 0 ? '+' : '−') + Math.abs(v * 100).toFixed(1) + '%';
+  const mom = ppAcct === 'mom' && !!momDoc, P = mom ? momDoc : paperDoc, S = P && P.stats, sg = v => Math.abs(v) < .0005 ? '0.0%' : (v > 0 ? '+' : '−') + Math.abs(v * 100).toFixed(1) + '%';
   if (!S) return '';
   const rows = P.equity.length > 1 ? P.equity.map(r => [r.d, r.e, r.b]) : P.intraday;
   const since = new Date(P.start + 'T12:00:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
@@ -2132,14 +2138,19 @@ function paperHtml() {
   const pos = Object.entries(P.positions).sort((a, b) => b[1].qty * b[1].px - a[1].qty * a[1].px).map(([t, p]) => { const r = p.px / p.cost - 1;
     return `<li><a href="#s/${encodeURIComponent(t)}">${esc(t)}</a><span>${esc(pct(p.qty * p.px / eq))}</span><b class="${cls(r)}">${esc(sg(r))}</b></li>`; }).join('');
   const tr = P.trades.slice(0, 5).map(x => `<li><span><b class="${x.side === 'buy' ? 'up' : 'down'}">${x.side === 'buy' ? 'Buy' : 'Sell'}</b> <a href="#s/${encodeURIComponent(x.t)}">${esc(x.t)}</a></span><em>${esc(PP_WHY[x.why] || x.why)}${x.pl !== undefined ? ' · ' + (x.pl >= 0 ? '+' : '−') + '$' + Math.abs(Math.round(x.pl)).toLocaleString() : ''}</em><em>${esc(x.at.slice(5).replace('-', '/'))}</em></li>`).join('');
-  return `<div class="pp-head"><h3 style="margin:0">Practice account</h3><span class="mute small">pretend $100k · since ${esc(since)}</span></div>
+  const pick = momDoc ? `<span class="range pp-pick" role="group" aria-label="Practice account"><button type="button" data-pp="bot" aria-pressed="${!mom}">Bot</button><button type="button" data-pp="mom" aria-pressed="${mom}">Momentum</button></span>` : '';
+  return `<div class="pp-head"><h3 style="margin:0">Practice account</h3><span class="mute small">pretend $100k · since ${esc(since)}</span></div>${pick}
     <p class="pp-big">${esc(usd(S.equity).replace(/\.\d\d$/, ''))}<small class="${cls(S.ret)}">${esc(sg(S.ret))}</small></p>
-    ${ppChart(rows)}
+    ${ppChart(rows, mom ? 'Momentum' : 'Bot')}
     <div class="tiles"><div><span>VOO</span><b class="${cls(S.bench_ret)}">${esc(sg(S.bench_ret))}</b></div><div><span>Today</span><b class="${cls(S.day_ret)}">${esc(sg(S.day_ret))}</b></div><div><span>Worst drop</span><b class="${S.max_dd < 0 ? 'down' : ''}">${esc(sg(S.max_dd))}</b></div></div>
-    ${P.capped ? '<p class="pp-warn">Paused: down 3% today. No new buys until tomorrow.</p>' : ''}${S.strong_market === false ? '<p class="pp-warn">VOO under its 200-day average: max 4 positions.</p>' : ''}
-    ${pos ? `<details class="nums"><summary>Holding ${Object.keys(P.positions).length} · cash ${esc(pct(S.cash_pct))}</summary><ul class="pp-list">${pos}</ul><p class="small mute" style="margin:8px 0 4px">Tap a stock to watch the bot\'s buy and sell on its chart.</p></details>` : ''}
-    ${tr ? `<details class="nums" style="margin-top:0"><summary>Last trades${S.closed ? ` · ${S.wins}/${S.closed} wins` : ''}</summary><ul class="pp-list">${tr}</ul><p class="small mute" style="margin:10px 0 4px">Buys 1Y odds ≥ 75% · sells under 70% · stop −10% · trailing −15% · 3% daily cap · market hours only. Simulated.</p></details>` : ''}`;
+    ${mom ? `<p class="small mute" style="margin:8px 0 0">Next swap: ${esc(P.next || 'first market day of next month')}.</p>` : ''}${!mom && P.capped ? '<p class="pp-warn">Paused: down 3% today. No new buys until tomorrow.</p>' : ''}${!mom && S.strong_market === false ? '<p class="pp-warn">VOO under its 200-day average: max 4 positions.</p>' : ''}
+    ${pos ? `<details class="nums"><summary>Holding ${Object.keys(P.positions).length} · cash ${esc(pct(S.cash_pct))}</summary><ul class="pp-list">${pos}</ul><p class="small mute" style="margin:8px 0 4px">Tap a stock to watch the buy and sell on its chart.</p></details>` : ''}
+    ${tr ? `<details class="nums" style="margin-top:0"><summary>Last trades${S.closed ? ` · ${S.wins}/${S.closed} wins` : ''}</summary><ul class="pp-list">${tr}</ul><p class="small mute" style="margin:10px 0 4px">${mom ? 'Holds the 5 stocks with the best past-year return (skipping the latest month), an equal slice each; swaps them on the first market day of each month. The Strategy lab\'s top backtest. Simulated.' : 'Buys 1Y odds ≥ 75% · sells under 70% · stop −10% · trailing −15% · 3% daily cap · market hours only. Simulated.'}</p></details>` : ''}`;
 }
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-pp]'); if (!b) return;
+  ppAcct = b.dataset.pp; try { localStorage.setItem('ppAcct', ppAcct); } catch (er) {} renderPaper();
+});
 function renderPaper() {
   const h = paperHtml();
   $('paper').innerHTML = h;
@@ -2171,10 +2182,10 @@ function renderStock() {
     if (i.series || ((rangeMode === '5D' || rangeMode === 'MIN') && (fiveDay(t) || minuteBars(t))) || longBars(t, 'm')) {
       const bars = rangeBars(['1M', '3M', '1Y'].includes(rangeMode) ? withLive(i.series, t) : i.series, t), lastBar = bars[bars.length - 1];
       $('sFigNote').textContent = rangeLabel();
-      const botT = botTrades(t);
+      const botT = [...botTrades(t), ...botTrades(t, momDoc, 'mom')];
       lineChart($('sFig'), bars, {bot: botT, keys: ['c'], candle: chartStyle === 'candle', tone: true, volume: chartOpts.vol && rangeMode !== 'MIN' && rangeMode !== '5D', scrub: chartOpts.scrub, baseline: chartOpts.base && bars[0] ? (num(bars[0].o) ?? bars[0].c) : undefined, label: `${t} price`, legend: myTrades.length ? '▲ your buys · ▼ your sells' : '', marks: myTrades.map(x => ({date: x.date, price: x.price, side: x.side})), onScrub: r => readLine(r || lastBar)});
       readLine(lastBar);
-      $('sBot').innerHTML = botLine(t, botT, i.price); $('sBot').hidden = !botT.length;
+      $('sBot').innerHTML = botLines(t, botT, i.price); $('sBot').hidden = !botT.length;
     } else { $('sBot').hidden = true; $('sFigNote').textContent = ''; $('sRead').textContent = '–'; $('sReadDate').textContent = ''; $('sFig').innerHTML = `<div class="mute small" style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;border:1px dashed var(--line);border-radius:14px">The chart appears after the bot's next scan.</div>`; }
     $('sKey').textContent = chartStyle === 'candle' ? 'Green candle: closed higher; red: lower; wick: high and low.' : 'Dashed line: where this range started.';
     // detailed quote
@@ -2956,6 +2967,7 @@ async function loadBotData() {
   const [L, W, K, R, M, P, A, X, G, Q] = await Promise.allSettled([get('latest.json'), get('watch.json'), get('week.json'), get('runs.json'), get('minute.json'), get('report.json'), get('reports.json'), get('analysis.json'), get('long.json'), get('paper.json')]);
   if (G.status === 'fulfilled' && G.value && G.value.items) longDoc = G.value;
   if (Q.status === 'fulfilled' && Q.value && Q.value.stats) paperDoc = Q.value;
+  get('paper_momentum.json').then(d => { if (d && d.stats) { momDoc = d; renderPaper(); if (view === 'stock') renderStock(); } }).catch(() => {});
   if (X.status === 'fulfilled' && X.value && X.value.stocks) analysisDoc = X.value;
   if (A.status === 'fulfilled' && Array.isArray(A.value)) reportsArchive = A.value;
   if (P.status === 'fulfilled' && P.value && P.value.headline) reportDoc = P.value;
