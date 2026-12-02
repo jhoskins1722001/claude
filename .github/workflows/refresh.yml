@@ -1,7 +1,7 @@
 # Refreshes the Olympus Stockbot website with new market data.
 # Every 15 minutes on weekdays during US market hours (9:30 AM-4:30 PM Eastern) GitHub runs the
 # full bot; outside those hours it runs hourly and refreshes Bitcoin only (stocks stop at the close).
-# Each run rebuilds site/ and pushes it.
+# Each run rebuilds site/, publishes it on GitHub Pages, and pushes it to the branch.
 name: Refresh Olympus Stockbot
 
 on:
@@ -12,6 +12,8 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 concurrency:
   group: stockbot-refresh
@@ -21,6 +23,9 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: https://jhoskins1722001.github.io/claude/
     steps:
       - uses: actions/checkout@v4
         with:
@@ -47,7 +52,16 @@ jobs:
           cp site/data/runs.json data/snapshot/runs.json 2>/dev/null || true
           cp site/data/reports.json data/snapshot/reports.json 2>/dev/null || true
           python -m stockbot snapshot
-          SITE_URL=https://olympus-stockbot.netlify.app python scripts/build_site.py
+          SITE_URL=https://jhoskins1722001.github.io/claude python scripts/build_site.py
+
+      # Publishes the new site on GitHub Pages (https://jhoskins1722001.github.io/claude/).
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.gate.outputs.run == 'true'
+        with:
+          path: site
+
+      - uses: actions/deploy-pages@v4
+        if: steps.gate.outputs.run == 'true'
 
       - name: Publish
         if: steps.gate.outputs.run == 'true'
