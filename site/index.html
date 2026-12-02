@@ -444,6 +444,7 @@ b.s3{color:var(--s3)}b.s2{color:var(--s2)}
 .re-comps{list-style:none;margin:10px 0 0;padding:0}.re-comps li{display:grid;grid-template-columns:minmax(0,1fr) auto 28px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
 .re-comps li.off{opacity:.4}.re-comps em{display:block;font-style:normal;color:var(--mute);font-size:12px}.re-comps li>span:nth-child(2){text-align:right}.re-comps button{min-height:0;border:0;background:none;color:var(--mute);font-size:18px}
 .re-proj{width:100%;font-size:12px;border-collapse:collapse}.re-proj th,.re-proj td{padding:7px 3px;text-align:right;white-space:nowrap;border-top:1px solid var(--line)}.re-proj th:first-child,.re-proj td:first-child{text-align:left}.re-proj thead th{color:var(--mute);font-weight:600;border-top:0}
+.re-grid .addr{position:relative}.addr-drop{position:absolute;left:0;right:0;top:100%;margin:4px 0 0;z-index:40;list-style:none;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgb(0 0 0 / .28);text-align:left;font-weight:400}.addr-drop li[role=option]{display:grid;gap:1px;padding:10px 12px;border-radius:10px;cursor:pointer;color:var(--ink)}.addr-drop li[role=option] b{font-size:15px;font-weight:600}.addr-drop li[role=option] small{color:var(--mute);font-size:12.5px}.addr-drop li[aria-selected=true],.addr-drop li[role=option]:hover{background:var(--panel)}.addr-drop .addr-src{padding:6px 12px 4px;color:var(--mute);font-size:11px}
 .re-saverow{display:flex;gap:8px}.re-saverow button{padding:0 18px;border:0;background:var(--slab);color:var(--slabInk);font-weight:800}
 .re-deal{display:inline-flex;align-items:center;gap:6px}.re-deal button{min-height:0;padding:0 4px;border:0;background:none;color:var(--mute);font-size:16px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:8px;margin:10px 0}
@@ -805,7 +806,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <div class="stats" id="sStats" hidden></div>
 </section>
 
-<footer>Site updated Dec 2, 9:44 AM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
+<footer>Site updated Dec 2, 9:51 AM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
 </div></main>
 
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
@@ -1051,7 +1052,7 @@ const SEC = (title, body) => `<section class="re-sec"><h3>${esc(title)}</h3><div
 
 function rentalFormHtml() {
   const x = reIn;
-  return SEC('Property', `<label class="full">Property address<input type="text" data-k="addr" value="${esc(x.addr)}" placeholder="123 Main St, City, State" maxlength="120"></label>${lastSaleHtml()}`
+  return SEC('Property', `<label class="full addr">Property address<input type="text" data-k="addr" value="${esc(x.addr)}" placeholder="Start typing an address" maxlength="120" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="addrList"></label>${lastSaleHtml()}`
       + `<div class="full">${OPT('Features, notes & photo', F('beds', 'Bedrooms', '') + F('baths', 'Bathrooms', '') + F('sqft', 'Square feet', '') + F('year', 'Year built', '')
         + `<label class="full">Notes<textarea data-k="notes" rows="2" maxlength="400">${esc(x.notes)}</textarea></label>`
         + `<label class="full">Photo<input type="file" accept="image/*" id="rePhoto"></label>${x.photo ? `<div class="full re-photo"><img src="${esc(x.photo)}" alt="Property photo"><button type="button" id="rePhotoDel">Remove</button></div>` : ''}`)}</div>`)
@@ -1280,7 +1281,7 @@ function wCalc() {
 }
 function wholesaleFormHtml() {
   const x = reIn;
-  return SEC('Property', `<label class="full">Property address<input type="text" data-k="addr" value="${esc(x.addr)}" placeholder="123 Main St, City, State" maxlength="120"></label>${lastSaleHtml()}` + F('beds', 'Bedrooms', '') + F('baths', 'Bathrooms', '') + F('sqft', 'Square feet', '') + F('wAsk', "Seller's asking price"))
+  return SEC('Property', `<label class="full addr">Property address<input type="text" data-k="addr" value="${esc(x.addr)}" placeholder="Start typing an address" maxlength="120" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="addrList"></label>${lastSaleHtml()}` + F('beds', 'Bedrooms', '') + F('baths', 'Bathrooms', '') + F('sqft', 'Square feet', '') + F('wAsk', "Seller's asking price"))
     + SEC('Deal', F('wArv', 'After repair value (blank = comps)') + F('wRep', 'Repair estimate') + P('wRule', 'Rule (% of ARV)') + F('wFee', 'Your wholesale fee'));
 }
 function compsHtml(W) {
@@ -1404,6 +1405,60 @@ $('whComps').addEventListener('click', e => {
   else if (t.id === 'rcFind' && !rcBusy) rcFind();
   else if (t.id === 'rcUse') { reIn.wArv = reIn.rcEst; reSave(); $('whForm').innerHTML = wholesaleFormHtml(); reUpdate(); }
 });
+/* Address suggestions as you type (free OpenStreetMap search via Photon, no key). */
+const US_ST = {Alabama:'AL',Alaska:'AK',Arizona:'AZ',Arkansas:'AR',California:'CA',Colorado:'CO',Connecticut:'CT',Delaware:'DE','District of Columbia':'DC',Florida:'FL',Georgia:'GA',Hawaii:'HI',Idaho:'ID',Illinois:'IL',Indiana:'IN',Iowa:'IA',Kansas:'KS',Kentucky:'KY',Louisiana:'LA',Maine:'ME',Maryland:'MD',Massachusetts:'MA',Michigan:'MI',Minnesota:'MN',Mississippi:'MS',Missouri:'MO',Montana:'MT',Nebraska:'NE',Nevada:'NV','New Hampshire':'NH','New Jersey':'NJ','New Mexico':'NM','New York':'NY','North Carolina':'NC','North Dakota':'ND',Ohio:'OH',Oklahoma:'OK',Oregon:'OR',Pennsylvania:'PA','Rhode Island':'RI','South Carolina':'SC','South Dakota':'SD',Tennessee:'TN',Texas:'TX',Utah:'UT',Vermont:'VT',Virginia:'VA',Washington:'WA','West Virginia':'WV',Wisconsin:'WI',Wyoming:'WY','Puerto Rico':'PR'};
+let acT = 0, acCtl = null, acItems = [], acSel = -1, acInput = null;
+function acDrop() { let d = $('addrList'); if (d && acInput && d.parentNode !== acInput.parentNode) { d.remove(); d = null; } if (!d && acInput) { d = document.createElement('ul'); d.id = 'addrList'; d.className = 'addr-drop'; d.setAttribute('role', 'listbox'); d.hidden = true; acInput.after(d); } return d; }
+function acClose() { const d = $('addrList'); if (d) d.hidden = true; if (acInput) { acInput.setAttribute('aria-expanded', 'false'); acInput.removeAttribute('aria-activedescendant'); } acItems = []; acSel = -1; }
+function acParse(f, q) {
+  const p = f.properties || {}; if (p.countrycode !== 'US') return null;
+  const street = p.street || (p.type === 'street' ? p.name : ''); if (!street) return null;
+  const typedNo = (q.match(/^\s*(\d+[A-Za-z]?)\s/) || [])[1];
+  const no = p.housenumber || typedNo || '';
+  const city = p.city || p.town || p.village || p.district || p.county || '', st = US_ST[p.state] || p.state || '';
+  const line1 = (no ? no + ' ' : '') + street, line2 = [city, [st, p.postcode].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  return {line1, line2, full: line2 ? line1 + ', ' + line2 : line1, exact: !!p.housenumber};
+}
+function acRender() {
+  const d = acDrop(); if (!d) return;
+  if (!acItems.length) { acClose(); return; }
+  d.innerHTML = acItems.map((a, i) => `<li role="option" id="addrOpt${i}" data-ai="${i}" aria-selected="${i === acSel}"><b>${esc(a.line1)}</b><small>${esc(a.line2)}</small></li>`).join('') + '<li class="addr-src" aria-hidden="true">Suggestions © OpenStreetMap</li>';
+  d.hidden = false; acInput.setAttribute('aria-expanded', 'true');
+  if (acSel >= 0) acInput.setAttribute('aria-activedescendant', 'addrOpt' + acSel); else acInput.removeAttribute('aria-activedescendant');
+}
+async function acFetch(q) {
+  if (acCtl) acCtl.abort(); acCtl = new AbortController();
+  try {
+    const r = await fetch('https://photon.komoot.io/api/?' + new URLSearchParams({q, limit: '10', lang: 'en', bbox: '-180,15,-60,72'}), {signal: acCtl.signal});
+    if (!r.ok) throw 0; const d = await r.json(), seen = new Set();
+    const list = (d.features || []).map(f => acParse(f, q)).filter(a => a && !seen.has(a.full) && seen.add(a.full));
+    list.sort((a, b) => b.exact - a.exact);
+    if (document.activeElement !== acInput) return;
+    acItems = list.slice(0, 6); acSel = -1; acRender();
+  } catch (e) { if (e && e.name === 'AbortError') return; acClose(); }
+}
+function acPick(i) {
+  const a = acItems[i]; if (!a || !acInput) return;
+  acInput.value = a.full; acClose(); acInput.dispatchEvent(new Event('input', {bubbles: true}));
+}
+document.addEventListener('input', e => {
+  const t = e.target; if (!t.matches || !t.matches('input[data-k="addr"]') || !e.isTrusted) return;
+  acInput = t; clearTimeout(acT); const q = t.value.trim();
+  if (q.length < 4) { if (acCtl) acCtl.abort(); acClose(); return; }
+  acT = setTimeout(() => acFetch(q), 250);
+});
+document.addEventListener('keydown', e => {
+  const t = e.target; if (t !== acInput || !acItems.length || $('addrList').hidden) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = acItems.length; acSel = e.key === 'ArrowDown' ? (acSel + 1 >= n ? -1 : acSel + 1) : (acSel - 1 < -1 ? n - 1 : acSel - 1); acRender(); }
+  else if (e.key === 'Enter' && acSel >= 0) { e.preventDefault(); acPick(acSel); }
+  else if (e.key === 'Escape') { e.preventDefault(); acClose(); }
+});
+document.addEventListener('pointerdown', e => {
+  const li = e.target.closest && e.target.closest('#addrList li[data-ai]');
+  if (li) { e.preventDefault(); acPick(+li.dataset.ai); return; }
+  if (acInput && e.target !== acInput) acClose();
+});
+document.addEventListener('focusout', e => { if (e.target === acInput) setTimeout(acClose, 150); });
 /* Settings → API keys: discreet home for the RentCast key (this device only). */
 function keyStat(msg) {
   $('keyStat').textContent = 'RentCast · ' + (rcKey ? 'saved on this device' : 'not set');
