@@ -411,6 +411,7 @@ details.opt summary em{font-style:normal;color:var(--mute);font-weight:600}detai
 .re-photo{display:flex;align-items:center;gap:10px}.re-photo img{width:96px;height:72px;object-fit:cover;border-radius:10px}.re-photo button{min-height:36px;padding:0 12px;border:1px solid var(--line);background:none;color:var(--ink)}
 .re-go{width:100%;border:0;background:var(--slab);color:var(--slabInk);font-weight:800;margin:4px 0 14px}
 .re-head{display:flex;gap:12px;align-items:center}.re-head img{width:72px;height:56px;object-fit:cover;border-radius:10px}
+.rc{border-bottom:1px solid var(--line);margin:0 0 12px;padding:0 0 4px}.rc .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.linkbtn{min-height:0;padding:0;border:0;background:none;color:var(--ink);text-decoration:underline;font-size:inherit}
 .re-comps{list-style:none;margin:10px 0 0;padding:0}.re-comps li{display:grid;grid-template-columns:minmax(0,1fr) auto 28px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
 .re-comps li.off{opacity:.4}.re-comps em{display:block;font-style:normal;color:var(--mute);font-size:12px}.re-comps li>span:nth-child(2){text-align:right}.re-comps button{min-height:0;border:0;background:none;color:var(--mute);font-size:18px}
 .re-proj{width:100%;font-size:12px;border-collapse:collapse}.re-proj th,.re-proj td{padding:7px 3px;text-align:right;white-space:nowrap;border-top:1px solid var(--line)}.re-proj th:first-child,.re-proj td:first-child{text-align:left}.re-proj thead th{color:var(--mute);font-weight:600;border-top:0}
@@ -761,7 +762,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <div class="stats" id="sStats" hidden></div>
 </section>
 
-<footer>Site updated Dec 2, 8:19 AM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
+<footer>Site updated Dec 2, 8:23 AM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
 </div></main>
 
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
@@ -943,14 +944,14 @@ const RE_DEF = {
   cash: 0, down: 20, rate: 7.21, term: 30, points: 0,
   rent: 0, incOn: 0, u1: 0, u2: 0, u3: 0, u4: 0, oinc: 0, rg: 2,
   tax: 0, taxPer: 'yr', ins: 0, insPer: 'yr', rep: 5, capex: 5, vac: 5, mgmt: 0, elec: 0, gas: 0, water: 0, hoa: 0, garb: 0, oexp: 0, eg: 2, sell: 6,
-  wArv: 0, wRep: 0, wRule: 70, wFee: 10000, wAsk: 0, compMode: 'close', comps: [],
+  wArv: 0, wRep: 0, wRule: 70, wFee: 10000, wAsk: 0, compMode: 'close', comps: [], rcEst: 0, rcLow: 0, rcHigh: 0,
 };
 const RE_TEXT = new Set(['addr', 'notes', 'photo', 'taxPer', 'insPer', 'compMode']);
 let reIn = JSON.parse(JSON.stringify(RE_DEF)), reDeals = [], reTab = 'rental', reDone = false;
 function reLoad(v) {
   const o = JSON.parse(JSON.stringify(RE_DEF));
   if (v && typeof v === 'object') Object.keys(RE_DEF).forEach(k => {
-    if (k === 'comps') { if (Array.isArray(v.comps)) o.comps = v.comps.filter(c => c && typeof c === 'object').slice(0, 40).map(c => ({a: String(c.a || '').slice(0, 80), bd: +c.bd || 0, ba: +c.ba || 0, sf: +c.sf || 0, p: +c.p || 0, d: String(c.d || '').slice(0, 10), mi: +c.mi || 0})); }
+    if (k === 'comps') { if (Array.isArray(v.comps)) o.comps = v.comps.filter(c => c && typeof c === 'object').slice(0, 40).map(c => ({a: String(c.a || '').slice(0, 80), bd: +c.bd || 0, ba: +c.ba || 0, sf: +c.sf || 0, p: +c.p || 0, d: String(c.d || '').slice(0, 10), mi: +c.mi || 0, st: String(c.st || '').slice(0, 12), src: c.src === 'rc' ? 'rc' : ''})); }
     else if (RE_TEXT.has(k)) { if (typeof v[k] === 'string') o[k] = v[k].slice(0, k === 'photo' ? 400000 : 400); }
     else if (Number.isFinite(+v[k])) o[k] = +v[k];
   });
@@ -1074,9 +1075,9 @@ function wholesaleSumHtml(W) {
 }
 function compsHtml(W) {
   const x = reIn;
-  return `<div class="row"><h3 style="margin:0">Comps</h3><span class="range" data-cm role="group" aria-label="Match"><button type="button" data-m="exact" aria-pressed="${x.compMode === 'exact'}">Same bd/ba</button><button type="button" data-m="close" aria-pressed="${x.compMode === 'close'}">Close</button></span></div>
+  return `${rcHtml()}<div class="row"><h3 style="margin:0">Comps</h3><span class="range" data-cm role="group" aria-label="Match"><button type="button" data-m="exact" aria-pressed="${x.compMode === 'exact'}">Same bd/ba</button><button type="button" data-m="close" aria-pressed="${x.compMode === 'close'}">Close</button></span></div>
     <p class="mute small" style="margin:6px 0 0">${x.beds || x.baths ? `Subject ${x.beds || '?'} bd / ${x.baths || '?'} ba${x.sqft ? ' / ' + x.sqft.toLocaleString() + ' sq ft' : ''}. ${x.compMode === 'exact' ? 'Same beds and baths.' : 'Within 1 bed, 1 bath and 20% size.'}` : 'Add the subject\'s beds and baths to filter comps.'}</p>
-    <ul class="re-comps">${x.comps.map((c, i) => `<li class="${compMatch(c) ? '' : 'off'}"><span><b>${esc(c.a || 'Comp ' + (i + 1))}</b><em>${c.bd} bd · ${c.ba} ba${c.sf ? ' · ' + c.sf.toLocaleString() + ' sf' : ''}${c.mi ? ' · ' + c.mi + ' mi' : ''}${c.d ? ' · ' + esc(c.d) : ''}</em></span><span><b>${esc(money(c.p))}</b>${c.sf ? `<em>$${Math.round(c.p / c.sf)}/sf</em>` : ''}</span><button type="button" data-cdel="${i}" aria-label="Remove comp">×</button></li>`).join('') || '<li class="mute small">No comps yet.</li>'}</ul>
+    <ul class="re-comps">${x.comps.map((c, i) => `<li class="${compMatch(c) ? '' : 'off'}"><span><b>${esc(c.a || 'Comp ' + (i + 1))}</b><em>${c.bd} bd · ${c.ba} ba${c.sf ? ' · ' + c.sf.toLocaleString() + ' sf' : ''}${c.mi ? ' · ' + c.mi + ' mi' : ''}${c.d ? ' · ' + esc(c.d) : ''}${c.st ? ' · ' + (c.st === 'Inactive' ? 'off market' : c.st === 'Active' ? 'for sale' : esc(c.st.toLowerCase())) : ''}</em></span><span><b>${esc(money(c.p))}</b>${c.sf ? `<em>$${Math.round(c.p / c.sf)}/sf</em>` : ''}</span><button type="button" data-cdel="${i}" aria-label="Remove comp">×</button></li>`).join('') || '<li class="mute small">No comps yet.</li>'}</ul>
     <details class="nums"><summary>Add a sold comp</summary><div class="re-grid" id="compAdd">
       <label class="full">Address<input type="text" data-c="a" maxlength="80" placeholder="45 Elm St"></label>
       <label>Beds<input type="number" inputmode="decimal" data-c="bd"></label><label>Baths<input type="number" inputmode="decimal" step="0.5" data-c="ba"></label>
@@ -1137,6 +1138,58 @@ $('whComps').addEventListener('click', e => {
     reIn.comps.push(c); reIn.comps = reIn.comps.slice(-40); reSave(); reUpdate();
     const d = document.querySelector('#whComps details'); if (d) d.open = true;
   }
+});
+
+/* RentCast comps lookup: runs in this browser with the viewer's own key, kept on this device only. */
+let rcKey = '', rcMsg = '', rcBusy = false;
+try { rcKey = localStorage.getItem('rcKey') || ''; } catch (e) {}
+function rcCount() { try { const c = JSON.parse(localStorage.getItem('rcCount') || 'null'); const m = new Date().toISOString().slice(0, 7); return c && c.m === m ? c : {m, n: 0}; } catch (e) { return {m: '', n: 0}; } }
+function rcHtml() {
+  const x = reIn, n = rcCount().n;
+  if (!rcKey) return `<div class="rc"><b>Find comps automatically</b><p class="mute small" style="margin:4px 0 8px">Paste a free RentCast API key (app.rentcast.io → API). It stays on this device.</p>
+    <div class="re-saverow"><input id="rcKeyIn" type="password" autocomplete="off" placeholder="RentCast API key" aria-label="RentCast API key"><button class="press rp" type="button" id="rcKeySave">Save</button></div>${rcMsg ? `<p class="small down" style="margin:6px 0 0">${esc(rcMsg)}</p>` : ''}</div>`;
+  return `<div class="rc"><button class="press rp re-go" type="button" id="rcFind"${rcBusy ? ' disabled' : ''}>${rcBusy ? 'Searching…' : 'Find comps for this address'}</button>
+    ${x.rcEst ? `<div class="tiles" style="margin-top:0"><div><span>RentCast value</span><b>${esc(money(x.rcEst))}</b></div><div><span>Range</span><b style="font-size:14px">${esc(money(x.rcLow))}–${esc(money(x.rcHigh))}</b></div></div><button class="ghost press" type="button" id="rcUse" style="margin:0 0 8px">Use ${esc(money(x.rcEst))} as ARV</button>` : ''}
+    ${rcMsg ? `<p class="small ${/^Found/.test(rcMsg) ? 'mute' : 'down'}" style="margin:0 0 6px">${esc(rcMsg)}</p>` : ''}
+    <p class="mute small" style="margin:0 0 10px">${n} lookup${n === 1 ? '' : 's'} this month · <button type="button" class="linkbtn" id="rcKeyDel">Remove key</button></p></div>`;
+}
+async function rcFind() {
+  const x = reIn;
+  if (!x.addr.trim()) { rcMsg = 'Enter the property address first.'; reUpdate(); return; }
+  const q = new URLSearchParams({address: x.addr.trim(), compCount: '15'});
+  if (x.beds) q.set('bedrooms', x.beds); if (x.baths) q.set('bathrooms', x.baths); if (x.sqft) q.set('squareFootage', x.sqft);
+  rcBusy = true; rcMsg = ''; reUpdate();
+  try {
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 20000);
+    const r = await fetch('https://api.rentcast.io/v1/avm/value?' + q, {headers: {'X-Api-Key': rcKey, Accept: 'application/json'}, signal: ctl.signal});
+    clearTimeout(tm);
+    const c = rcCount(); c.n++; try { localStorage.setItem('rcCount', JSON.stringify(c)); } catch (e) {}
+    let d = null; try { d = await r.json(); } catch (e) {}
+    if (!r.ok) {
+      rcMsg = r.status === 401 ? 'RentCast rejected the key. Check it in your RentCast dashboard.' : r.status === 429 ? 'RentCast limit reached for now. Try later or upgrade the plan.'
+        : r.status === 404 ? 'RentCast found no data for this address. Check the format: Street, City, State, Zip.' : `RentCast error ${r.status}${d && d.message ? ': ' + d.message : ''}`;
+    } else {
+      const sp = d.subjectProperty || {};
+      if (!x.beds && Number.isFinite(+sp.bedrooms)) x.beds = +sp.bedrooms;
+      if (!x.baths && Number.isFinite(+sp.bathrooms)) x.baths = +sp.bathrooms;
+      if (!x.sqft && Number.isFinite(+sp.squareFootage)) x.sqft = +sp.squareFootage;
+      x.rcEst = +d.price || 0; x.rcLow = +d.priceRangeLow || 0; x.rcHigh = +d.priceRangeHigh || 0;
+      const found = (Array.isArray(d.comparables) ? d.comparables : []).filter(c => c && +c.price > 0).map(c => ({
+        a: String(c.formattedAddress || c.addressLine1 || '').slice(0, 80), bd: +c.bedrooms || 0, ba: +c.bathrooms || 0, sf: +c.squareFootage || 0, p: +c.price,
+        d: String(c.removedDate || c.lastSeenDate || c.listedDate || '').slice(0, 10), mi: Math.round((+c.distance || 0) * 100) / 100, st: String(c.status || '').slice(0, 12), src: 'rc'}));
+      x.comps = [...found, ...x.comps.filter(c => c.src !== 'rc')].slice(0, 40);
+      rcMsg = `Found ${found.length} comps near this address (list prices; “off market” usually means sold).`;
+      $('whForm').innerHTML = wholesaleFormHtml();
+    }
+  } catch (e) { rcMsg = e.name === 'AbortError' ? 'RentCast took too long. Try again.' : 'Could not reach RentCast. Check your connection.'; }
+  rcBusy = false; reSave(); reUpdate();
+}
+$('whComps').addEventListener('click', e => {
+  const t = e.target;
+  if (t.id === 'rcKeySave') { const v = ($('rcKeyIn').value || '').trim(); if (!/^[A-Za-z0-9_-]{16,128}$/.test(v)) { rcMsg = 'That does not look like a RentCast key.'; reUpdate(); return; } rcKey = v; rcMsg = ''; try { localStorage.setItem('rcKey', v); } catch (er) {} reUpdate(); }
+  else if (t.id === 'rcKeyDel') { rcKey = ''; rcMsg = ''; try { localStorage.removeItem('rcKey'); } catch (er) {} reUpdate(); }
+  else if (t.id === 'rcFind' && !rcBusy) rcFind();
+  else if (t.id === 'rcUse') { reIn.wArv = reIn.rcEst; reSave(); $('whForm').innerHTML = wholesaleFormHtml(); reUpdate(); }
 });
 $('reSaveBtn').addEventListener('click', () => {
   const name = $('reName').value.trim() || reIn.addr.trim() || `Deal ${reDeals.length + 1}`;
