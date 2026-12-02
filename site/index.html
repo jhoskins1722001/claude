@@ -778,7 +778,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <div class="stats" id="sStats" hidden></div>
 </section>
 
-<footer>Site updated Dec 2, 4:13 PM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
+<footer>Site updated Dec 2, 4:14 PM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
 </div></main>
 
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
@@ -1574,7 +1574,7 @@ function lineChart(box, series, opts) {
       if (ok && ok < first) return;
       const x0 = t.k >= first ? x(bi(t.k)) : m.l, x1 = ok ? (ok > lastD ? W - m.r : x(bi(ok))) : W - m.r, Y = y(t.price);
       if (!(Y >= m.t && Y <= H - m.b)) return;
-      const col = 'var(--up)';
+      const col = t.out && num(t.out.pl) !== null && t.out.pl < 0 ? 'var(--down)' : 'var(--up)';
       s += `<line x1="${x0.toFixed(1)}" x2="${x1.toFixed(1)}" y1="${Y.toFixed(1)}" y2="${Y.toFixed(1)}" stroke="${col}" stroke-width="1.5" stroke-dasharray="4 3"/>`;
       if (!ok) s += `<text x="${(x1 - 4).toFixed(1)}" y="${(Y + (t.src === 'mom' ? 14 : -6)).toFixed(1)}" text-anchor="end" style="fill:${col};font-weight:700">${t.src === 'mom' ? 'Momentum' : 'Bot'} in ${usd(t.price)}</text>`;
     });
@@ -2037,7 +2037,7 @@ function botTrades(t, P = paperDoc, src = 'bot') {
   if (!P || !Array.isArray(P.trades)) return [];
   const list = P.trades.filter(x => x.t === t && x.at && +x.px > 0).map(x => ({at: x.at, price: +x.px, side: x.side, qty: +x.qty, why: x.why, pl: x.pl, src})).sort((a, b) => a.at < b.at ? -1 : 1);
   let open = null;
-  list.forEach(x => { if (x.side === 'buy') open = x; else if (open) { open.out = {at: x.at, price: x.price}; open = null; } });
+  list.forEach(x => { if (x.side === 'buy') open = x; else if (open) { open.out = {at: x.at, price: x.price, pl: x.pl}; open = null; } });
   return list;
 }
 function botWhen(at) { const d = new Date(at.replace(' ', 'T')); return d.toLocaleDateString(undefined, {month: 'short', day: 'numeric'}) + (at.length > 10 ? ', ' + d.toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'}) : ''); }
