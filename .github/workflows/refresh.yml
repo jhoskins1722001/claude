@@ -1,11 +1,13 @@
 # Refreshes the Olympus Stockbot website with new market data.
-# Every 15 minutes on weekdays during US market hours (plus one run after the close),
-# GitHub runs the bot, rebuilds site/, and pushes it; Netlify then republishes the site.
+# Every 15 minutes on weekdays during US market hours (9:30 AM-4:30 PM Eastern) GitHub runs the
+# full bot; outside those hours it runs hourly and refreshes Bitcoin only (stocks stop at the close).
+# Each run rebuilds site/, deploys it to Netlify, and pushes it.
 name: Refresh Olympus Stockbot
 
 on:
   schedule:
-    - cron: "4,19,34,49 13-21 * * 1-5"   # UTC, off the busy :00/:15/:30/:45 slots; scripts/market_gate.py keeps only 9:30 AM-4:30 PM Eastern
+    - cron: "4,19,34,49 13-21 * * 1-5"   # stocks: UTC, off the busy :00/:15/:30/:45 slots; scripts/market_gate.py keeps only 9:30 AM-4:30 PM Eastern
+    - cron: "41 * * * *"                 # crypto: hourly; the gate keeps only hours when the stock market is closed
   workflow_dispatch: {}            # "Run workflow" button for a manual refresh
 
 permissions:
@@ -28,6 +30,7 @@ jobs:
         id: gate
         env:
           FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+          SCHEDULE: ${{ github.event.schedule }}
         run: python3 scripts/market_gate.py >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-python@v5
