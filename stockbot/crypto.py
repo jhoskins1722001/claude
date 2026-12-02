@@ -19,7 +19,7 @@ from stockbot import data, ml, snapshot
 from stockbot.analysis import pattern_series
 
 CRYPTO = ("BTC-USD",)
-FILES = ("latest", "watch", "week", "minute", "runs", "report", "reports", "analysis", "long")
+FILES = ("latest", "watch", "week", "minute", "runs", "report", "reports", "analysis", "long", "paper")
 
 
 def market_open_now(now: datetime | None = None) -> bool:
@@ -97,4 +97,8 @@ def refresh(base: Path, out: Path, tickers=CRYPTO) -> list[str]:
     docs["analysis"]["crypto_refreshed_at"] = stamp
     for name in ("watch", "week", "minute", "long", "analysis"):
         (out / f"{name}.json").write_text(snapshot.dumps(docs[name]))
+    # the practice account can still trade crypto; stocks wait for the open
+    from stockbot import paper
+
+    paper.run(out / "paper.json", out, docs["watch"], docs["minute"], docs["analysis"])
     return done

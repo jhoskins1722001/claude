@@ -182,13 +182,22 @@ def cmd_snapshot(a) -> int:
     history = [r for r in history if r.get("date") != run["date"]] + [run]
     history.sort(key=lambda r: r["date"], reverse=True)
     history_path.write_text(snapshot.dumps(history[:120]))
+    # The practice account trades on these odds (pretend money; stocks only while the market is open).
+    from stockbot import paper
+
+    prev = Path(a.base) / "paper.json"
+    acct = paper.run(prev if prev.exists() else out / "paper.json", out, watch,
+                     json.loads((out / "minute.json").read_text()), ana)
     p = snap["etf"]["prediction"]
     print(f"{snap['etf']['ticker']} {p['signal']} ({p['trend']}, P(up 20d)={p['prob_up']:.1%}) | "
           f"{snap['stock']['ticker']} ${snap['stock']['quote']['close']:,.2f} {snap['stock']['trend']}")
     print(f"watchlist: {len(watch['items'])} scanned" + (f", not found: {', '.join(failed)}" if failed else ""))
     print(f"hourly 5-day bars: {len(hourly)} stocks · 5-minute bars: {len(minutes)} stocks")
     print(f"report: {status['headline']}")
-    print(f"wrote latest.json, run.json, runs.json, watch.json, week.json, minute.json, report.json, reports.json, analysis.json and long.json to {out} (market date {snap['etf']['quote']['as_of']})")
+    if acct:
+        st = acct["stats"]
+        print(f"practice account: ${st['equity']:,.0f} ({st['ret']:+.2%}; VOO {st['bench_ret']:+.2%}), {st['n_pos']} positions")
+    print(f"wrote latest.json, run.json, runs.json, watch.json, week.json, minute.json, report.json, reports.json, analysis.json, long.json and paper.json to {out} (market date {snap['etf']['quote']['as_of']})")
     return 0
 
 

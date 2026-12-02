@@ -363,6 +363,10 @@ html.noanim .tape div,html .tape.still div{animation:none;padding-left:16px}
 .ev h3{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 0 8px}
 .ev h3 small{font-size:12px;font-weight:600;color:var(--mute)}
 .ev .lead{font-size:15px;margin:0 0 8px}
+.pp-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.pp-big{font-size:28px;font-weight:700;letter-spacing:-.02em;margin:4px 0 0}.pp-big small{font-size:14px;margin-left:6px}
+.pp-chart{height:64px;margin:8px 0 2px}.pp-chart svg{width:100%;height:100%;display:block}.pp-key{display:flex;gap:12px;font-size:12px;color:var(--mute)}.pp-key i{display:inline-block;width:10px;height:2px;vertical-align:middle;margin-right:4px}
+.pp-list{list-style:none;margin:8px 0 0;padding:0;font-size:14px}.pp-list li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.pp-list a{color:inherit;text-decoration:none;font-weight:600}.pp-list em{font-style:normal;color:var(--mute);font-size:12px}
+.pp-warn{color:var(--gold);font-size:13px;margin:6px 0 0}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:8px;margin:10px 0}
 .tiles div{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--bg)}
 .tiles span{display:block;font-size:12px;color:var(--mute)}
@@ -567,6 +571,9 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
     <div class="panel" id="cardPanel" hidden>
       <div id="mlLearn"></div>
     </div>
+    <div class="panel" id="paperPanel" hidden>
+      <div id="paper"></div>
+    </div>
     <div class="panel">
       <h3>Under the hood</h3>
       <div class="infra" id="infra"></div>
@@ -747,7 +754,7 @@ const TICK_RE = /^[A-Z][A-Z0-9\-]{0,9}$/;
 const normTick = v => String(v || '').trim().toUpperCase().replace(/^\$/, '').replace(/\./g, '-');
 const DEFAULT_WATCH = {VOO: 'Vanguard S&P 500 ETF', QQQ: 'Invesco QQQ (Nasdaq-100)', NVDA: 'NVIDIA', AAPL: 'Apple', MSFT: 'Microsoft', AMZN: 'Amazon', GOOGL: 'Alphabet', META: 'Meta Platforms', TSLA: 'Tesla', AVGO: 'Broadcom', AMD: 'AMD', NFLX: 'Netflix', JPM: 'JPMorgan Chase', 'BRK-B': 'Berkshire Hathaway', COST: 'Costco', PLTR: 'Palantir', 'BTC-USD': 'Bitcoin'};
 
-let weekDoc = null, minuteDoc = null, reportDoc = null, analysisDoc = null, longDoc = null, editMode = false;
+let weekDoc = null, minuteDoc = null, reportDoc = null, analysisDoc = null, longDoc = null, paperDoc = null, editMode = false;
 let dataError = false;
 let snap = null, watchDoc = null, trades = [], runs = [], db = null, uid = null, tradesReady = false;
 let prefs = {added: [], removed: []}, sortMode = 'list', view = 'today', currentStock = null, removeArmed = false, pendingDelete = null, side = 'BUY', rangeMode = '3M';
@@ -1375,6 +1382,37 @@ function evidenceHtml(t) {
   }
   return h;
 }
+// The practice account: pretend money the bot trades by itself on its odds, under fixed limits.
+const PP_WHY = {stop: 'stop −10%', trail: 'trailing stop', odds: 'odds fell'};
+function ppChart(rows) {
+  if (!rows || rows.length < 2) return '';
+  const all = rows.flatMap(r => [r[1], r[2]]), lo = Math.min(...all), hi = Math.max(...all), sp = hi - lo || 1, n = rows.length - 1;
+  const line = (k, c) => `<polyline points="${rows.map((r, i) => `${(i * 100 / n).toFixed(2)},${(30 - (r[k] - lo) / sp * 28).toFixed(2)}`).join(' ')}" fill="none" stroke="${c}" stroke-width="1.8" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`;
+  return `<div class="pp-chart"><svg viewBox="0 0 100 31" preserveAspectRatio="none" aria-label="Bot vs VOO">${line(2, 'var(--mute)')}${line(1, 'var(--accent,#ffe0a8)')}</svg></div><div class="pp-key"><span><i style="background:var(--accent,#ffe0a8)"></i>Bot</span><span><i style="background:var(--mute)"></i>VOO</span></div>`;
+}
+function paperHtml() {
+  const P = paperDoc, S = P && P.stats, sg = v => Math.abs(v) < .0005 ? '0.0%' : (v > 0 ? '+' : '−') + Math.abs(v * 100).toFixed(1) + '%';
+  if (!S) return '';
+  const rows = P.equity.length > 1 ? P.equity.map(r => [r.d, r.e, r.b]) : P.intraday;
+  const since = new Date(P.start + 'T12:00:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
+  const eq = Object.values(P.positions).reduce((a, p) => a + p.qty * p.px, 0) + P.cash;
+  const pos = Object.entries(P.positions).sort((a, b) => b[1].qty * b[1].px - a[1].qty * a[1].px).map(([t, p]) => { const r = p.px / p.cost - 1;
+    return `<li><a href="#s/${encodeURIComponent(t)}">${esc(t)}</a><span>${esc(pct(p.qty * p.px / eq))}</span><b class="${cls(r)}">${esc(sg(r))}</b></li>`; }).join('');
+  const tr = P.trades.slice(0, 5).map(x => `<li><span><b class="${x.side === 'buy' ? 'up' : 'down'}">${x.side === 'buy' ? 'Buy' : 'Sell'}</b> ${esc(x.t)}</span><em>${esc(PP_WHY[x.why] || x.why)}${x.pl !== undefined ? ' · ' + (x.pl >= 0 ? '+' : '−') + '$' + Math.abs(Math.round(x.pl)).toLocaleString() : ''}</em><em>${esc(x.at.slice(5).replace('-', '/'))}</em></li>`).join('');
+  return `<div class="pp-head"><h3 style="margin:0">Practice account</h3><span class="mute small">pretend $100k · since ${esc(since)}</span></div>
+    <p class="pp-big">${esc(usd(S.equity).replace(/\.\d\d$/, ''))}<small class="${cls(S.ret)}">${esc(sg(S.ret))}</small></p>
+    ${ppChart(rows)}
+    <div class="tiles"><div><span>Bot</span><b class="${cls(S.ret)}">${esc(sg(S.ret))}</b></div><div><span>VOO</span><b class="${cls(S.bench_ret)}">${esc(sg(S.bench_ret))}</b></div><div><span>Today</span><b class="${cls(S.day_ret)}">${esc(sg(S.day_ret))}</b></div><div><span>Worst drop</span><b class="down">${esc(sg(S.max_dd))}</b></div><div><span>Cash</span><b>${esc(pct(S.cash_pct))}</b></div><div><span>Closed wins</span><b>${S.closed ? esc(S.wins + '/' + S.closed) : '–'}</b></div></div>
+    ${P.capped ? '<p class="pp-warn">Paused: down 3% today. No new buys until tomorrow.</p>' : ''}${S.strong_market === false ? '<p class="pp-warn">VOO under its 200-day average: max 4 positions.</p>' : ''}
+    ${pos ? `<h3 style="margin:14px 0 0;font-size:14px">Holding</h3><ul class="pp-list">${pos}</ul>` : ''}
+    ${tr ? `<h3 style="margin:14px 0 0;font-size:14px">Last trades</h3><ul class="pp-list">${tr}</ul>` : ''}
+    <p class="small mute" style="margin:12px 0 0">Buys 1Y odds ≥ 75% · sells under 70% · stop −10% · trailing −15% · 3% daily cap · stocks in market hours only. Simulated, no real money.</p>`;
+}
+function renderPaper() {
+  const h = paperHtml();
+  $('paper').innerHTML = h;
+  $('paperPanel').hidden = !h;
+}
 function renderCard() {
   const L = mlLearnHtml();
   $('mlLearn').innerHTML = L;
@@ -1733,6 +1771,7 @@ function renderBot() {
   if (!core.ring.length) updateLive();
   renderReport();
   renderCard();
+  renderPaper();
   const b = buildBrief(), key = b.L.join('|');
   if (key !== briefLines.join('|')) {
     briefLines = b.L; briefIdx = reduceMotion ? briefLines.length - 1 : 0;
@@ -2105,8 +2144,9 @@ async function pickDataBase() {
 async function loadBotData() {
   dataBase = await pickDataBase();
   const get = async f => { const r = await fetch(dataBase + f + '?t=' + Math.floor(Date.now() / 60000), {cache: 'no-cache'}); if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); };
-  const [L, W, K, R, M, P, A, X, G] = await Promise.allSettled([get('latest.json'), get('watch.json'), get('week.json'), get('runs.json'), get('minute.json'), get('report.json'), get('reports.json'), get('analysis.json'), get('long.json')]);
+  const [L, W, K, R, M, P, A, X, G, Q] = await Promise.allSettled([get('latest.json'), get('watch.json'), get('week.json'), get('runs.json'), get('minute.json'), get('report.json'), get('reports.json'), get('analysis.json'), get('long.json'), get('paper.json')]);
   if (G.status === 'fulfilled' && G.value && G.value.items) longDoc = G.value;
+  if (Q.status === 'fulfilled' && Q.value && Q.value.stats) paperDoc = Q.value;
   if (X.status === 'fulfilled' && X.value && X.value.stocks) analysisDoc = X.value;
   if (A.status === 'fulfilled' && Array.isArray(A.value)) reportsArchive = A.value;
   if (P.status === 'fulfilled' && P.value && P.value.headline) reportDoc = P.value;

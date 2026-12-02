@@ -246,3 +246,59 @@ def test_market_hours_hard_stop():
     assert market_open_now(at(2, 16, 19))      # last run records the close
     assert not market_open_now(at(2, 16, 31))  # hard stop
     assert not market_open_now(at(5, 12, 0))   # Saturday
+
+
+def test_paper_account_rules():
+    from datetime import datetime
+    from stockbot import paper
+
+    ET = paper.ET
+    open_ = datetime(2026, 12, 2, 10, 0, tzinfo=ET)
+    day = "2026-12-02"
+    od = {t: (0.80 - i * 0.005, 0.60) for i, t in enumerate(["VOO", "NVDA", "AAPL", "MSFT", "AMZN", "META", "TSLA", "JPM", "COST", "BTC-USD"])}
+    q = {t: (100.0, day, "10:00") for t in od}
+
+    # closed market: no account yet, nothing traded
+    assert paper.step(None, q, od, datetime(2026, 12, 2, 8, 0, tzinfo=ET)) is None
+    s = paper.step(None, q, od, open_)
+    assert s["stats"]["n_pos"] == 8 and s["cash"] >= 0.11 * 100_000 * 0.999  # 8 x 11% in, ~12% cash
+    assert set(s["positions"]) == set(list(od)[:8])  # strongest 1-year odds first
+    assert abs(s["stats"]["equity"] - 100_000) < 100  # only slippage lost
+
+    # a 10% drop triggers the stop-loss and benches the stock; the free slot goes to the next in line
+    q2 = dict(q, NVDA=(89.0, day, "11:00"))
+    s = paper.step(s, q2, od, datetime(2026, 12, 2, 11, 0, tzinfo=ET))
+    assert "NVDA" not in s["positions"] and s["benched"]["NVDA"] > day
+    stop = next(x for x in s["trades"] if x["t"] == "NVDA" and x["side"] == "sell")
+    assert stop["why"] == "stop" and stop["pl"] < 0 and "COST" in s["positions"]
+
+    # down more than 3% on the day: no new buys
+    capped = paper.step(dict(s, day={"date": day, "start": 110_000}), q2, od, datetime(2026, 12, 2, 11, 5, tzinfo=ET))
+    assert capped["capped"] and not any(x["side"] == "buy" and x["at"] == "2026-12-02 11:05" for x in capped["trades"])
+
+    # odds falling under the sell line closes the position
+    od2 = dict(od, AAPL=(0.65, 0.60))
+    s = paper.step(s, q2, od2, datetime(2026, 12, 2, 11, 15, tzinfo=ET))
+    assert "AAPL" not in s["positions"]
+    assert next(x for x in s["trades"] if x["t"] == "AAPL")["why"] == "odds"
+
+    # after the close: stock prices can't trade; crypto still can
+    late = datetime(2026, 12, 2, 20, 0, tzinfo=ET)
+    crash = {t: (50.0, day, "15:55") for t in od}
+    s = paper.step(s, crash, od, late)
+    assert all(x["t"] == "BTC-USD" or x["at"] < "2026-12-02 20:00" for x in s["trades"])
+
+    # a new day resets the daily cap and records one equity point per day
+    s = paper.step(s, {t: (100.0, "2026-12-03", "10:00") for t in od}, od, datetime(2026, 12, 3, 10, 0, tzinfo=ET))
+    assert [e["d"] for e in s["equity"]] == ["2026-12-02", "2026-12-03"]
+    assert s["day"]["date"] == "2026-12-03" and not s["capped"]
+
+
+def test_paper_quotes_prefer_fresh_minutes():
+    from stockbot import paper
+
+    watch = {"items": [{"ticker": "VOO", "close": 600.0, "as_of": "2026-12-01", "c": [600.0] * 250}]}
+    minute = {"items": {"VOO": {"t": ["2026-12-02 10:00", "2026-12-02 10:05"], "c": [610.0, 612.5]}}}
+    q = paper.quotes(watch, minute)
+    assert q["VOO"] == (612.5, "2026-12-02", "10:05")
+    assert paper.above_200(watch, 612.5) and not paper.above_200(watch, 590.0)
