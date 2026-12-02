@@ -147,7 +147,7 @@ p{margin:0 0 8px}
 @keyframes ldot{0%{opacity:.5;transform:scale(1)}100%{opacity:0;transform:scale(3.2)}}
 .tier{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--line);color:var(--ink);vertical-align:middle}
 .tier.rt{background:var(--up);color:#fff}
-.fig{position:relative;min-height:240px}
+.fig{position:relative;min-height:240px}.schart{margin:0 0 18px}.schart .fig{min-height:310px}.schart .figbar{margin:10px 0 0;flex-wrap:nowrap}.schart .range.tf{flex:1 1 auto}.schart .gear{flex:none}.schart .chartset{margin-top:8px}.swhen{display:block;font-size:12px;color:var(--mute);margin-top:1px}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:12px 16px;margin:12px 0}
 .stat b{display:block;font-size:21px;letter-spacing:-.01em;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -720,22 +720,22 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <div class="quote">
     <div class="avatar" id="sAvatar"></div>
     <div><div class="tk" id="sHead"></div><div class="nm" id="sName"></div></div>
-    <div class="pr"><span class="px" id="sPx"></span> <span class="delta" id="sD"></span><span class="chg" id="sChg"></span></div>
+    <div class="pr"><span class="px" id="sPx"></span> <span class="delta" id="sD"></span><span class="chg" id="sChg"></span><span class="swhen" id="sWhen"></span></div>
   </div>
   <div class="subtabs" role="tablist"><button type="button" role="tab" id="tabOver" aria-selected="true">Overview</button><button type="button" role="tab" id="tabRead" aria-selected="false">Bot's read</button></div>
   <div id="paneOver">
     <div class="cols">
       <div>
-        <div class="card">
-          <div class="cardhead"><h3>Chart</h3><button class="gear press" id="chartGear" type="button" aria-label="Chart settings" aria-expanded="false" aria-controls="chartSet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>
-          <div class="chartset" id="chartSet" hidden>
-            <label class="sw"><span>Drag to read prices</span><input type="checkbox" role="switch" data-opt="scrub" checked><i></i></label>
-            <label class="sw"><span>Volume bars</span><input type="checkbox" role="switch" data-opt="vol" checked><i></i></label>
-            <label class="sw"><span>Starting-price line</span><input type="checkbox" role="switch" data-opt="base" checked><i></i></label>
-          </div>
-          <div class="readline"><b id="sRead">–</b><span id="sReadDate"></span></div>
+        <div class="schart">
           <div class="fig" id="sFig"></div>
-          <div class="figbar" style="margin-top:8px"><span class="range tf" data-range role="group" aria-label="Time frame"><button type="button" data-r="MIN" aria-pressed="false">1D</button><button type="button" data-r="5D" aria-pressed="false">5D</button><button type="button" data-r="1M" aria-pressed="false">1M</button><button type="button" data-r="3M" aria-pressed="true">3M</button><button type="button" data-r="1Y" aria-pressed="false">1Y</button><button type="button" data-r="5Y" aria-pressed="false">5Y</button><button type="button" data-r="10Y" aria-pressed="false">10Y</button><button type="button" data-r="20Y" aria-pressed="false">20Y</button></span><span class="range" data-style role="group" aria-label="Chart style"><button type="button" data-s="line" aria-pressed="true">Line</button><button type="button" data-s="candle" aria-pressed="false">Candles</button></span></div>
+          <div class="figbar"><span class="range tf" data-range role="group" aria-label="Time frame"><button type="button" data-r="MIN" aria-pressed="false">1D</button><button type="button" data-r="5D" aria-pressed="false">1W</button><button type="button" data-r="1M" aria-pressed="false">1M</button><button type="button" data-r="3M" aria-pressed="true">3M</button><button type="button" data-r="1Y" aria-pressed="false">1Y</button><button type="button" data-r="5Y" aria-pressed="false">5Y</button><button type="button" data-r="ALL" aria-pressed="false">All</button></span><button class="gear press" id="chartGear" type="button" aria-label="Chart settings" aria-expanded="false" aria-controls="chartSet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>
+          <div class="chartset" id="chartSet" hidden>
+            <div class="sw"><span>Chart type</span><span class="range" data-style role="group" aria-label="Chart style"><button type="button" data-s="line" aria-pressed="true">Line</button><button type="button" data-s="candle" aria-pressed="false">Candles</button></span></div>
+            <label class="sw"><span>Price labels</span><input type="checkbox" role="switch" data-opt="axis"><i></i></label>
+            <label class="sw"><span>Volume bars</span><input type="checkbox" role="switch" data-opt="vol"><i></i></label>
+            <label class="sw"><span>Starting-price line</span><input type="checkbox" role="switch" data-opt="base" checked><i></i></label>
+            <label class="sw"><span>Drag to read prices</span><input type="checkbox" role="switch" data-opt="scrub" checked><i></i></label>
+          </div>
           <p class="botline" id="sBot" hidden></p>
           <p class="mute small x" style="margin:8px 0 0"><span id="sFigNote"></span><span id="sKey" hidden></span></p>
         </div>
@@ -778,7 +778,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <div class="stats" id="sStats" hidden></div>
 </section>
 
-<footer>Site updated Dec 2, 4:08 PM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
+<footer>Site updated Dec 2, 4:11 PM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
 </div></main>
 
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
@@ -900,7 +900,7 @@ function rangeBars(series, t) {
   if (rangeMode === '5D') return fiveDay(t, series);
   if (rangeMode === '5Y') return longBars(t, 'w') || series;
   if (rangeMode === '10Y') return longBars(t, 'm', 120) || series;
-  if (rangeMode === '20Y') return longBars(t, 'm') || series;
+  if (rangeMode === '20Y' || rangeMode === 'ALL') return longBars(t, 'm') || series;
   if (!series) return series;
   if (rangeMode === '1M') return series.slice(-21);
   if (rangeMode === '3M') return series.slice(-63);
@@ -915,7 +915,7 @@ function rangeBars(series, t) {
   });
   return out;
 }
-const rangeLabel = () => ({MIN: 'Latest trading day · every 5 minutes', '5D': 'Past 5 trading days · every hour', '1M': 'Past month · every day', '3M': 'Past 3 months · every day', '1Y': 'Past year · ' + (chartStyle === 'candle' ? 'every week' : 'every day'), '5Y': 'Past 5 years · every week', '10Y': 'Past 10 years · every month', '20Y': 'Past 20 years · every month'})[rangeMode] || '';
+const rangeLabel = () => ({MIN: 'Latest trading day · every 5 minutes', '5D': 'Past 5 trading days · every hour', '1M': 'Past month · every day', '3M': 'Past 3 months · every day', '1Y': 'Past year · ' + (chartStyle === 'candle' ? 'every week' : 'every day'), '5Y': 'Past 5 years · every week', '10Y': 'Past 10 years · every month', '20Y': 'Past 20 years · every month', ALL: 'All available history · every month'})[rangeMode] || '';
 // Hourly bars for the 5D view (from the bot's scan), falling back to the last 5 daily bars.
 function fiveDay(t, daily) {
   const w = weekDoc && weekDoc.items && weekDoc.items[t];
@@ -1525,7 +1525,8 @@ function lineChart(box, series, opts) {
     if (!series || series.length < 2 || !W) { box.innerHTML = ''; return; }
     const candle = !!opts.candle, vol = opts.volume && series.some(r => r.v > 0), keys = opts.keys;
     const topPx = Math.max(...series.map(r => num(r.h) ?? r.c)), lblW = Math.ceil(6.4 * usd(topPx).length) + 10;
-    const m = {l: 8, r: candle || opts.baseline !== undefined ? Math.max(66, lblW) : Math.max(54, Math.ceil(6.4 * String(Math.round(topPx)).length) + 14), t: 12, b: vol ? 58 : 24};
+    const ax = opts.axis !== false;
+    const m = {l: 8, r: !ax ? 8 : candle || opts.baseline !== undefined ? Math.max(66, lblW) : Math.max(54, Math.ceil(6.4 * String(Math.round(topPx)).length) + 14), t: 12, b: vol ? 58 : 24};
     const first = series[0].d.slice(0, 10), marks = (opts.marks || []).filter(t => t.date >= first);
     let lo = Infinity, hi = -Infinity;
     series.forEach(r => keys.forEach(k => { const v = r[k]; if (num(v) !== null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }));
@@ -1545,9 +1546,9 @@ function lineChart(box, series, opts) {
     if (!candle) s += `<path d="${main}L${x(series.length - 1)} ${H - m.b}L${m.l} ${H - m.b}Z" fill="${opts.tone ? `url(#${gid})` : 'var(--mass)'}"/>`;
     if (vol) { const vmax = Math.max(...series.map(r => r.v || 0)) || 1, vb = H - 24, vh = 26, bw2 = Math.max(1, (W - m.l - m.r) / series.length * .7);
       series.forEach((r, i) => { if (!r.v) return; const up = i ? r.c >= series[i - 1].c : true, hgt = Math.max(1, r.v / vmax * vh); s += `<rect x="${(x(i) - bw2 / 2).toFixed(1)}" y="${(vb - hgt).toFixed(1)}" width="${bw2.toFixed(1)}" height="${hgt.toFixed(1)}" fill="var(--${up ? 'up' : 'down'})" opacity=".7"/>`; });
-      s += `<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b + 4}" y2="${H - m.b + 4}" stroke="var(--line)"/><text x="${W - m.r + 6}" y="${vb - vh + 8}">${fmtVol(vmax)}</text>`; }
-    if (num(opts.baseline) !== null) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(opts.baseline)}" y2="${y(opts.baseline)}" stroke="var(--mute)" stroke-dasharray="5 5"/><text x="${W - m.r + 6}" y="${y(opts.baseline) + 4}">${usd(opts.baseline)}</text>`;
-    for (let i = 0; i < 4; i++) { const v = lo + (hi - lo) * (i + .5) / 4, clash = num(opts.baseline) !== null && Math.abs(y(v) - y(opts.baseline)) < 14; s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>` + (clash ? '' : `<text x="${W - m.r + 6}" y="${y(v) + 4}">${Math.round(v)}</text>`); }
+      s += `<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b + 4}" y2="${H - m.b + 4}" stroke="var(--line)"/>` + (ax ? `<text x="${W - m.r + 6}" y="${vb - vh + 8}">${fmtVol(vmax)}</text>` : ''); }
+    if (num(opts.baseline) !== null) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(opts.baseline)}" y2="${y(opts.baseline)}" stroke="var(--mute)" stroke-dasharray="5 5"/>` + (ax ? `<text x="${W - m.r + 6}" y="${y(opts.baseline) + 4}">${usd(opts.baseline)}</text>` : '');
+    if (ax) for (let i = 0; i < 4; i++) { const v = lo + (hi - lo) * (i + .5) / 4, clash = num(opts.baseline) !== null && Math.abs(y(v) - y(opts.baseline)) < 14; s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>` + (clash ? '' : `<text x="${W - m.r + 6}" y="${y(v) + 4}">${Math.round(v)}</text>`); }
     if (keys.includes('s200')) s += `<path d="${path('s200')}" fill="none" stroke="var(--down)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
     if (keys.includes('s50')) s += `<path d="${path('s50')}" fill="none" stroke="var(--up)" stroke-width="1.5"/>`;
     if (candle) {
@@ -1583,7 +1584,7 @@ function lineChart(box, series, opts) {
       s += `<g class="botmk"><circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="10" fill="${t.src === 'mom' ? 'var(--s1)' : 'var(--gold)'}" stroke="var(--bg)" stroke-width="2"/><text x="${X.toFixed(1)}" y="${(Y + 4.5).toFixed(1)}" text-anchor="middle" style="fill:${t.src === 'mom' ? '#fff' : '#101418'};font-weight:800;font-size:12px">${b ? 'B' : 'S'}</text></g>`;
     });
     const step = Math.max(1, Math.floor(series.length / (W < 520 ? 3 : 6)));
-    const longView = ['5Y', '10Y', '20Y'].includes(rangeMode), fmt = longView ? {year: 'numeric'} : series.length <= 90 ? {month: 'short', day: 'numeric'} : {month: 'short'};
+    const longView = ['5Y', '10Y', '20Y', 'ALL'].includes(rangeMode), fmt = longView ? {year: 'numeric'} : series.length <= 90 ? {month: 'short', day: 'numeric'} : {month: 'short'};
     if (series[0].d.length > 10 && series[0].d.slice(0, 10) === last.d.slice(0, 10)) { let lastH = -1, lastX = -99; series.forEach((r, i) => { const hh = +r.d.slice(11, 13), mm = +r.d.slice(14, 16); if (hh !== lastH && (mm === 0 || i === 0) && x(i) - lastX > 46) { lastH = hh; lastX = x(i); const lbl = new Date(r.d.replace(' ', 'T')).toLocaleTimeString(undefined, {hour: 'numeric', minute: mm ? '2-digit' : undefined}); if (x(i) < W - m.r - 16) s += `<text x="${x(i)}" y="${H - 6}" text-anchor="${i ? 'middle' : 'start'}">${lbl}</text>`; } }); }
     else if (series[0].d.length > 10) { let prev = ''; series.forEach((r, i) => { const day = r.d.slice(0, 10); if (day !== prev) { prev = day; if (i) s += `<line x1="${x(i) - (candle ? band / 2 : 0)}" x2="${x(i) - (candle ? band / 2 : 0)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--line)"/>`; s += `<text x="${x(i)}" y="${H - 6}">${new Date(day + 'T12:00:00').toLocaleString(undefined, {weekday: 'short'})}</text>`; } }); }
     else if (longView) { let lastY = '', lastX = -99; series.forEach((r, i) => { const yv = r.d.slice(0, 4); if (yv !== lastY && x(i) - lastX > (W < 520 ? 44 : 36)) { if (lastY && x(i) < W - m.r - 10 && x(i) > m.l + 16) { s += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${yv}</text>`; lastX = x(i); } lastY = yv; } }); }
@@ -1591,7 +1592,7 @@ function lineChart(box, series, opts) {
     const legend = /your buys/.test(opts.legend || '') && !marks.length ? '' : opts.legend;
     if (legend) s += `<text x="${m.l + 4}" y="${m.t + 12}" style="fill:var(--ink)">${legend}</text>`;
     if (!candle) s += `<circle cx="${x(series.length - 1)}" cy="${y(last.c)}" r="4" fill="${toneC}"/>`;
-    else s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(last.c)}" y2="${y(last.c)}" stroke="var(--mute)" stroke-dasharray="2 4"/><text x="${W - m.r + 6}" y="${y(last.c) + 4}" style="fill:var(--ink);font-weight:700">${usd(last.c)}</text>`;
+    else s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(last.c)}" y2="${y(last.c)}" stroke="var(--mute)" stroke-dasharray="2 4"/>` + (ax ? `<text x="${W - m.r + 6}" y="${y(last.c) + 4}" style="fill:var(--ink);font-weight:700">${usd(last.c)}</text>` : '');
     s += `<g class="xh" style="display:none"><line y1="${m.t}" y2="${H - (vol ? 24 : m.b)}" stroke="var(--ink)" stroke-width="1.5"/><circle r="5" fill="var(--bg)" stroke="${toneC}" stroke-width="2.5"/></g>`;
     box.innerHTML = `<svg role="img" aria-label="${esc(opts.label)}">${s}</svg>`;
     box._scrub = opts.scrub === false ? null : {x, y, n: series.length, m, W, band, candle, series, onScrub: opts.onScrub};
@@ -1870,11 +1871,11 @@ function meter(el, sc) {
   el.innerHTML = Array.from({length: 10}, (_, i) => { const val = i - 5 + (i >= 5 ? 1 : 0), on = sc < 0 ? (val < 0 && val >= sc) : (val > 0 && val <= sc); return `<i style="${on ? `background:var(--${sc < 0 ? 'down' : 'up'})` : ''}"></i>`; }).join('');
 }
 const checksHtml = reasons => (reasons || []).map(r => { const s = String(r), mark = s[0], txt = s.slice(2); return `<li>${mark === '+' ? '<b class="up">▲</b>' : mark === '-' ? '<b class="down">▼</b>' : '<b>!</b>'}<span>${esc(txt)}</span></li>`; }).join('');
-let chartOpts = {scrub: true, vol: true, base: true};
-try { const o = JSON.parse(localStorage.getItem('chartOpts') || 'null'); if (o && typeof o === 'object') ['scrub', 'vol', 'base'].forEach(k => { if (typeof o[k] === 'boolean') chartOpts[k] = o[k]; }); } catch (e) {}
+let chartOpts = {scrub: true, vol: false, base: true, axis: false};
+try { const o = JSON.parse(localStorage.getItem('chartOpts2') || 'null'); if (o && typeof o === 'object') ['scrub', 'vol', 'base', 'axis'].forEach(k => { if (typeof o[k] === 'boolean') chartOpts[k] = o[k]; }); } catch (e) {}
 document.querySelectorAll('#chartSet input').forEach(inp => {
   inp.checked = chartOpts[inp.dataset.opt];
-  inp.addEventListener('change', () => { chartOpts[inp.dataset.opt] = inp.checked; try { localStorage.setItem('chartOpts', JSON.stringify(chartOpts)); } catch (e) {} renderStock(); });
+  inp.addEventListener('change', () => { chartOpts[inp.dataset.opt] = inp.checked; try { localStorage.setItem('chartOpts2', JSON.stringify(chartOpts)); } catch (e) {} renderStock(); });
 });
 $('chartGear').addEventListener('click', () => { const open = $('chartSet').hidden; $('chartSet').hidden = !open; $('chartGear').setAttribute('aria-expanded', String(open)); });
 let stockTab = 'over';
@@ -1882,8 +1883,26 @@ $('tabOver').addEventListener('click', () => { stockTab = 'over'; renderStock();
 $('tabRead').addEventListener('click', () => { stockTab = 'read'; renderStock(); });
 $('sStar').addEventListener('click', async () => { const t = currentStock; if (!t) return; if (myList().includes(t)) await removeTicker(t); else { await addToList(t); toast(`Added ${t} to your list`); } renderStock(); });
 const fmtWhen = d => d.length > 10 ? new Date(d.replace(' ', 'T')).toLocaleString(undefined, {weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) + ' ET' : new Date(d + 'T12:00:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric', year: 'numeric'});
+const RANGE_WORD = {MIN: 'Today', '5D': 'Past week', '1M': 'Past month', '3M': 'Past 3 months', '1Y': 'Past year', '5Y': 'Past 5 years'};
+const chgTxt = (a, b) => { const g = b - a, k = b / a - 1; const kp = Math.abs(k * 100); return `${g >= 0 ? '+' : '−'}${usd(Math.abs(g))} (${k >= 0 ? '+' : '−'}${kp >= 1000 ? Math.round(kp).toLocaleString() : kp.toFixed(2)}%)`; };
+let sHeadKeep = null;
+// Robinhood-style header: price, change over the chosen range, and the range; while dragging, the point under the finger.
+function stockHead(i, bars, base, r) {
+  const el = $('sPx'), ch = $('sChg'), wh = $('sWhen');
+  if (r && num(base) !== null) {
+    cancelAnimationFrame(el._raf); el.textContent = usd(r.c);
+    ch.className = 'chg ' + cls(r.c - base); ch.textContent = chgTxt(base, r.c);
+    const ohlc = chartStyle === 'candle' && num(r.o) !== null ? ` · O ${usd(r.o)} H ${usd(r.h)} L ${usd(r.l)}` : '';
+    wh.textContent = (r.mo ? new Date(r.d + 'T12:00:00').toLocaleDateString(undefined, {month: 'long', year: 'numeric'}) : (r.wk ? 'Week of ' : '') + fmtWhen(r.d)) + ohlc;
+    return;
+  }
+  el.textContent = num(i.price) === null ? '–' : usd(i.price); el._v = i.price;
+  if (num(base) === null || num(i.price) === null) { ch.className = 'chg ' + cls(i.chg); ch.textContent = fmtChg(i.abs, i.chg); wh.textContent = 'Today'; return; }
+  ch.className = 'chg ' + cls(i.price - base); ch.textContent = chgTxt(base, i.price);
+  wh.textContent = RANGE_WORD[rangeMode] || (bars && bars[0] ? 'Since ' + bars[0].d.slice(0, 4) : '');
+}
 function readLine(r) {
-  if (!r) return;
+  if (!r || !$('sRead')) return;
   const c = chartStyle === 'candle' && num(r.o) !== null ? `O ${usd(r.o)} · H ${usd(r.h)} · L ${usd(r.l)} · C ${usd(r.c)}` : `C: ${usd(r.c)}`;
   $('sRead').textContent = c + (r.v && r.d.length <= 10 ? `, V: ${fmtVol(r.v)}` : '');
   $('sReadDate').textContent = r.mo ? 'Month of ' + new Date(r.d + 'T12:00:00').toLocaleDateString(undefined, {month: 'long', year: 'numeric'}) : (r.wk ? 'Week ending ' : '') + fmtWhen(r.d);
@@ -2113,7 +2132,7 @@ function renderStock() {
   $('sStar').classList.toggle('on', onList); $('sStar').setAttribute('aria-label', onList ? `Remove ${t} from my list` : `Add ${t} to my list`);
   $('sStar').innerHTML = onList ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>';
   setPx('sPx', i.price, 'sD');
-  $('sChg').className = 'chg ' + cls(i.chg); $('sChg').textContent = fmtChg(i.abs, i.chg);
+  $('sChg').className = 'chg ' + cls(i.chg); $('sChg').textContent = fmtChg(i.abs, i.chg); $('sWhen').textContent = 'Today';
   $('tabOver').setAttribute('aria-selected', String(stockTab === 'over')); $('tabRead').setAttribute('aria-selected', String(stockTab === 'read'));
   $('paneOver').hidden = stockTab !== 'over'; $('paneRead').hidden = stockTab !== 'read';
   // overview: chart card
@@ -2123,10 +2142,11 @@ function renderStock() {
       const bars = rangeBars(['1M', '3M', '1Y'].includes(rangeMode) ? withLive(i.series, t) : i.series, t), lastBar = bars[bars.length - 1];
       $('sFigNote').textContent = rangeLabel();
       const botT = [...botTrades(t), ...botTrades(t, momDoc, 'mom')];
-      lineChart($('sFig'), bars, {bot: botT, keys: ['c'], candle: chartStyle === 'candle', tone: true, volume: chartOpts.vol && rangeMode !== 'MIN' && rangeMode !== '5D', scrub: chartOpts.scrub, baseline: chartOpts.base && bars[0] ? (num(bars[0].o) ?? bars[0].c) : undefined, label: `${t} price`, legend: myTrades.length ? '▲ your buys · ▼ your sells' : '', marks: myTrades.map(x => ({date: x.date, price: x.price, side: x.side})), onScrub: r => readLine(r || lastBar)});
-      readLine(lastBar);
+      const base = !bars || !bars[0] ? null : rangeMode === 'MIN' && num(i.price) !== null && num(i.abs) !== null ? i.price - i.abs : (num(bars[0].o) ?? bars[0].c);
+      if (stockTab === 'over') stockHead(i, bars, base, null);
+      lineChart($('sFig'), bars, {bot: botT, keys: ['c'], candle: chartStyle === 'candle', tone: true, volume: chartOpts.vol && rangeMode !== 'MIN' && rangeMode !== '5D', scrub: chartOpts.scrub, baseline: chartOpts.base && num(base) !== null ? base : undefined, axis: chartOpts.axis, label: `${t} price`, legend: myTrades.length ? '▲ your buys · ▼ your sells' : '', marks: myTrades.map(x => ({date: x.date, price: x.price, side: x.side})), onScrub: r => stockHead(i, bars, base, r)});
       $('sBot').innerHTML = botLines(t, botT, i.price); $('sBot').hidden = !botT.length;
-    } else { $('sBot').hidden = true; $('sFigNote').textContent = ''; $('sRead').textContent = '–'; $('sReadDate').textContent = ''; $('sFig').innerHTML = `<div class="mute small" style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;border:1px dashed var(--line);border-radius:14px">The chart appears after the bot's next scan.</div>`; }
+    } else { $('sBot').hidden = true; $('sFigNote').textContent = ''; $('sFig').innerHTML = `<div class="mute small" style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;border:1px dashed var(--line);border-radius:14px">The chart appears after the bot's next scan.</div>`; }
     $('sKey').textContent = chartStyle === 'candle' ? 'Green candle: closed higher; red: lower; wick: high and low.' : 'Dashed line: where this range started.';
     // detailed quote
     const ii = i.it, n = ii && Array.isArray(ii.c) ? ii.c.length : 0;
