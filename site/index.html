@@ -793,7 +793,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <div class="stats" id="sStats" hidden></div>
 </section>
 
-<footer>Site updated Dec 2, 8:48 AM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
+<footer>Site updated Dec 2, 8:50 AM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
 </div></main>
 
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
@@ -1008,7 +1008,23 @@ const reSave = () => { try { localStorage.setItem('reInputs2', JSON.stringify(re
 const money = v => num(v) === null ? '–' : (v < 0 ? '−$' : '$') + Math.round(Math.abs(v)).toLocaleString();
 
 /* form pieces */
-const fx = (k, pre, suf, attrs = '') => `<span class="fx">${pre ? `<i>${pre}</i>` : ''}<input type="number" inputmode="decimal" step="any" data-k="${k}" value="${reIn[k] ? esc(reIn[k]) : ''}" placeholder="0"${attrs}>${suf ? `<i>${suf}</i>` : ''}</span>`;
+// Number boxes are text boxes with a number keypad so big amounts show commas as you type (110,000 not 110000).
+const NO_COMMA = new Set(['year', 'beds', 'baths']);
+const numVal = v => { const n = parseFloat(String(v).replace(/[^\d.\-]/g, '')); return Number.isFinite(n) ? n : 0; };
+function fmtNum(v, plain) {
+  let t = String(v).replace(/[^\d.]/g, ''); const i = t.indexOf('.'); if (i >= 0) t = t.slice(0, i + 1) + t.slice(i + 1).replace(/\./g, '');
+  const [a, b] = t.split('.'), w = a.replace(/^0+(?=\d)/, '');
+  return (plain ? w : w.replace(/\B(?=(\d{3})+(?!\d))/g, ',')) + (b !== undefined ? '.' + b : '');
+}
+const showNum = (v, plain) => v ? fmtNum(String(Math.round(v * 100) / 100), plain) : '';
+document.addEventListener('input', e => {
+  const t = e.target; if (!t.dataset || !t.dataset.n) return;
+  const pos = t.selectionStart ?? t.value.length, keep = t.value.slice(0, pos).replace(/[^\d.]/g, '').length, nv = fmtNum(t.value, t.dataset.n === 'plain');
+  if (nv === t.value) return;
+  t.value = nv; let n = 0, q = 0; while (q < nv.length && n < keep) { if (/[\d.]/.test(nv[q])) n++; q++; }
+  try { t.setSelectionRange(q, q); } catch (er) {}
+}, true);
+const fx = (k, pre, suf, attrs = '') => `<span class="fx">${pre ? `<i>${pre}</i>` : ''}<input type="text" inputmode="decimal" autocomplete="off" data-n="${NO_COMMA.has(k) ? 'plain' : '1'}" data-k="${k}" value="${esc(showNum(reIn[k], NO_COMMA.has(k)))}" placeholder="0"${attrs}>${suf ? `<i>${suf}</i>` : ''}</span>`;
 const F = (k, label, pre = '$', suf = '', attrs = '', full = false) => `<label${full ? ' class="full"' : ''}>${esc(label)}${fx(k, pre, suf, attrs)}</label>`;
 const P = (k, label) => F(k, label, '', '%');
 const M = (k, label) => F(k, label, '$', 'per month');
@@ -1239,7 +1255,7 @@ function compsHtml(W) {
     <details class="nums"><summary>Add a sold comp</summary><div class="re-grid" id="compAdd">
       <label class="full">Address<input type="text" data-c="a" maxlength="80" placeholder="45 Elm St"></label>
       <label>Beds<input type="number" inputmode="decimal" data-c="bd"></label><label>Baths<input type="number" inputmode="decimal" step="0.5" data-c="ba"></label>
-      <label>Square feet<input type="number" inputmode="decimal" data-c="sf"></label><label>Sold price<span class="fx"><i>$</i><input type="number" inputmode="decimal" data-c="p"></span></label>
+      <label>Square feet<input type="text" inputmode="decimal" autocomplete="off" data-n="1" data-c="sf"></label><label>Sold price<span class="fx"><i>$</i><input type="text" inputmode="decimal" autocomplete="off" data-n="1" data-c="p"></span></label>
       <label>Sold date<input type="date" data-c="d"></label><label>Distance (mi)<input type="number" inputmode="decimal" step="0.1" data-c="mi"></label>
       <button class="press rp re-go full" type="button" id="compAddBtn">Add comp</button></div></details>
     ${W.use.length ? `<p class="small" style="margin:10px 0 0"><b>${W.use.length}</b> matching · median ${W.ppsf ? '$' + Math.round(W.ppsf) + '/sf' : money(W.est)} · ARV estimate <b>${esc(money(W.est))}</b></p>` : ''}`;
@@ -1261,7 +1277,7 @@ function renderRE(force) {
   }
   reUpdate(); renderDeals();
 }
-function syncDown() { const e = document.querySelector('#reForm [data-k="downUsd"]'); if (e && document.activeElement !== e) e.value = reIn.price ? Math.round(reIn.price * reIn.down / 100) : ''; }
+function syncDown() { const e = document.querySelector('#reForm [data-k="downUsd"]'); if (e && document.activeElement !== e) e.value = reIn.price ? showNum(Math.round(reIn.price * reIn.down / 100)) : ''; }
 function reUpdate() {
   if (reTab === 'rental') { if (reRep) reRenderReport(); }
   else { const W = wCalc(); $('whSum').innerHTML = wholesaleSumHtml(W); $('whComps').innerHTML = compsHtml(W); }
@@ -1271,10 +1287,10 @@ function renderDeals() {
 }
 function onReInput(e) {
   const t = e.target, k = t.dataset && t.dataset.k; if (!k) return;
-  if (k === 'downUsd') { const v = parseFloat(t.value); reIn.down = reIn.price && Number.isFinite(v) ? Math.round(v / reIn.price * 10000) / 100 : reIn.down; const d = document.querySelector('#reForm [data-k="down"]'); if (d) d.value = reIn.down; }
+  if (k === 'downUsd') { const v = t.value.trim() ? numVal(t.value) : NaN; reIn.down = reIn.price && Number.isFinite(v) ? Math.round(v / reIn.price * 10000) / 100 : reIn.down; const d = document.querySelector('#reForm [data-k="down"]'); if (d) d.value = reIn.down; }
   else if (t.type === 'checkbox') { reIn[k] = t.checked ? 1 : 0; reSave(); renderRE(true); return; }
   else if (RE_TEXT.has(k)) reIn[k] = t.value;
-  else reIn[k] = Number.isFinite(parseFloat(t.value)) ? parseFloat(t.value) : 0;
+  else reIn[k] = numVal(t.value);
   if (k === 'price' || k === 'down') syncDown();
   reSave(); reUpdate();
 }
@@ -1295,7 +1311,7 @@ $('whComps').addEventListener('click', e => {
   if (b.dataset.cdel !== undefined) { reIn.comps.splice(+b.dataset.cdel, 1); reSave(); reUpdate(); return; }
   if (b.id === 'compAddBtn') {
     const g = k => { const el = document.querySelector(`#compAdd [data-c="${k}"]`); return el ? el.value : ''; };
-    const c = {a: g('a').trim().slice(0, 80), bd: +g('bd') || 0, ba: +g('ba') || 0, sf: +g('sf') || 0, p: +g('p') || 0, d: g('d').slice(0, 10), mi: +g('mi') || 0};
+    const c = {a: g('a').trim().slice(0, 80), bd: +g('bd') || 0, ba: +g('ba') || 0, sf: numVal(g('sf')), p: numVal(g('p')), d: g('d').slice(0, 10), mi: +g('mi') || 0};
     if (!c.p) { const el = document.querySelector('#compAdd [data-c="p"]'); if (el) el.focus(); return; }
     reIn.comps.push(c); reIn.comps = reIn.comps.slice(-40); reSave(); reUpdate();
     const d = document.querySelector('#whComps details'); if (d) d.open = true;
