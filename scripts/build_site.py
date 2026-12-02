@@ -1,7 +1,7 @@
 """Build the public website version of the app into site/.
 
     python scripts/build_site.py                          # relative preview image
-    SITE_URL=https://olympus-stockbot.netlify.app python scripts/build_site.py
+    SITE_URL=https://jhoskins1722001.github.io/claude python scripts/build_site.py
 
 The site needs no sign-in: the bot's data ships with it and each visitor's trades
 are saved on their own device. SITE_URL makes the text-message preview image an

@@ -9,13 +9,13 @@
 <meta property="og:site_name" content="Olympus Acquisitions">
 <meta property="og:title" content="Olympus Acquisitions · Stockbot">
 <meta property="og:description" content="The Olympus Acquisitions stock bot: plain-English trend reads for VOO and a watchlist, charts, and a private trade tracker.">
-<meta property="og:image" content="https://olympus-stockbot.netlify.app/thumb.jpg">
+<meta property="og:image" content="https://jhoskins1722001.github.io/claude/thumb.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:url" content="https://olympus-stockbot.netlify.app/">
+<meta property="og:url" content="https://jhoskins1722001.github.io/claude/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Olympus Acquisitions · Stockbot">
-<meta name="twitter:image" content="https://olympus-stockbot.netlify.app/thumb.jpg">
+<meta name="twitter:image" content="https://jhoskins1722001.github.io/claude/thumb.jpg">
 <link rel="icon" href="brand/emblem.png">
 <link rel="apple-touch-icon" href="brand/emblem.png">
 <meta name="apple-mobile-web-app-title" content="Olympus">
@@ -719,7 +719,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <div class="stats" id="sStats" hidden></div>
 </section>
 
-<footer>Site updated Dec 2, 7:19 AM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
+<footer>Site updated Dec 2, 7:36 AM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
 </div></main>
 
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
@@ -2114,7 +2114,7 @@ applyRoute();
 // While the market is open the page re-checks every 5 minutes, so new data shows up without a reload.
 // Copies of the app hosted elsewhere (like the Claude version) read the website's live data, so they
 // update on their own too; if that is unreachable they fall back to the data published with them.
-const LIVE_SITE = 'https://olympus-stockbot.netlify.app/';
+const LIVE_SITE = 'https://jhoskins1722001.github.io/claude/';
 let dataBase = 'data/';
 async function pickDataBase() {
   if (location.protocol !== 'https:' || location.host === new URL(LIVE_SITE).host) return 'data/';

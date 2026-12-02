@@ -2090,7 +2090,7 @@ applyRoute();
 // While the market is open the page re-checks every 5 minutes, so new data shows up without a reload.
 // Copies of the app hosted elsewhere (like the Claude version) read the website's live data, so they
 // update on their own too; if that is unreachable they fall back to the data published with them.
-const LIVE_SITE = 'https://olympus-stockbot.netlify.app/';
+const LIVE_SITE = 'https://jhoskins1722001.github.io/claude/';
 let dataBase = 'data/';
 async function pickDataBase() {
   if (location.protocol !== 'https:' || location.host === new URL(LIVE_SITE).host) return 'data/';
