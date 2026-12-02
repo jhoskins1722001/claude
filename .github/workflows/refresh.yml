@@ -54,15 +54,8 @@ jobs:
           python -m stockbot snapshot
           SITE_URL=https://jhoskins1722001.github.io/claude python scripts/build_site.py
 
-      # Publishes the new site on GitHub Pages (https://jhoskins1722001.github.io/claude/).
-      - uses: actions/upload-pages-artifact@v3
-        if: steps.gate.outputs.run == 'true'
-        with:
-          path: site
-
-      - uses: actions/deploy-pages@v4
-        if: steps.gate.outputs.run == 'true'
-
+      # Saves the new data to the branch first, so a failed Pages deploy never loses it
+      # (the practice accounts read their last state from here).
       - name: Publish
         if: steps.gate.outputs.run == 'true'
         run: |
@@ -74,3 +67,21 @@ jobs:
           git pull -q --rebase -X theirs origin claude/serene-mccarthy-yvn0aa
           git push -q origin HEAD:claude/serene-mccarthy-yvn0aa
 
+      # Publishes the new site on GitHub Pages (https://jhoskins1722001.github.io/claude/).
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.gate.outputs.run == 'true'
+        with:
+          path: site
+
+      # GitHub's Pages deploy sometimes fails to find the artifact it was just given; wait and try once more.
+      - uses: actions/deploy-pages@v4
+        id: deploy
+        if: steps.gate.outputs.run == 'true'
+        continue-on-error: true
+
+      - name: Wait before retrying the deploy
+        if: steps.gate.outputs.run == 'true' && steps.deploy.outcome == 'failure'
+        run: sleep 30
+
+      - uses: actions/deploy-pages@v4
+        if: steps.gate.outputs.run == 'true' && steps.deploy.outcome == 'failure'
