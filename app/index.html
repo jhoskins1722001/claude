@@ -2048,7 +2048,7 @@ function ppChart(P, who = 'Bot') {
   let lo = Math.min(...all), hi = Math.max(...all); const pad = Math.max((hi - lo) * .12, c0 * .002); lo -= pad; hi += pad;
   const X = i => (i * 100 / n).toFixed(2), Y = v => (100 - (v - lo) / (hi - lo) * 100).toFixed(2);
   const line = (k, c, w) => `<polyline points="${pts.map((p, i) => `${X(i)},${Y(p[k])}`).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>`;
-  const col = pts[n].e >= c0 ? 'var(--up)' : 'var(--down)';
+  const col = who === 'Momentum' ? 'var(--s1)' : 'var(--gold)';  // the account's own colour; green/red is kept for gains and losses
   // sells: an S on the account line where each one happened, green with the gain or red with the loss
   const ring = who === 'Momentum' ? 'var(--s1)' : 'var(--gold)', at = {}, bt = {};
   ppSells = {}; ppBuys = {};
