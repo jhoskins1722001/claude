@@ -794,6 +794,8 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
     <label class="sw setrow"><span>Explanations<small>Helper sentences under the numbers</small></span><input type="checkbox" role="switch" id="setExplain"><i></i></label>
     <label class="sw setrow"><span>Price animations<small>Roll and flash when prices change</small></span><input type="checkbox" role="switch" id="setAnim" checked><i></i></label>
     <div class="setrow"><span>Theme</span><span class="range" role="group" aria-label="Theme"><button type="button" data-theme-opt="dark">Dark</button><button type="button" data-theme-opt="light">Light</button><button type="button" data-theme-opt="auto">Auto</button></span></div>
+    <div class="setrow"><span>API keys<small id="keyStat">RentCast · not set</small></span><button class="ghost press" type="button" id="keyBtn" aria-expanded="false" aria-controls="keyPane">Edit</button></div>
+    <div id="keyPane" hidden style="padding:0 0 12px"><div class="re-saverow"><input id="rcKeyIn" type="password" autocomplete="off" placeholder="RentCast API key" aria-label="RentCast API key"><button class="press rp" type="button" id="rcKeySave">Save</button></div><p class="mute small" id="keyMsg" style="margin:6px 0 0">Kept on this device only. <button type="button" class="linkbtn" id="rcKeyDel" hidden>Remove key</button></p></div>
     <div class="setrow"><span>Welcome tips</span><button class="ghost press" type="button" id="setTips">Show again</button></div>
     <button type="button" class="press" id="setDone" style="width:100%;margin-top:14px">Done</button>
   </div>
@@ -1335,12 +1337,11 @@ try { rcKey = localStorage.getItem('rcKey') || ''; } catch (e) {}
 function rcCount() { try { const c = JSON.parse(localStorage.getItem('rcCount') || 'null'); const m = new Date().toISOString().slice(0, 7); return c && c.m === m ? c : {m, n: 0}; } catch (e) { return {m: '', n: 0}; } }
 function rcHtml() {
   const x = reIn, n = rcCount().n;
-  if (!rcKey) return `<div class="rc"><b>Find comps automatically</b><p class="mute small" style="margin:4px 0 8px">Paste a free RentCast API key (app.rentcast.io → API). It stays on this device.</p>
-    <div class="re-saverow"><input id="rcKeyIn" type="password" autocomplete="off" placeholder="RentCast API key" aria-label="RentCast API key"><button class="press rp" type="button" id="rcKeySave">Save</button></div>${rcMsg ? `<p class="small down" style="margin:6px 0 0">${esc(rcMsg)}</p>` : ''}</div>`;
+  if (!rcKey) return `<p class="mute small" style="margin:0 0 10px">Auto comps: <button type="button" class="linkbtn" id="rcOpenSet">add a RentCast key in Settings</button></p>`;
   return `<div class="rc"><button class="press rp re-go" type="button" id="rcFind"${rcBusy ? ' disabled' : ''}>${rcBusy ? 'Searching…' : 'Find comps for this address'}</button>
     ${x.rcEst ? `<div class="tiles" style="margin-top:0"><div><span>RentCast value</span><b>${esc(money(x.rcEst))}</b></div><div><span>Range</span><b style="font-size:14px">${esc(money(x.rcLow))}–${esc(money(x.rcHigh))}</b></div></div><button class="ghost press" type="button" id="rcUse" style="margin:0 0 8px">Use ${esc(money(x.rcEst))} as ARV</button>` : ''}
     ${rcMsg ? `<p class="small ${/^Found/.test(rcMsg) ? 'mute' : 'down'}" style="margin:0 0 6px">${esc(rcMsg)}</p>` : ''}
-    <p class="mute small" style="margin:0 0 10px">${n} lookup${n === 1 ? '' : 's'} this month · <button type="button" class="linkbtn" id="rcKeyDel">Remove key</button></p></div>`;
+    <p class="mute small" style="margin:0 0 10px">${n} lookup${n === 1 ? '' : 's'} this month</p></div>`;
 }
 async function rcFind() {
   const x = reIn;
@@ -1375,11 +1376,27 @@ async function rcFind() {
 }
 $('whComps').addEventListener('click', e => {
   const t = e.target;
-  if (t.id === 'rcKeySave') { const v = ($('rcKeyIn').value || '').trim(); if (!/^[A-Za-z0-9_-]{16,128}$/.test(v)) { rcMsg = 'That does not look like a RentCast key.'; reUpdate(); return; } rcKey = v; rcMsg = ''; try { localStorage.setItem('rcKey', v); } catch (er) {} reUpdate(); }
-  else if (t.id === 'rcKeyDel') { rcKey = ''; rcMsg = ''; try { localStorage.removeItem('rcKey'); } catch (er) {} reUpdate(); }
+  if (t.id === 'rcOpenSet') { openSettings(true); keyPane(true); }
   else if (t.id === 'rcFind' && !rcBusy) rcFind();
   else if (t.id === 'rcUse') { reIn.wArv = reIn.rcEst; reSave(); $('whForm').innerHTML = wholesaleFormHtml(); reUpdate(); }
 });
+/* Settings → API keys: discreet home for the RentCast key (this device only). */
+function keyStat(msg) {
+  $('keyStat').textContent = 'RentCast · ' + (rcKey ? 'saved on this device' : 'not set');
+  $('rcKeyDel').hidden = !rcKey; $('rcKeyIn').placeholder = rcKey ? '••••••••  (paste to replace)' : 'RentCast API key';
+  $('keyMsg').firstChild.textContent = msg || 'Kept on this device only. ';
+  $('keyMsg').classList.toggle('down', !!msg && !/^Saved|^Removed/.test(msg));
+}
+function keyPane(open) { $('keyPane').hidden = !open; $('keyBtn').setAttribute('aria-expanded', open); $('keyBtn').textContent = open ? 'Close' : 'Edit'; if (open) setTimeout(() => $('rcKeyIn').focus(), 250); }
+$('keyBtn').addEventListener('click', () => keyPane($('keyPane').hidden));
+$('rcKeySave').addEventListener('click', () => {
+  const v = ($('rcKeyIn').value || '').trim();
+  if (!/^[A-Za-z0-9_-]{16,128}$/.test(v)) { keyStat('That does not look like a RentCast key. '); return; }
+  rcKey = v; rcMsg = ''; $('rcKeyIn').value = ''; try { localStorage.setItem('rcKey', v); } catch (er) {}
+  keyStat('Saved. '); reUpdate();
+});
+$('rcKeyDel').addEventListener('click', () => { rcKey = ''; rcMsg = ''; try { localStorage.removeItem('rcKey'); } catch (er) {} keyStat('Removed. '); reUpdate(); });
+keyStat();
 
 /* Listing links (free, open in a new tab) and last-sale lookups (RentCast property records, 1 lookup each). */
 function homeLinks(addr) {
