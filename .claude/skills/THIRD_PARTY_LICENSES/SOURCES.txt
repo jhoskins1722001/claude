@@ -1,0 +1,2 @@
+Jakeschincariol/day-trader-skill (MIT)  day-trader-skill @ 3d0f4ef
+tradermonty/claude-trading-skills (MIT)  claude-trading-skills @ 59c40f0
