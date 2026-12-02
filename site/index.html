@@ -425,7 +425,7 @@ b.s3{color:var(--s3)}b.s2{color:var(--s2)}
 .re-leg{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:13px;color:var(--mute)}.re-leg span{display:flex;align-items:center;gap:6px}.re-leg i{width:10px;height:10px;border-radius:3px;flex:none}.re-leg b{color:var(--ink);font-variant-numeric:tabular-nums;margin-left:2px}.re-leg .tot{flex-basis:100%;font-weight:600}
 .re-sec{margin-top:14px;text-align:center;padding-top:12px;padding-bottom:12px}.re-sec .sl,.re-sec details{text-align:left}.re-h{font-size:20px;margin:0 0 6px}.re-edit{display:inline-block;margin-top:12px;padding:8px 16px;border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
 .re-dash{position:sticky;top:calc(env(safe-area-inset-top,0px) + 66px);z-index:6;margin-top:14px;padding:10px 14px;box-shadow:0 10px 24px rgb(0 0 0 / .28)}:root[data-theme=dark] .re-dash{background:#0d1219}
-.re-dyr{display:flex;align-items:center;justify-content:center;gap:14px}.re-dyr b{font-size:14px;min-width:4.5em;text-align:center}.re-dyr button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--ink);font-size:17px;line-height:1;padding:0}.re-dyr button:disabled{opacity:.3}
+.re-yrsl{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px;font-size:14px;font-weight:600}.re-yrsl span{min-width:4.6em}.re-yrsl b{font-variant-numeric:tabular-nums}.re-yrsl input{width:100%;accent-color:var(--gold);min-height:28px;margin:0}
 .re-dnum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;text-align:center}.re-dnum span{display:block;font-size:12px;color:var(--mute);font-weight:600}.re-dnum b{font-size:24px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.15}.re-dnum b small{font-size:12px;color:var(--mute);font-weight:600}
 .re-dsub{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 14px;margin-top:4px;font-size:12.5px;color:var(--mute)}.re-dsub b{font-variant-numeric:tabular-nums}
 .re-dash .re-chart{min-height:118px;margin-top:4px}.re-dash .re-chart text{font-size:10px}.re-dash .re-leg{margin-top:2px;font-size:12px;justify-content:center}
@@ -685,7 +685,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
     <div id="reRental"><div id="reEdit"><div class="re-in" id="reForm"></div><button class="press rp re-go" id="reFinish" type="button">Analyze</button></div>
       <div id="reReport" class="re-report" hidden><div class="row re-nav"><a class="re-back" href="#realestate">‹ Edit inputs</a><button type="button" class="linkbtn small" id="reReset">Reset sliders</button></div>
         <div id="reRepHead"></div>
-        <div class="re-work"><div class="panel re-dash" id="reDash"></div>
+        <div class="re-work"><div class="panel re-dash" id="reDash"><label class="re-yrsl"><span>Year <b id="reYrLbl">1</b></span><input type="range" id="reYrIn" min="1" max="30" step="1" value="1" aria-label="Year"></label><div id="reDashBody"></div></div>
           <div class="panel re-sec"><h2 class="re-h">Rental income</h2><div data-g="inc"></div></div>
           <div class="panel re-sec"><h2 class="re-h">Expenses</h2><div data-g="exp"></div></div>
           <div class="panel re-sec"><h2 class="re-h">Loan details</h2><div id="reCashNeed"></div><div data-g="loan"></div><a class="re-edit press" href="#realestate">Edit details</a></div></div>
@@ -805,7 +805,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <div class="stats" id="sStats" hidden></div>
 </section>
 
-<footer>Site updated Dec 2, 9:12 AM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
+<footer>Site updated Dec 2, 9:14 AM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
 </div></main>
 
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
@@ -1134,8 +1134,7 @@ function reportHeadRE(R) {
 // Pinned while you drag sliders: the year, the key numbers and the 30-year graph in one compact panel.
 function reDashHtml(R) {
   const N = reYear, M = reMonth(R, N), coc = R.cashIn > 0 ? M.cf * 12 / R.cashIn : null;
-  return `<div class="re-dyr"><button type="button" class="press" data-yr="-1" aria-label="Previous year"${N <= 1 ? ' disabled' : ''}>‹</button><b>Year ${N}</b><button type="button" class="press" data-yr="1" aria-label="Next year"${N >= 30 ? ' disabled' : ''}>›</button></div>
-    <div class="re-dnum"><div><span>Cash flow</span><b class="${cls(M.cf)}">${esc(money(M.cf))}<small>/mo</small></b></div><div><span>CoC ROI</span><b class="${cocCls(coc)}">${esc(cocTxt(coc))}</b></div></div>
+  return `<div class="re-dnum"><div><span>Cash flow</span><b class="${cls(M.cf)}">${esc(money(M.cf))}<small>/mo</small></b></div><div><span>CoC ROI</span><b class="${cocCls(coc)}">${esc(cocTxt(coc))}</b></div></div>
     <div class="re-dsub"><span>Income <b class="s3">${esc(money(M.inc))}</b></span><span>Expenses <b class="s2">${esc(money(M.opex + M.mort))}</b></span><span>Mortgage <b>${esc(money(M.mort))}</b></span></div>
     <div class="re-met" role="group" aria-label="Graph">${Object.entries(RE_MET).map(([k, v]) => `<button type="button" data-met="${k}" aria-pressed="${k === reMet}">${esc(v[0].replace(' / mo', ''))}</button>`).join('')}</div>
     <div id="reChart" class="re-chart"></div><div class="re-leg" id="reLeg"></div>`;
@@ -1183,13 +1182,13 @@ function reRings(R) {
 }
 function reRenderReport() {
   const R = reCalc(reIn); reYear = Math.max(1, Math.min(30, reYear));
-  $('reRepHead').innerHTML = reportHeadRE(R); $('reDash').innerHTML = reDashHtml(R); $('reRepBot').innerHTML = reportBotRE(R); reBars(R); reRings(R);
+  $('reRepHead').innerHTML = reportHeadRE(R); $('reDashBody').innerHTML = reDashHtml(R); $('reYrLbl').textContent = reYear; if (+$('reYrIn').value !== reYear) $('reYrIn').value = reYear; $('reRepBot').innerHTML = reportBotRE(R); reBars(R); reRings(R);
 }
 addEventListener('resize', () => { if (reRep === 'rental') reBars(reCalc(reIn)); });
 $('reReport').addEventListener('click', e => {
-  const t = e.target.closest && e.target.closest('[data-yr],[data-by],[data-met]'); if (!t) return;
+  const t = e.target.closest && e.target.closest('[data-by],[data-met]'); if (!t) return;
   if (t.dataset.met) { reMet = t.dataset.met; reRenderReport(); return; }
-  reYear = t.dataset.by ? +t.dataset.by : reYear + +t.dataset.yr; reRenderReport();
+  reYear = +t.dataset.by; reRenderReport();
 });
 
 /* sliders: the deal's numbers, adjusted live; each lives in its section of the report page */
@@ -1258,6 +1257,8 @@ function whRenderReport() {
   $('whHead').innerHTML = whHeadHtml(W); $('whDash').innerHTML = whDashHtml(W); $('whBot').innerHTML = whBotHtml(W);
 }
 $('whReport').addEventListener('input', onSlide);
+// drag to any year; the slider lives outside the redrawn part so it keeps working mid-drag
+$('reYrIn').addEventListener('input', e => { e.stopPropagation(); reYear = +e.target.value; reRenderReport(); });
 
 /* wholesale: 70% rule and comps */
 const median = a => { const s = a.slice().sort((p, q) => p - q), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null; };
