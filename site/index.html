@@ -806,7 +806,7 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
   <div class="stats" id="sStats" hidden></div>
 </section>
 
-<footer>Site updated Dec 2, 9:52 AM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
+<footer>Site updated Dec 2, 9:58 AM ET · Not financial advice · no brokerage access<span id="fresh"></span></footer>
 </div></main>
 
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
@@ -1007,7 +1007,8 @@ const RE_DEF = {
 const RE_TEXT = new Set(['addr', 'notes', 'photo', 'taxPer', 'insPer', 'compMode', 'lsD', 'lsFor']);
 let reIn = JSON.parse(JSON.stringify(RE_DEF)), reDeals = [], reTab = 'rental';
 // Units, other income and growth rates aren't on the form; projections use standard assumptions.
-const reStd = o => Object.assign(o, {points: 0, incOn: 0, u1: 0, u2: 0, u3: 0, u4: 0, oinc: 0, rg: RE_DEF.rg, app: RE_DEF.app, eg: RE_DEF.eg, sell: RE_DEF.sell});
+const ruleClamp = v => Math.min(80, Math.max(70, Math.round(+v) || 70));
+const reStd = o => Object.assign(o, {wRule: ruleClamp(o.wRule), points: 0, incOn: 0, u1: 0, u2: 0, u3: 0, u4: 0, oinc: 0, rg: RE_DEF.rg, app: RE_DEF.app, eg: RE_DEF.eg, sell: RE_DEF.sell});
 function reLoad(v) {
   const o = JSON.parse(JSON.stringify(RE_DEF));
   if (v && typeof v === 'object') Object.keys(RE_DEF).forEach(k => {
@@ -1207,7 +1208,7 @@ function reSliderDefs() {
       [x.rehabOn && usd('rehab', 'Rehab', 20000), x.rehabOn && usd('arv', 'After repair value', 100000), ...(x.itemOn ? [usd('ciTitle', 'Title & escrow', 3000), usd('ciLender', 'Lender fees', 3000), usd('ciInsp', 'Inspection', 1000), usd('ciOther', 'Other closing', 2000)] : [usd('closing', 'Closing costs', 5000)])].filter(Boolean)],
     // wholesale: the ARV slider starts at the comps estimate until you move it
     warv: [[usd('wArvS', 'After repair value', 100000, {get: () => wCalc().arv, set: v => { reIn.wArv = v; }}), usd('wRep', 'Repair estimate', 30000)], []],
-    wdeal: [[{k: 'wRule', l: 'Rule (% of ARV)', min: 50, max: 90, step: 1, f: 'pct'}, usd('wFee', 'Your wholesale fee', 20000), usd('wAsk', "Seller's asking price", Math.max(100000, W.arv))], []],
+    wdeal: [[{k: 'wRule', l: 'Rule (% of ARV)', min: 70, max: 80, step: 1, f: 'pct'}, usd('wFee', 'Your wholesale fee', 20000), usd('wAsk', "Seller's asking price", Math.max(100000, W.arv))], []],
   };
 }
 const slFmt = (d, v) => d.f === 'usd' ? money(v) : d.f === 'yr' ? v + ' years' : (+v).toFixed(d.step < .1 ? 2 : d.step < 1 ? 1 : 0).replace(/\.0+$/, '') + '%';
@@ -1282,7 +1283,7 @@ function wCalc() {
 function wholesaleFormHtml() {
   const x = reIn;
   return SEC('Property', `<label class="full addr">Property address<input type="text" data-k="addr" value="${esc(x.addr)}" placeholder="Start typing an address" maxlength="120" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="addrList"></label>${lastSaleHtml()}` + F('beds', 'Bedrooms', '') + F('baths', 'Bathrooms', '') + F('sqft', 'Square feet', '') + F('wAsk', "Seller's asking price"))
-    + SEC('Deal', F('wArv', 'After repair value (blank = comps)') + F('wRep', 'Repair estimate') + P('wRule', 'Rule (% of ARV)') + F('wFee', 'Your wholesale fee'));
+    + SEC('Deal', F('wArv', 'After repair value (blank = comps)') + F('wRep', 'Repair estimate') + P('wRule', 'Rule (70–80% of ARV)') + F('wFee', 'Your wholesale fee'));
 }
 function compsHtml(W) {
   const x = reIn;
@@ -1328,9 +1329,11 @@ function onReInput(e) {
   else if (t.type === 'checkbox') { reIn[k] = t.checked ? 1 : 0; reSave(); renderRE(true); return; }
   else if (RE_TEXT.has(k)) reIn[k] = t.value;
   else reIn[k] = numVal(t.value);
+  if (k === 'wRule') reIn.wRule = ruleClamp(reIn.wRule);
   if (k === 'price' || k === 'down') syncDown();
   reSave(); reUpdate();
 }
+$('whForm').addEventListener('focusout', e => { if (e.target.dataset && e.target.dataset.k === 'wRule') e.target.value = reIn.wRule; });
 ['reForm', 'whForm'].forEach(id => { $(id).addEventListener('input', onReInput); $(id).addEventListener('change', e => { if (e.target.tagName === 'SELECT') onReInput(e); }); });
 document.querySelectorAll('[data-re-tab] button').forEach(b => b.addEventListener('click', () => { reTab = b.dataset.t; try { localStorage.setItem('reTab', reTab); } catch (e) {} renderRE(true); }));
 $('reFinish').addEventListener('click', () => { reYear = 1; location.hash = '#realestate/report'; });
