@@ -16,6 +16,8 @@ owner's explicit decision.
    pip install -q -r requirements.txt
    python -m stockbot pilot brief
    ```
+   If the briefing says the stock market is CLOSED (a holiday), still do steps 2 and 5, but place
+   orders only for BTC-USD.
 2. **Learn before you trade.** In `pilot/lessons.md`:
    - Under `## Trade reviews`, add one bullet per closed trade listed under "Review these first", starting
      with its id in brackets: `- [S-20261203-1215-NVDA] NVDA −6.1% in 9 days: <what happened, was the thesis
