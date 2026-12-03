@@ -273,6 +273,16 @@ def options_retry(ticker: str, price: float, rv_year, rv_month, tries: int = 3) 
     return None
 
 
+def tech_ratings(df: pd.DataFrame) -> dict | None:
+    """TradingView-style technical ratings on daily and weekly bars (see technicals.py)."""
+    from stockbot import technicals
+
+    try:
+        return {"d": technicals.rate(df), "w": technicals.rate(technicals.weekly(df))}
+    except Exception:  # a rating must never stop the refresh
+        return None
+
+
 def build(histories: dict, prices: dict | None = None, with_options: bool = True, runs: list | None = None,
           long_histories: dict | None = None) -> dict:
     from stockbot import ml
@@ -296,5 +306,6 @@ def build(histories: dict, prices: dict | None = None, with_options: bool = True
             "odds": odds, "long": long_term(df), "swing": swing(df),
             "options": options_retry(t, price, rv_year, rv_month) if with_options and not t.startswith("^") and not t.endswith("-USD") else None,
             "ml": models.get(t),
+            "tech": tech_ratings(df),
         }
     return {"stocks": out, "track": track, "ml": ml_summary, "ml_live": ml.live_record(runs or [], histories, ppy_all)}

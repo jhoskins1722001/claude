@@ -459,3 +459,27 @@ def test_pilot_check_and_lessons(tmp_path):
     L.write_text("# x\n\n## Rules\n- Cap 1-month calls at 65% (overconfident).\n\n## Trade reviews\n- [S-1] a\n- [S-2] b\n")
     got = pilot.read_lessons(L)
     assert got["rules"] == ["Cap 1-month calls at 65% (overconfident)."] and got["reviews"] == ["[S-2] b", "[S-1] a"]
+
+
+def test_technical_ratings_follow_tradingview_rules():
+    import numpy as np
+    import pandas as pd
+
+    from stockbot import technicals as T
+
+    idx = pd.bdate_range("2022-01-03", periods=400)
+
+    def bars(c):
+        c = np.asarray(c, float)
+        return pd.DataFrame({"Open": c, "High": c * 1.01, "Low": c * 0.99, "Close": c, "Volume": 1e6}, index=idx)
+
+    up = T.rate(bars(100 * 1.002 ** np.arange(400)))
+    down = T.rate(bars(100 * 0.998 ** np.arange(400)))
+    assert len(up["ma_rows"]) == 15 and len(up["osc_rows"]) == 11
+    assert up["ma"]["buy"] >= 13 and up["ma"]["word"] == "Strong buy"    # nearly every average under a rising price (the fast Hull average can lag a smooth line)
+    assert down["ma"]["sell"] >= 13 and down["ma"]["word"] == "Strong sell"
+    assert up["summary"]["rating"] > 0 > down["summary"]["rating"]
+    assert sum(up["summary"][k] for k in ("sell", "neutral", "buy")) == 26
+    assert [T.word(x) for x in (0.6, 0.3, 0.0, -0.3, -0.6)] == ["Strong buy", "Buy", "Neutral", "Sell", "Strong sell"]
+    w = T.weekly(bars(100 * 1.002 ** np.arange(400)))
+    assert len(w) == 80 and w.index[0].weekday() == 4

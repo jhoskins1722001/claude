@@ -391,7 +391,7 @@ def _pct(x, d=1):
 def brief(base: Path = ROOT / "site" / "data", now: datetime | None = None) -> str:
     """Everything a Claude session needs to decide, as Markdown."""
     now = (now or datetime.now(ET)).astimezone(ET)
-    D = {n: _load(Path(base) / f"{n}.json") for n in ("watch", "minute", "analysis", "report", "paper", "paper_momentum", "paper_claude")}
+    D = {n: _load(Path(base) / f"{n}.json") for n in ("watch", "minute", "analysis", "report", "paper", "paper_momentum", "paper_claude", "lab")}
     W, A, C = D["watch"] or {}, D["analysis"] or {}, D["paper_claude"]
     q = paper.quotes(W, D["minute"])
     od = model_odds(A)
@@ -468,7 +468,8 @@ def brief(base: Path = ROOT / "site" / "data", now: datetime | None = None) -> s
     out.append("\n## Symbols you can trade (the watchlist)\n"
                "Model p = the bot's calibrated probability the price is higher after 1 week / 1 month / 1 year; "
                "skill = its accuracy minus always guessing 'up' in walk-forward tests (near 0 means no real edge).\n"
-               "\n| Symbol | Price | 1D | 3M | From 1Y high | RSI | Trend | Model p 1W/1M/1Y | 1M skill | Pattern (odds up 1M) | Options |\n|---|---|---|---|---|---|---|---|---|---|---|")
+               "Technicals = TradingView-style rating from 26 indicators on daily / weekly bars (sell-neutral-buy votes).\n"
+               "\n| Symbol | Price | 1D | 3M | From 1Y high | RSI | Trend | Model p 1W/1M/1Y | 1M skill | Pattern (odds up 1M) | Technicals 1D / 1W | Options |\n|---|---|---|---|---|---|---|---|---|---|---|---|")
     for t, it in items.items():
         s = (A.get("stocks") or {}).get(t, {})
         ml, o, opt = s.get("ml") or {}, s.get("odds") or {}, s.get("options") or {}
@@ -477,7 +478,19 @@ def brief(base: Path = ROOT / "site" / "data", now: datetime | None = None) -> s
                    f" | {_pct(it.get('from_high'))} | {it.get('rsi', '–')} | {it.get('trend', '–')}"
                    f" | {'/'.join(format(ml[k]['p'], '.0%') if ml.get(k) else '–' for k in ('week', 'month', 'year'))}"
                    f" | {_pct((ml.get('month') or {}).get('skill'))} | {o.get('name', '–')} ({o.get('p_up', 0):.0%})"
+                   f" | {_tech(s, 'd')} / {_tech(s, 'w')}"
                    f" | {('IV ' + format(opt['iv'], '.0%') + ', ' + opt.get('pricing', '')) if opt.get('iv') else '–'} |")
+    tt = ((D["lab"] or {}).get("tech_test") or {}).get("daily") or {}
+    if tt.get("levels"):
+        b = tt["base"]["21"]["up"] if "21" in tt["base"] else tt["base"].get(21, {}).get("up")
+        ups = {w: (v.get("21") or v.get(21))["up"] for w, v in tt["levels"].items()}
+        lv = "; ".join(f"{w} {u:.0%}" for w, u in ups.items())
+        spread = max(ups.values()) - min(ups.values())
+        verdict = ("barely differs between ratings, so it has not predicted direction on its own" if spread < 0.04
+                   else f"differs by {spread:.0%} between ratings")
+        out.append(f"\nHow the daily technical rating has done (this list since {tt['since']}, {tt['n']:,} days): share up 21 days later by rating: {lv}"
+                   f" (all days: {b:.0%}). The share {verdict}. See the Strategy lab for it as a hold-only-while-Buy filter"
+                   f" (in testing it cut drawdowns but gave up return). Use it for risk and timing, not as a reason on its own.")
     out.append("\nThe model's own track record on live month-ahead calls: " + (
         f"{A['track']['n']} graded, hit {A['track']['hit']:.0%} vs always-up {A['track']['always_up']:.0%}, Brier {A['track']['brier']} vs base {A['track']['brier_base']}."
         if A.get("track") else "not available."))
@@ -487,6 +500,11 @@ def brief(base: Path = ROOT / "site" / "data", now: datetime | None = None) -> s
                f" · buys skipped if the price ran up more than {LIMITS['max_drift']:.0%} before the fill · orders expire after {LIMITS['ttl_hours']}h"
                f" · long only, no leverage · stocks fill 9:30 AM-4:00 PM ET on market days, BTC-USD any time.")
     return "\n".join(out)
+
+
+def _tech(s: dict, k: str) -> str:
+    r = ((s.get("tech") or {}).get(k) or {}).get("summary") or {}
+    return f"{r['word']} ({r['sell']}-{r['neutral']}-{r['buy']})" if r.get("word") else "–"
 
 
 TEMPLATE = {

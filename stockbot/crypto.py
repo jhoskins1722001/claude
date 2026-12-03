@@ -78,6 +78,10 @@ def refresh(base: Path, out: Path, tickers=CRYPTO) -> list[str]:
 
         # live-odds inputs and today's odds from the trained models
         A = docs["analysis"]
+        from stockbot.analysis import tech_ratings
+
+        if t in A.get("stocks", {}):
+            A["stocks"][t]["tech"] = tech_ratings(hist10)
         M = (A.get("ml") or {}).get("models") or {}
         h25 = full[full.index > full.index[-1] - pd.DateOffset(years=25)]
         if M:

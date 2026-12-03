@@ -37,6 +37,9 @@ owner's explicit decision.
      probability. The model's 1-month odds barely differ between symbols, and its skill over always guessing
      "up" is near zero, so your edge has to come from information it does not use: news, earnings, sector
      rotation, valuation, and what your lessons say.
+   - The Technicals column is a TradingView-style rating (26 indicators, daily / weekly). In this list's
+     history it has not predicted direction by itself (the briefing shows the numbers), so use it for timing
+     and risk: be slower to buy into a Strong sell, quicker to tighten a stop when a holding turns to Sell.
    - Trade only when your probability clearly beats the base rate. Size by edge: weight ≈ 0.5 × (2·p_up − 1),
      at most 0.15 (p_up 0.65 → 0.15, 0.60 → 0.10, 0.56 → 0.06).
    - Every buy needs `p_up` (your probability the trade is profitable at `horizon_days`), a `stop`, and a

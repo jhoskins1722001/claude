@@ -103,8 +103,15 @@ PER_STOCK = [
     ("macd", "MACD crossover", "Own a stock while its MACD line is above its signal line.", sig_macd),
     ("rsi2", "RSI(2) dip in an uptrend", "Buy when 2-day RSI drops under 10 and the stock is above its 200-day average; sell when it closes above its 5-day average.", sig_rsi2),
     ("bollinger", "Bollinger band bounce", "Buy on a close under the lower band (20 days, 2 deviations); sell back at the middle band.", sig_bollinger),
+    ("tech", "Technical rating (TradingView-style)", "Own a stock while its daily technical rating (26 indicators: moving averages and oscillators) is Buy or Strong buy.", lambda df: sig_tech(df)),
     ("dip3", "Buy after 3 down days", "Buy after three lower closes in a row; sell five days later.", sig_dip3),
 ]
+
+
+def sig_tech(df):
+    from stockbot import technicals
+
+    return (technicals.series(df)["summary"] >= 0.1).astype(float)
 
 
 def _sleeve(df: pd.DataFrame, pos: pd.Series) -> tuple[pd.Series, list[float]]:
@@ -316,6 +323,14 @@ def build(histories: dict[str, pd.DataFrame], intraday: dict[str, pd.DataFrame] 
     intra = build_intraday(intraday or {}, histories.get(BENCH)) if intraday else None
     out = {"generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "date": date,
            "tickers": sorted(histories), "cost": COST, "daily": daily, "intraday": intra}
+    try:  # does the technical rating predict anything? pooled over the list since 2014
+        from stockbot import technicals
+
+        h10 = {t: df[df.index >= "2012-01-01"] for t, df in histories.items()}
+        out["tech_test"] = {"daily": technicals.backtest(h10, (5, 21)),
+                            "weekly": technicals.backtest({t: technicals.weekly(df) for t, df in h10.items()}, (4, 13))}
+    except Exception:
+        pass
     if daily:
         rows = [r for r in daily["rows"] if r["key"] != "voo"]
         voo = next(r for r in daily["rows"] if r["key"] == "voo")
