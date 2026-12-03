@@ -295,4 +295,9 @@ def run(prev_path: Path, out: Path, watch: dict, minute: dict | None, analysis: 
         (out / "paper_momentum.json").write_text(json.dumps(mom, separators=(",", ":")))
     elif mstate is not None and mprev.resolve() != (out / "paper_momentum.json").resolve():
         (out / "paper_momentum.json").write_text(json.dumps(mstate, separators=(",", ":")))
+    # Claude's account: fills the decisions Claude sessions leave in pilot/inbox/ and grades its forecasts
+    from stockbot import pilot
+
+    model_ret = ((new or state or {}).get("stats") or {}).get("ret")
+    pilot.run(Path(prev_path).parent / "paper_claude.json", out, q, analysis, watch, now, model_ret)
     return new

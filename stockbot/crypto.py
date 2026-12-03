@@ -19,7 +19,7 @@ from stockbot import data, ml, snapshot
 from stockbot.analysis import pattern_series
 
 CRYPTO = ("BTC-USD",)
-FILES = ("latest", "watch", "week", "minute", "runs", "report", "reports", "analysis", "long", "paper", "lab", "paper_momentum")
+FILES = ("latest", "watch", "week", "minute", "runs", "report", "reports", "analysis", "long", "paper", "lab", "paper_momentum", "paper_claude")
 
 
 def market_open_now(now: datetime | None = None) -> bool:

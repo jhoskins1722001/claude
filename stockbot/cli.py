@@ -239,6 +239,25 @@ def cmd_snapshot(a) -> int:
     return 0
 
 
+def cmd_pilot(a) -> int:
+    from pathlib import Path
+
+    from stockbot import pilot
+
+    if a.action == "brief":
+        print(pilot.brief(Path(a.base)))
+        return 0
+    if a.action == "template":
+        print(json.dumps(pilot.TEMPLATE, indent=1))
+        return 0
+    if not a.file:
+        print("error: give the decision file to check", file=sys.stderr)
+        return 1
+    ok, msg = pilot.check(Path(a.file), Path(a.base))
+    print(msg)
+    return 0 if ok else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="stockbot", description="VOO trend predictor and NVDA position tracker")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -302,6 +321,12 @@ def build_parser() -> argparse.ArgumentParser:
                    help="auto (default): full refresh while the US market is open, crypto-only otherwise")
     p.add_argument("--base", default="site/data", help="last published data, used by crypto-only refreshes")
     p.set_defaults(func=cmd_snapshot)
+
+    p = sub.add_parser("pilot", help="Claude's paper account: briefing, decision template, decision-file check")
+    p.add_argument("action", choices=("brief", "template", "check"))
+    p.add_argument("file", nargs="?", help="decision file to check (pilot/inbox/YYYY-MM-DD_HHMM.json)")
+    p.add_argument("--base", default="site/data", help="published data to read (default %(default)s)")
+    p.set_defaults(func=cmd_pilot)
     return ap
 
 

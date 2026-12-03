@@ -374,3 +374,88 @@ def test_momentum_practice_account():
     s = paper.step_momentum(s, q2, dict(sc, **{"BTC-USD": 9.9}), datetime(2027, 1, 4, 10, 0, tzinfo=ET))
     assert "BTC-USD" in s["positions"] and "AMZN" not in s["positions"] and len(s["positions"]) == 5 and s["month"] == "2027-01"
     assert any(x["side"] == "sell" and x["why"] == "left the top 5" for x in s["trades"])
+
+
+def test_pilot_fills_claude_orders_under_the_limits(tmp_path):
+    import json
+    from datetime import datetime
+
+    from stockbot import paper, pilot
+
+    ET = paper.ET
+    day = "2026-12-03"
+    q = {t: (100.0, day, "12:10") for t in ("VOO", "NVDA", "MSFT", "AAPL", "BTC-USD")}
+    odds = {t: {"w": 0.56, "m": 0.61, "y": 0.8} for t in q}
+    inbox = tmp_path / "inbox"
+    inbox.mkdir()
+    (inbox / "2026-12-03_1210.json").write_text(json.dumps({
+        "at": "2026-12-03 12:10", "summary": "test",
+        "orders": [
+            {"side": "buy", "t": "NVDA", "weight": 0.10, "p_up": 0.62, "stop": 0.08, "target": 0.1, "thesis": "a"},
+            {"side": "buy", "t": "MSFT", "weight": 0.40, "p_up": 0.6, "thesis": "capped at 15%"},
+            {"side": "buy", "t": "AAPL", "weight": 0.10, "p_up": 0.6, "seen_px": 90.0, "thesis": "ran up 11%"},
+            {"side": "buy", "t": "XYZ", "weight": 0.10, "p_up": 0.6, "thesis": "no price"},
+            {"side": "sell", "t": "AAPL", "why": "not held"},
+        ],
+        "forecasts": [{"t": "VOO", "w": 0.55, "m": 0.6}, {"t": "NVDA", "w": 0.4}],
+    }))
+    # closed market: nothing opens, the order waits
+    assert pilot.step(None, q, odds, datetime(2026, 12, 3, 8, 0, tzinfo=ET), pilot.read_inbox(inbox)) is None
+    s = pilot.step(None, q, odds, datetime(2026, 12, 3, 12, 15, tzinfo=ET), pilot.read_inbox(inbox))
+    P = s["positions"]
+    assert set(P) == {"NVDA", "MSFT"}
+    assert abs(P["NVDA"]["qty"] * P["NVDA"]["px"] - 10_000) < 20 and abs(P["NVDA"]["stop_px"] - 92.0) < 0.1
+    assert abs(P["MSFT"]["qty"] * P["MSFT"]["px"] - 15_000) < 30  # weight capped at the 15% limit
+    res = {r["t"] + r["side"]: r["result"] for r in s["journal"][0]["results"]}
+    assert res["AAPLbuy"].startswith("skipped: price ran up") and res["XYZbuy"].startswith("skipped: no price")
+    assert res["AAPLsell"] == "skipped: not held" and "2026-12-03_1210" in s["files_done"]
+    assert len(s["forecasts"]) == 3 and {f["pm"] for f in s["forecasts"] if f["t"] == "VOO"} == {0.56, 0.61}
+
+    # running again does not refill; the stop-loss sells NVDA and records the entry thesis for review
+    s = pilot.step(s, dict(q, NVDA=(91.0, day, "13:00")), odds, datetime(2026, 12, 3, 13, 0, tzinfo=ET), pilot.read_inbox(inbox))
+    assert "NVDA" not in s["positions"] and "MSFT" in s["positions"]
+    sold = s["trades"][0]
+    assert sold["side"] == "sell" and sold["entry"] == "2026-12-03_1210#0" and sold["thesis"] == "a" and sold["pl"] < 0
+    assert sum(1 for x in s["trades"] if x["side"] == "buy") == 2
+
+    # forecasts are graded once their horizon has passed, next to the model's
+    d = ["2026-12-03", "2026-12-04", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10"]
+    watch = {"items": [{"ticker": "VOO", "d": d, "c": [100, 101, 102, 103, 104, 105]},
+                       {"ticker": "NVDA", "d": d, "c": [100, 99, 98, 97, 96, 95]}]}
+    pilot.grade(s, watch)
+    assert {(g["t"], g["up"]) for g in s["graded"]} == {("VOO", True), ("NVDA", False)}
+    assert [f["t"] for f in s["forecasts"]] == ["VOO"]  # the 1-month call is still open
+    w = s["score"]["w"]
+    assert w["n"] == 2 and w["claude"]["brier"] == round(((0.55 - 1) ** 2 + 0.4 ** 2) / 2, 4) and w["model"]["n"] == 2
+
+    # a decision file that expires while the market is closed
+    (inbox / "2026-12-03_1650.json").write_text(json.dumps({"at": "2026-12-03 16:50", "summary": "late",
+                                                            "orders": [{"side": "buy", "t": "AAPL", "weight": 0.05, "p_up": 0.6, "thesis": "x"}]}))
+    s = pilot.step(s, q, odds, datetime(2026, 12, 3, 17, 0, tzinfo=ET), pilot.read_inbox(inbox))
+    assert "2026-12-03_1650" not in s["files_done"]
+    s = pilot.step(s, q, odds, datetime(2026, 12, 3, 23, 30, tzinfo=ET), pilot.read_inbox(inbox))
+    assert s["journal"][0]["results"][0]["result"].startswith("expired") and "AAPL" not in s["positions"]
+
+
+def test_pilot_check_and_lessons(tmp_path):
+    import json
+
+    from stockbot import pilot
+
+    base = tmp_path / "data"
+    base.mkdir()
+    (base / "watch.json").write_text(json.dumps({"items": [{"ticker": "MSFT", "close": 400.0, "as_of": "2026-12-02"}]}))
+    f = tmp_path / "2026-12-03_1215.json"
+    f.write_text(json.dumps({"at": "2026-12-03 12:15", "summary": "s",
+                             "orders": [{"side": "buy", "t": "MSFT", "weight": 0.1, "p_up": 0.6, "thesis": "t"}],
+                             "forecasts": [{"t": "MSFT", "w": 0.5, "m": 0.6}]}))
+    ok, msg = pilot.check(f, base)
+    assert ok and json.loads(f.read_text())["orders"][0]["seen_px"] == 400.0
+    f.write_text(json.dumps({"at": "2026-12-03 12:15", "summary": "s",
+                             "orders": [{"side": "buy", "t": "ZZZ", "weight": 0.5}]}))
+    ok, msg = pilot.check(f, base)
+    assert not ok and "not on the watchlist" in msg
+    L = tmp_path / "lessons.md"
+    L.write_text("# x\n\n## Rules\n- Cap 1-month calls at 65% (overconfident).\n\n## Trade reviews\n- [S-1] a\n- [S-2] b\n")
+    got = pilot.read_lessons(L)
+    assert got["rules"] == ["Cap 1-month calls at 65% (overconfident)."] and got["reviews"] == ["[S-2] b", "[S-1] a"]

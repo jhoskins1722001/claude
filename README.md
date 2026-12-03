@@ -87,3 +87,12 @@ The page needs no phone permissions, loads no outside code, has no brokerage con
 ```bash
 pip install pytest && python -m pytest -q
 ```
+
+## Claude's paper portfolio (`pilot/`)
+
+A third simulated $100,000 account that scheduled Claude sessions run. Each session reads
+`python -m stockbot pilot brief`, reviews its closed trades and graded forecasts into `pilot/lessons.md`,
+and writes one decision file to `pilot/inbox/` (orders with a probability and a thesis, plus 1-week and
+1-month probability forecasts). Every bot run fills those orders under hard limits (`stockbot/pilot.py`),
+enforces stop-losses, and grades the forecasts against the model's. Instructions for the sessions are in
+`pilot/PILOT.md`. Nothing touches a brokerage.

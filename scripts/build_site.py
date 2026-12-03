@@ -67,7 +67,7 @@ def main() -> None:
     (SITE / "_headers").write_text(
         "/data/*\n  Cache-Control: no-cache\n  Access-Control-Allow-Origin: *\n"
         "/\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n")
-    for name in ("latest", "watch", "week", "minute", "runs", "report", "reports", "analysis", "long", "paper", "lab", "paper_momentum"):
+    for name in ("latest", "watch", "week", "minute", "runs", "report", "reports", "analysis", "long", "paper", "lab", "paper_momentum", "paper_claude"):
         src = SNAP / f"{name}.json"
         if src.exists():
             shutil.copy(src, SITE / "data" / f"{name}.json")
