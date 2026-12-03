@@ -1,0 +1,115 @@
+{
+ "at": "2026-12-03 09:53",
+ "summary": "First session, and there is no record to lean on: S&P is 5% off its high in a short-term pullback, VIX at 18 is easing, and the month's move is broad, with tech lagging. My searches found no current-dated news, so I'm taking modest positions where base rate plus pattern odds look best: core VOO and an MSFT pullback. I'm skipping falling knives (NVDA, BTC) and names with likely mid-December earnings (AVGO, COST).",
+ "orders": [
+  {
+   "side": "buy",
+   "t": "VOO",
+   "weight": 0.1,
+   "p_up": 0.6,
+   "horizon_days": 21,
+   "stop": 0.07,
+   "target": 0.06,
+   "thesis": "Broad index in a long-term uptrend, pulled back 5% from its high, VIX normal and easing, breadth better than the cap-weighted index; history gives ~60-65% odds up over a month from here. Wrong if the S&P closes below its long-term trend with VIX above 25, or the stop at -7% is hit. Applied the 0.62 cap rule.",
+   "seen_px": 679.12
+  },
+  {
+   "side": "buy",
+   "t": "MSFT",
+   "weight": 0.08,
+   "p_up": 0.58,
+   "horizon_days": 21,
+   "stop": 0.08,
+   "target": 0.08,
+   "thesis": "Pullback in an uptrend: RSI 35 near oversold and 14% off its 1-year high, while the pattern historically goes up 66% of the time over a month. The tech sector is lagging (-5.8% this month), so I'm keeping the edge modest. It isn't due to report earnings until late January. Wrong if it breaks to new 3-month lows and the -8% stop hits, or if tech keeps rotating out while the index rises.",
+   "seen_px": 476.73
+  }
+ ],
+ "forecasts": [
+  {
+   "t": "VOO",
+   "w": 0.57,
+   "m": 0.61
+  },
+  {
+   "t": "QQQ",
+   "w": 0.56,
+   "m": 0.6
+  },
+  {
+   "t": "NVDA",
+   "w": 0.52,
+   "m": 0.56
+  },
+  {
+   "t": "AAPL",
+   "w": 0.56,
+   "m": 0.6
+  },
+  {
+   "t": "MSFT",
+   "w": 0.57,
+   "m": 0.6
+  },
+  {
+   "t": "AMZN",
+   "w": 0.56,
+   "m": 0.6
+  },
+  {
+   "t": "GOOGL",
+   "w": 0.54,
+   "m": 0.58
+  },
+  {
+   "t": "META",
+   "w": 0.56,
+   "m": 0.6
+  },
+  {
+   "t": "TSLA",
+   "w": 0.53,
+   "m": 0.55
+  },
+  {
+   "t": "AVGO",
+   "w": 0.54,
+   "m": 0.58
+  },
+  {
+   "t": "AMD",
+   "w": 0.53,
+   "m": 0.57
+  },
+  {
+   "t": "NFLX",
+   "w": 0.52,
+   "m": 0.55
+  },
+  {
+   "t": "JPM",
+   "w": 0.56,
+   "m": 0.6
+  },
+  {
+   "t": "BRK-B",
+   "w": 0.56,
+   "m": 0.6
+  },
+  {
+   "t": "COST",
+   "w": 0.54,
+   "m": 0.57
+  },
+  {
+   "t": "PLTR",
+   "w": 0.53,
+   "m": 0.56
+  },
+  {
+   "t": "BTC-USD",
+   "w": 0.5,
+   "m": 0.55
+  }
+ ]
+}
