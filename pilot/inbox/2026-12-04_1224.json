@@ -1,0 +1,92 @@
+{
+ "at": "2026-12-04 12:24",
+ "summary": "The tape weakened: VOO is down about 1% today, the S&P slipped below its 200-day average, VIX is 20, and tech is the worst sector this month (-8%). I'm holding VOO and MSFT. Both are still within their stops and theses (MSFT is -3.6% with its stop about 4.6% away), but a weakening long-term trend is no time to add risk, so there are no new buys. I trimmed my 1-month odds toward the base rate, most of all for tech and for BTC.",
+ "orders": [],
+ "forecasts": [
+  {
+   "t": "VOO",
+   "w": 0.55,
+   "m": 0.59
+  },
+  {
+   "t": "QQQ",
+   "w": 0.54,
+   "m": 0.58
+  },
+  {
+   "t": "NVDA",
+   "w": 0.5,
+   "m": 0.54
+  },
+  {
+   "t": "AAPL",
+   "w": 0.55,
+   "m": 0.59
+  },
+  {
+   "t": "MSFT",
+   "w": 0.55,
+   "m": 0.58
+  },
+  {
+   "t": "AMZN",
+   "w": 0.54,
+   "m": 0.59
+  },
+  {
+   "t": "GOOGL",
+   "w": 0.53,
+   "m": 0.57
+  },
+  {
+   "t": "META",
+   "w": 0.54,
+   "m": 0.58
+  },
+  {
+   "t": "TSLA",
+   "w": 0.52,
+   "m": 0.55
+  },
+  {
+   "t": "AVGO",
+   "w": 0.53,
+   "m": 0.57
+  },
+  {
+   "t": "AMD",
+   "w": 0.51,
+   "m": 0.55
+  },
+  {
+   "t": "NFLX",
+   "w": 0.5,
+   "m": 0.53
+  },
+  {
+   "t": "JPM",
+   "w": 0.53,
+   "m": 0.57
+  },
+  {
+   "t": "BRK-B",
+   "w": 0.55,
+   "m": 0.6
+  },
+  {
+   "t": "COST",
+   "w": 0.54,
+   "m": 0.57
+  },
+  {
+   "t": "PLTR",
+   "w": 0.52,
+   "m": 0.55
+  },
+  {
+   "t": "BTC-USD",
+   "w": 0.48,
+   "m": 0.53
+  }
+ ]
+}
