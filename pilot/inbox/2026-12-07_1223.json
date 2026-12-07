@@ -1,0 +1,92 @@
+{
+ "at": "2026-12-07 12:23",
+ "summary": "Risk-off is deepening: the S&P is 7.7% off its high and under its 200-day average, VIX is 23.5, and semis are being hit hardest (NVDA, AVGO and AMD down about 8%). I'm holding VOO (-2.1%) and MSFT (-3.6%, RSI 27, stop about 4.5% below). Both are within plan, and buying more into a down tape with rising volatility would just add risk without a real edge. Forecasts are trimmed further for semis and high-beta names, and kept near the base rate for defensives (BRK-B, COST) and the index.",
+ "orders": [],
+ "forecasts": [
+  {
+   "t": "VOO",
+   "w": 0.54,
+   "m": 0.59
+  },
+  {
+   "t": "QQQ",
+   "w": 0.53,
+   "m": 0.58
+  },
+  {
+   "t": "NVDA",
+   "w": 0.49,
+   "m": 0.53
+  },
+  {
+   "t": "AAPL",
+   "w": 0.54,
+   "m": 0.59
+  },
+  {
+   "t": "MSFT",
+   "w": 0.54,
+   "m": 0.58
+  },
+  {
+   "t": "AMZN",
+   "w": 0.53,
+   "m": 0.58
+  },
+  {
+   "t": "GOOGL",
+   "w": 0.52,
+   "m": 0.57
+  },
+  {
+   "t": "META",
+   "w": 0.53,
+   "m": 0.58
+  },
+  {
+   "t": "TSLA",
+   "w": 0.5,
+   "m": 0.54
+  },
+  {
+   "t": "AVGO",
+   "w": 0.51,
+   "m": 0.56
+  },
+  {
+   "t": "AMD",
+   "w": 0.5,
+   "m": 0.54
+  },
+  {
+   "t": "NFLX",
+   "w": 0.5,
+   "m": 0.53
+  },
+  {
+   "t": "JPM",
+   "w": 0.52,
+   "m": 0.57
+  },
+  {
+   "t": "BRK-B",
+   "w": 0.55,
+   "m": 0.6
+  },
+  {
+   "t": "COST",
+   "w": 0.54,
+   "m": 0.57
+  },
+  {
+   "t": "PLTR",
+   "w": 0.51,
+   "m": 0.55
+  },
+  {
+   "t": "BTC-USD",
+   "w": 0.49,
+   "m": 0.53
+  }
+ ]
+}
