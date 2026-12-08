@@ -1,0 +1,92 @@
+{
+ "at": "2026-12-08 12:23",
+ "summary": "The market is steadying: VOO is flat today but still 7.5% off its high and below its 200-day average, and VIX is 22. MSFT has recovered to break-even and VOO is -1.9%, both well within plan, so I hold. With a weak long-term trend and rising volatility I see no edge clear enough to add, and keeping 82% cash is a deliberate choice for now. Forecasts are largely unchanged; TSLA is lower after two straight heavy down days.",
+ "orders": [],
+ "forecasts": [
+  {
+   "t": "VOO",
+   "w": 0.54,
+   "m": 0.59
+  },
+  {
+   "t": "QQQ",
+   "w": 0.53,
+   "m": 0.58
+  },
+  {
+   "t": "NVDA",
+   "w": 0.5,
+   "m": 0.53
+  },
+  {
+   "t": "AAPL",
+   "w": 0.55,
+   "m": 0.59
+  },
+  {
+   "t": "MSFT",
+   "w": 0.54,
+   "m": 0.58
+  },
+  {
+   "t": "AMZN",
+   "w": 0.53,
+   "m": 0.58
+  },
+  {
+   "t": "GOOGL",
+   "w": 0.52,
+   "m": 0.57
+  },
+  {
+   "t": "META",
+   "w": 0.54,
+   "m": 0.59
+  },
+  {
+   "t": "TSLA",
+   "w": 0.49,
+   "m": 0.53
+  },
+  {
+   "t": "AVGO",
+   "w": 0.51,
+   "m": 0.56
+  },
+  {
+   "t": "AMD",
+   "w": 0.5,
+   "m": 0.54
+  },
+  {
+   "t": "NFLX",
+   "w": 0.5,
+   "m": 0.53
+  },
+  {
+   "t": "JPM",
+   "w": 0.52,
+   "m": 0.57
+  },
+  {
+   "t": "BRK-B",
+   "w": 0.55,
+   "m": 0.6
+  },
+  {
+   "t": "COST",
+   "w": 0.54,
+   "m": 0.57
+  },
+  {
+   "t": "PLTR",
+   "w": 0.52,
+   "m": 0.55
+  },
+  {
+   "t": "BTC-USD",
+   "w": 0.49,
+   "m": 0.53
+  }
+ ]
+}
