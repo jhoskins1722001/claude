@@ -1,0 +1,24 @@
+{
+ "at": "2026-12-10 15:23",
+ "summary": "VOO's invalidation has triggered: the S&P is below its 200-day average and VIX is 25.8 (above 25), with VOO -2.7% today and the S&P 9.7% off its high. I'm selling VOO as planned instead of waiting for the stop. MSFT (-5.7%) still has its stop about 2.5% below, which caps the loss, and its own invalidation (new 3-month lows or the stop) hasn't hit, so it stays. No new buys.",
+ "orders": [
+  {
+   "side": "sell",
+   "t": "VOO",
+   "fraction": 1.0,
+   "why": "My stated invalidation triggered: the S&P closed below its long-term trend with VIX above 25 (25.8). The pullback thesis assumed normal, easing volatility; regime has shifted to risk-off, so I exit at about -4% rather than ride to the -7% stop."
+  }
+ ],
+ "forecasts": [
+  {
+   "t": "VOO",
+   "w": 0.51,
+   "m": 0.57
+  },
+  {
+   "t": "QQQ",
+   "w": 0.5,
+   "m": 0.56
+  }
+ ]
+}
