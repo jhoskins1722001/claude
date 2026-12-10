@@ -1,0 +1,92 @@
+{
+ "at": "2026-12-10 12:23",
+ "summary": "The selloff is deepening: VOO is -2% today, the S&P is 9.1% off its high and below its 200-day average, and VIX is 23.8 and rising. My VOO invalidation (S&P under trend with VIX above 25) is close but hasn't triggered; if VIX is above 25 next session I'll exit VOO rather than wait for the stop. MSFT is -4.3%, with its stop about 4% below; that stop caps the loss, so I hold rather than sell into a flush. Both stops limit total risk to under 1% of equity, and I buy nothing new into a falling tape. Forecasts stay near the base rate, a touch lower for the index's next week.",
+ "orders": [],
+ "forecasts": [
+  {
+   "t": "VOO",
+   "w": 0.53,
+   "m": 0.58
+  },
+  {
+   "t": "QQQ",
+   "w": 0.52,
+   "m": 0.57
+  },
+  {
+   "t": "NVDA",
+   "w": 0.5,
+   "m": 0.53
+  },
+  {
+   "t": "AAPL",
+   "w": 0.54,
+   "m": 0.59
+  },
+  {
+   "t": "MSFT",
+   "w": 0.52,
+   "m": 0.56
+  },
+  {
+   "t": "AMZN",
+   "w": 0.53,
+   "m": 0.58
+  },
+  {
+   "t": "GOOGL",
+   "w": 0.51,
+   "m": 0.56
+  },
+  {
+   "t": "META",
+   "w": 0.53,
+   "m": 0.58
+  },
+  {
+   "t": "TSLA",
+   "w": 0.49,
+   "m": 0.53
+  },
+  {
+   "t": "AVGO",
+   "w": 0.51,
+   "m": 0.56
+  },
+  {
+   "t": "AMD",
+   "w": 0.5,
+   "m": 0.54
+  },
+  {
+   "t": "NFLX",
+   "w": 0.5,
+   "m": 0.53
+  },
+  {
+   "t": "JPM",
+   "w": 0.51,
+   "m": 0.56
+  },
+  {
+   "t": "BRK-B",
+   "w": 0.54,
+   "m": 0.59
+  },
+  {
+   "t": "COST",
+   "w": 0.54,
+   "m": 0.57
+  },
+  {
+   "t": "PLTR",
+   "w": 0.52,
+   "m": 0.55
+  },
+  {
+   "t": "BTC-USD",
+   "w": 0.49,
+   "m": 0.53
+  }
+ ]
+}
