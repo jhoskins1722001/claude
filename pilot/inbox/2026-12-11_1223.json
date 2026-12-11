@@ -1,0 +1,99 @@
+{
+ "at": "2026-12-11 12:23",
+ "summary": "I reviewed the closed VOO trade and the first 18 graded 1-week forecasts: I was overconfident at 54% in a week that only went up 12% of the time, although I still beat the model. I added three rules, including no new longs and a 1-week cap of 0.50 while the S&P is below its 200-day average with VIX above 20. MSFT's premise is gone: the bot now classes it as a downtrend rather than a pullback in an uptrend, tech is -10% for the month, and it's -5.7% from entry, about 2.4% above its stop. I'm exiting MSFT and moving to all cash until the regime improves.",
+ "orders": [
+  {
+   "side": "sell",
+   "t": "MSFT",
+   "fraction": 1.0,
+   "why": "The thesis was a 'pullback in an uptrend'; MSFT has flipped to a downtrend and Falling, it sits 20% off its high and tech is the worst sector (-10% this month). The reason for holding no longer exists, so I'm exiting at about -6% rather than waiting for the -8% stop. Applied the new rules: act on invalidation, and no longs in a risk-off regime."
+  }
+ ],
+ "forecasts": [
+  {
+   "t": "VOO",
+   "w": 0.5,
+   "m": 0.57
+  },
+  {
+   "t": "QQQ",
+   "w": 0.49,
+   "m": 0.56
+  },
+  {
+   "t": "NVDA",
+   "w": 0.47,
+   "m": 0.52
+  },
+  {
+   "t": "AAPL",
+   "w": 0.5,
+   "m": 0.58
+  },
+  {
+   "t": "MSFT",
+   "w": 0.48,
+   "m": 0.55
+  },
+  {
+   "t": "AMZN",
+   "w": 0.49,
+   "m": 0.57
+  },
+  {
+   "t": "GOOGL",
+   "w": 0.48,
+   "m": 0.55
+  },
+  {
+   "t": "META",
+   "w": 0.5,
+   "m": 0.58
+  },
+  {
+   "t": "TSLA",
+   "w": 0.47,
+   "m": 0.52
+  },
+  {
+   "t": "AVGO",
+   "w": 0.48,
+   "m": 0.55
+  },
+  {
+   "t": "AMD",
+   "w": 0.47,
+   "m": 0.53
+  },
+  {
+   "t": "NFLX",
+   "w": 0.48,
+   "m": 0.53
+  },
+  {
+   "t": "JPM",
+   "w": 0.48,
+   "m": 0.56
+  },
+  {
+   "t": "BRK-B",
+   "w": 0.5,
+   "m": 0.59
+  },
+  {
+   "t": "COST",
+   "w": 0.5,
+   "m": 0.57
+  },
+  {
+   "t": "PLTR",
+   "w": 0.48,
+   "m": 0.54
+  },
+  {
+   "t": "BTC-USD",
+   "w": 0.47,
+   "m": 0.52
+  }
+ ]
+}

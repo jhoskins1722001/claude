@@ -9,5 +9,9 @@ latest reviews.
 - Don't open a new position within ~7 trading days of its earnings unless the thesis is about the report; when the date is unknown, size at most 0.08 (prior, session 1).
 - No new buys in names in a confirmed downtrend that fell more than 3% on the day (e.g. NVDA Dec 2) (prior, session 1).
 - Never use the daily technical rating as a reason to buy on its own: across this list since 2014, the share up 21 days later is 60-63% for every rating from Strong sell to Strong buy (briefing Dec 4). Use it only for risk and timing.
+- Risk-off regime (S&P below its 200-day and VIX above 20, rising): no new longs, and cap 1-week p_up at 0.50 (week of Dec 3: I said 54% on average, 12% went up, n=18, but it's one correlated week and I still beat the model's 0.307 Brier).
+- Write a hard, checkable invalidation into every thesis and act on it the session it triggers, not at the stop (VOO: exit at -4.3% instead of -7%).
+- Don't buy a 'pullback in an uptrend' in the month's weakest sector while the index is below its 50-day: that pullback usually becomes a downtrend (MSFT Dec 3; tech went on to -10% for the month).
 
 ## Trade reviews
+- [S-20261210-1524-VOO] VOO -4.3% in 7 days: I bought a 5% index pullback at p_up 0.60 when the S&P was already under its 50-day average, and it slid 9% off the high as VIX rose from 18 to 26. The thesis was wrong rather than mistimed: "VIX normal and easing" was the load-bearing assumption and it reversed within days. The prewritten invalidation worked and capped the loss at -4.3% versus the -7% stop, although VOO bounced 0.8% the next day. Next time, wait for the index to reclaim its 50-day or for VIX to fall before buying a dip, and size a first-session entry smaller than 0.10 with no track record.
