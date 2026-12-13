@@ -21,7 +21,7 @@
 <meta name="apple-mobile-web-app-title" content="Olympus">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>html,body{margin:0}:root{padding:env(safe-area-inset-top,0) 0 0}img{max-width:100%}[hidden]{display:none!important}</style>
-<meta name="build" content="20261213195749">
+<meta name="build" content="20261213195917">
 </head>
 <body>
 <title>Olympus Markets</title>
@@ -1502,20 +1502,31 @@ function rcCachePut(a, d) {
 function rcSlim(d) {  // keep only what the app uses
   const sp = d.subjectProperty || {}, pick = (o, ks) => Object.fromEntries(ks.filter(k => o[k] != null).map(k => [k, o[k]]));
   return {price: d.price, priceRangeLow: d.priceRangeLow, priceRangeHigh: d.priceRangeHigh,
-    subjectProperty: pick(sp, ['bedrooms', 'bathrooms', 'squareFootage', 'yearBuilt', 'lastSalePrice', 'lastSaleDate']),
+    subjectProperty: pick(sp, ['formattedAddress', 'addressLine1', 'bedrooms', 'bathrooms', 'squareFootage', 'yearBuilt', 'lastSalePrice', 'lastSaleDate']),
     comparables: (Array.isArray(d.comparables) ? d.comparables : []).slice(0, 25).map(c => pick(c || {}, ['formattedAddress', 'addressLine1', 'propertyType', 'bedrooms', 'bathrooms', 'squareFootage', 'price', 'removedDate', 'lastSeenDate', 'listedDate', 'distance', 'status']))};
 }
+// Did RentCast find this exact house (same house number and street)? If not, it valued some other spot nearby.
+function rcFoundSame(sp, addr) {
+  const sa = sp.formattedAddress || sp.addressLine1 || '', num = a => (String(a).trim().match(/^\d+/) || [''])[0];
+  if (!sa) return ['bedrooms', 'bathrooms', 'squareFootage'].some(k => +sp[k] > 0);  // lookups saved before the address was kept
+  return num(sa) === num(addr) && streetOf(sa) === streetOf(addr);
+}
 function rcApply(d, addr) {
-  const x = reIn, sp = d.subjectProperty || {};
-  [['bedrooms', 'beds'], ['bathrooms', 'baths'], ['squareFootage', 'sqft'], ['yearBuilt', 'year']].forEach(([a, b]) => { if (+sp[a] > 0) x[b] = +sp[a]; });
-  x.rcEst = +d.price || 0; x.rcLow = +d.priceRangeLow || 0; x.rcHigh = +d.priceRangeHigh || 0;
+  const x = reIn, sp = d.subjectProperty || {}, same = rcFoundSame(sp, addr), got = [];
+  if (same) [['bedrooms', 'beds', 'bd'], ['bathrooms', 'baths', 'ba'], ['squareFootage', 'sqft', 'sq ft'], ['yearBuilt', 'year', 'built']].forEach(([a, b, l]) => {
+    if (+sp[a] > 0) { x[b] = +sp[a]; got.push(b === 'sqft' ? (+sp[a]).toLocaleString() + ' ' + l : b === 'year' ? l + ' ' + sp[a] : sp[a] + ' ' + l); } });
+  x.rcEst = same ? +d.price || 0 : 0; x.rcLow = same ? +d.priceRangeLow || 0 : 0; x.rcHigh = same ? +d.priceRangeHigh || 0 : 0;
   const found = (d.comparables || []).filter(c => c && +c.price > 0).map(c => ({
     a: String(c.formattedAddress || c.addressLine1 || '').slice(0, 80), bd: +c.bedrooms || 0, ba: +c.bathrooms || 0, sf: +c.squareFootage || 0, p: +c.price,
     d: String(c.removedDate || c.lastSeenDate || c.listedDate || '').slice(0, 10), mi: Math.round((+c.distance || 0) * 100) / 100, st: String(c.status || '').slice(0, 12), pt: String(c.propertyType || '').slice(0, 24), src: 'rc'}));
   x.comps = [...found, ...x.comps.filter(c => c.src !== 'rc')].slice(0, 40);
-  if (sp.lastSalePrice != null || sp.lastSaleDate != null) { x.lsP = +sp.lastSalePrice || 0; x.lsD = String(sp.lastSaleDate || '').slice(0, 10); x.lsHist = []; x.lsFor = x.addr.trim(); }
+  if (same && (sp.lastSalePrice != null || sp.lastSaleDate != null)) { x.lsP = +sp.lastSalePrice || 0; x.lsD = String(sp.lastSaleDate || '').slice(0, 10); x.lsHist = []; x.lsFor = x.addr.trim(); }
   x.autoFor = rcKeyOf(addr);
-  return found.length;
+  return {n: found.length, same, got, sa: sp.formattedAddress || sp.addressLine1 || ''};
+}
+function rcResultMsg(R, addr, cached) {
+  if (!R.same) return `RentCast couldn't find "${addr.split(',')[0]}"${R.sa ? ` (closest record: ${R.sa.split(',')[0]})` : ''}. Check the street spelling and house number, picking the address from the suggestions as you type. Its comps may be from the wrong area, so its value is hidden and your beds, baths and size were left as they are.`;
+  return `${cached ? 'Loaded from your earlier lookup (no new request). ' : ''}Found ${R.n} comps (the closest recent sold ones count toward ARV).${R.got.length ? ` From the public record: ${R.got.join(' · ')}; tap any box to change them.` : ' No beds, baths or size on record; enter them yourself.'}`;
 }
 async function rcLookup(raw, force) {
   const x = reIn, addr = String(raw == null ? x.addr : raw).trim().replace(/\s+/g, ' ');
@@ -1523,7 +1534,7 @@ async function rcLookup(raw, force) {
   if (!force && x.autoFor === rcKeyOf(addr)) return;          // this lead already has its lookup
   if (!rcComplete(addr)) { if (force) { rcMsg = 'Enter the full address: Street, City, State, Zip.'; renderRE(true); } return; }
   const cached = !force && rcCacheGet(addr);
-  if (cached) { const n = rcApply(cached.d, addr); rcMsg = `Loaded from your earlier lookup (no new request) · ${n} comps.`; reSave(); renderRE(true); return; }
+  if (cached) { rcMsg = rcResultMsg(rcApply(cached.d, addr), addr, true); reSave(); renderRE(true); return; }
   if (rcLeft() <= 0) { rcMsg = RC_STOP(); renderRE(true); return; }
   if (!rcAllow()) return;
   rcBusy = true; rcMsg = ''; x.autoFor = rcKeyOf(addr); renderRE(true);
@@ -1538,8 +1549,7 @@ async function rcLookup(raw, force) {
         : r.status === 400 ? `RentCast couldn't use this request${d && d.message ? ': ' + d.message : ''}. Check the street spelling (pick it from the suggestions as you type) and the format: Street, City, State, Zip.` : `RentCast error ${r.status}${d && d.message ? ': ' + d.message : ''}`;
     } else {
       const keep = rcSlim(d || {}); rcCachePut(addr, keep);
-      const n = rcApply(keep, addr);
-      rcMsg = `Found ${n} comps (the closest recent sold ones count toward ARV). Bedrooms, bathrooms and size filled in from the record; tap any box to change them.`;
+      rcMsg = rcResultMsg(rcApply(keep, addr), addr, false);
     }
   } catch (e) { rcMsg = e.name === 'AbortError' ? 'RentCast took too long. Try again.' : 'Could not reach RentCast. Check your connection.'; }
   rcBusy = false; reSave(); renderRE(true);
