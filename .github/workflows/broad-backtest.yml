@@ -1,0 +1,44 @@
+# Runs the Strategy lab's main strategies on the S&P 500 as it was at each date since 2014
+# (scripts/broad_backtest.py on the bot branch) and saves site/data/lab_broad.json / .md there.
+# Manual only: Actions tab -> "Broad-list backtest" -> Run workflow.
+name: Broad-list backtest
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stockbot-refresh   # never pushes at the same time as a refresh
+  cancel-in-progress: false
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: claude/serene-mccarthy-yvn0aa
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Run the backtest
+        run: |
+          pip install -q -r requirements.txt lxml html5lib
+          python scripts/broad_backtest.py site/data
+          cat site/data/lab_broad.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save the results to the branch
+        run: |
+          git config user.name "olympus-stockbot"
+          git config user.email "olympus-stockbot@users.noreply.github.com"
+          git add site/data/lab_broad.json site/data/lab_broad.md
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -q -m "Broad-list backtest results"
+          git pull -q --rebase -X theirs origin claude/serene-mccarthy-yvn0aa
+          git push -q origin HEAD:claude/serene-mccarthy-yvn0aa
