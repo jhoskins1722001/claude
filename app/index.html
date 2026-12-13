@@ -465,6 +465,9 @@ footer{font-size:12px;line-height:1.5;opacity:.85}
 .pp-mk b small{font-size:7.5px;margin-left:1px;opacity:.9}
 .pp-mk.low{transform:translate(-50%,calc(-50% + 17px))}
 .pp-mk em{display:none}
+
+.rc-lim{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:8px;align-items:end;margin-top:12px}
+.rc-lim label{font-size:12px}.rc-lim input{min-height:40px;padding:6px 10px}.rc-lim button{min-height:40px}
 </style>
 
 <div id="splash" role="presentation" aria-hidden="true">
@@ -724,7 +727,9 @@ footer{font-size:12px;line-height:1.5;opacity:.85}
       <button class="ghost press" id="recheckTier" type="button" style="margin-top:8px" hidden>I upgraded. Check my plan again</button>
     </div>
     <div class="setrow"><span>API keys<small id="keyStat">RentCast · not set</small></span><button class="ghost press" type="button" id="keyBtn" aria-expanded="false" aria-controls="keyPane">Edit</button></div>
-    <div id="keyPane" hidden style="padding:0 0 12px"><div class="re-saverow"><input id="rcKeyIn" type="password" autocomplete="off" placeholder="RentCast API key" aria-label="RentCast API key"><button class="press rp" type="button" id="rcKeySave">Save</button></div><p class="mute small" id="keyMsg" style="margin:6px 0 0">Kept on this device only. <button type="button" class="linkbtn" id="rcKeyDel" hidden>Remove key</button></p></div>
+    <div id="keyPane" hidden style="padding:0 0 12px"><div class="re-saverow"><input id="rcKeyIn" type="password" autocomplete="off" placeholder="RentCast API key" aria-label="RentCast API key"><button class="press rp" type="button" id="rcKeySave">Save</button></div><p class="mute small" id="keyMsg" style="margin:6px 0 0">Kept on this device only. <button type="button" class="linkbtn" id="rcKeyDel" hidden>Remove key</button></p>
+      <div class="rc-lim"><label>Stop at<input id="rcLimIn" inputmode="numeric" aria-label="Stop after this many lookups"></label><label>Used so far<input id="rcUsedIn" inputmode="numeric" aria-label="Lookups used this period"></label><label>Resets on day<input id="rcDayIn" inputmode="numeric" aria-label="Day of the month the allowance resets"></label><button class="ghost press" type="button" id="rcLimSave">Save</button></div>
+      <p class="mute small" style="margin:6px 0 0">The app stops all RentCast lookups at this number. Every lookup counts, even a failed one. Lookups made on another phone or computer aren't counted here, so match "Used so far" to your RentCast dashboard (API → Usage) and keep a small buffer.</p></div>
     <div class="setrow"><span>Welcome guide</span><button class="ghost press" type="button" id="setTips">Show again</button></div>
     <button type="button" class="press" id="setDone" style="width:100%;margin-top:14px">Done</button>
   </div>
@@ -1288,20 +1293,43 @@ $('whComps').addEventListener('click', e => {
 let rcKey = '', rcMsg = '', rcBusy = false;
 const RC403 = 'RentCast refused this key (403): it was recognized but is not allowed to make this lookup. Usually the API plan is not active: sign in at app.rentcast.io, open API Dashboard, make sure a plan (the free Developer plan works) is active with billing details added, then create a new key and paste it in Settings.';
 try { rcKey = localStorage.getItem('rcKey') || ''; } catch (e) {}
-function rcCount() { try { const c = JSON.parse(localStorage.getItem('rcCount') || 'null'); const m = new Date().toISOString().slice(0, 7); return c && c.m === m ? c : {m, n: 0}; } catch (e) { return {m: '', n: 0}; } }
+/* RentCast lookups: counted on this device per billing period, with a hard stop so the plan's free allowance is never passed.
+   Every request counts, even a failed one, because RentCast may bill it. */
+const rcSet = () => { let o = {}; try { o = JSON.parse(localStorage.getItem('rcLimit') || '{}') || {}; } catch (e) {}
+  return {lim: Math.max(0, Math.min(1000, +o.lim >= 0 ? +o.lim : 45)), day: Math.max(1, Math.min(28, +o.day || 1))}; };
+function rcPeriod() {  // start of the current billing period: the reset day of this month, or of last month if it hasn't come yet
+  const d = new Date(), day = rcSet().day;
+  const start = new Date(d.getFullYear(), d.getMonth() - (d.getDate() < day ? 1 : 0), day);
+  const next = new Date(start.getFullYear(), start.getMonth() + 1, day);
+  return {key: start.toISOString().slice(0, 10), next};
+}
+function rcCount() { try { const c = JSON.parse(localStorage.getItem('rcCount') || 'null'), m = rcPeriod().key;
+  if (c && c.m === new Date().toISOString().slice(0, 7)) return {m, n: c.n};  // count saved by the older month-only version
+  return c && c.m === m ? c : {m, n: 0}; } catch (e) { return {m: '', n: 0}; } }
+function rcLeft() { return Math.max(0, rcSet().lim - rcCount().n); }
+const rcResets = () => rcPeriod().next.toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
+function rcAllow() {  // true if one more lookup may be made; asks first when only a few are left
+  const left = rcLeft();
+  if (left <= 0) return false;
+  if (left <= 3) return confirm(`Only ${left} RentCast lookup${left === 1 ? '' : 's'} left before your limit (resets ${rcResets()}). Use 1 now?`);
+  return true;
+}
+const RC_STOP = () => `RentCast limit reached: ${rcCount().n} of ${rcSet().lim} lookups used. No more lookups until ${rcResets()} (change the limit in Settings → API keys).`;
 function rcHtml() {
-  const x = reIn, n = rcCount().n;
+  const x = reIn, n = rcCount().n, lim = rcSet().lim, out = n >= lim;
   if (!rcKey) return `<p class="mute small" style="margin:0 0 10px">Auto comps: <button type="button" class="linkbtn" id="rcOpenSet">add a RentCast key in Settings</button></p>`;
-  return `<div class="rc"><button class="press rp re-go" type="button" id="rcFind"${rcBusy ? ' disabled' : ''}>${rcBusy ? 'Searching…' : 'Find comps for this address'}</button>
+  return `<div class="rc"><button class="press rp re-go" type="button" id="rcFind"${rcBusy || out ? ' disabled' : ''}>${rcBusy ? 'Searching…' : out ? 'Monthly lookup limit reached' : 'Find comps for this address (1 lookup)'}</button>
     ${x.rcEst ? `<div class="tiles" style="margin-top:0"><div><span>RentCast value</span><b>${esc(money(x.rcEst))}</b></div><div><span>Range</span><b style="font-size:14px">${esc(money(x.rcLow))}–${esc(money(x.rcHigh))}</b></div></div><button class="ghost press" type="button" id="rcUse" style="margin:0 0 8px">Use ${esc(money(x.rcEst))} as ARV</button>` : ''}
     ${rcMsg ? `<p class="small ${/^Found/.test(rcMsg) ? 'mute' : 'down'}" style="margin:0 0 6px">${esc(rcMsg)}</p>` : ''}
-    <p class="mute small" style="margin:0 0 10px">${n} lookup${n === 1 ? '' : 's'} this month</p></div>`;
+    <p class="small ${lim - n <= 3 ? 'down' : 'mute'}" style="margin:0 0 10px">${n} of ${lim} lookups used · resets ${esc(rcResets())}</p></div>`;
 }
 async function rcFind() {
   const x = reIn;
   if (!x.addr.trim()) { rcMsg = 'Enter the property address first.'; reUpdate(); return; }
   const q = new URLSearchParams({address: x.addr.trim(), compCount: '15'});
   if (x.beds) q.set('bedrooms', x.beds); if (x.baths) q.set('bathrooms', x.baths); if (x.sqft) q.set('squareFootage', x.sqft);
+  if (rcLeft() <= 0) { rcMsg = RC_STOP(); reUpdate(); return; }
+  if (!rcAllow()) return;
   rcBusy = true; rcMsg = ''; reUpdate();
   try {
     const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 20000);
@@ -1390,13 +1418,20 @@ document.addEventListener('pointerdown', e => {
 document.addEventListener('focusout', e => { if (e.target === acInput) setTimeout(acClose, 150); });
 /* Settings → API keys: discreet home for the RentCast key (this device only). */
 function keyStat(msg) {
-  $('keyStat').textContent = 'RentCast · ' + (rcKey ? 'saved on this device' : 'not set');
+  $('keyStat').textContent = 'RentCast · ' + (rcKey ? `saved · ${rcCount().n} of ${rcSet().lim} lookups used` : 'not set');
+  const st = rcSet(); $('rcLimIn').value = st.lim; $('rcUsedIn').value = rcCount().n; $('rcDayIn').value = st.day;
   $('rcKeyDel').hidden = !rcKey; $('rcKeyIn').placeholder = rcKey ? '••••••••  (paste to replace)' : 'RentCast API key';
   $('keyMsg').firstChild.textContent = msg || 'Kept on this device only. ';
   $('keyMsg').classList.toggle('down', !!msg && !/^Saved|^Removed/.test(msg));
 }
 function keyPane(open) { $('keyPane').hidden = !open; $('keyBtn').setAttribute('aria-expanded', open); $('keyBtn').textContent = open ? 'Close' : 'Edit'; if (open) setTimeout(() => $('rcKeyIn').focus(), 250); }
 $('keyBtn').addEventListener('click', () => keyPane($('keyPane').hidden));
+$('rcLimSave').addEventListener('click', () => {
+  const lim = Math.round(+$('rcLimIn').value), used = Math.round(+$('rcUsedIn').value), day = Math.round(+$('rcDayIn').value);
+  if (!(lim >= 0 && lim <= 1000) || !(used >= 0) || !(day >= 1 && day <= 28)) { keyStat('Use whole numbers: limit 0-1000, used 0 or more, reset day 1-28. '); return; }
+  try { localStorage.setItem('rcLimit', JSON.stringify({lim, day})); localStorage.setItem('rcCount', JSON.stringify({m: rcPeriod().key, n: used})); } catch (e) {}
+  keyStat(`Saved: stops at ${lim}, ${used} used, resets ${rcResets()}. `); reUpdate();
+});
 $('rcKeySave').addEventListener('click', () => {
   const v = ($('rcKeyIn').value || '').trim();
   if (!/^[A-Za-z0-9_-]{16,128}$/.test(v)) { keyStat('That does not look like a RentCast key. '); return; }
@@ -1415,6 +1450,8 @@ function homeLinks(addr) {
 }
 const shortDate = d => d ? new Date(d.slice(0, 10) + 'T12:00:00').toLocaleDateString(undefined, {month: 'short', year: 'numeric'}) : '';
 async function rcProperty(addr) {
+  if (rcLeft() <= 0) throw new Error(RC_STOP());
+  if (!rcAllow()) throw new Error('Lookup cancelled.');
   const r = await fetch('https://api.rentcast.io/v1/properties?' + new URLSearchParams({address: addr}), {headers: {'X-Api-Key': rcKey, Accept: 'application/json'}});
   const c = rcCount(); c.n++; try { localStorage.setItem('rcCount', JSON.stringify(c)); } catch (e) {}
   let d = null; try { d = await r.json(); } catch (e) {}
@@ -1429,7 +1466,7 @@ function lastSaleHtml() {
   const x = reIn, addr = x.addr.trim(); if (!addr) return '';
   const have = x.lsFor && x.lsFor === addr;
   return `<div class="full ls">${homeLinks(addr)}${have ? `<p class="small" style="margin:8px 0 0">${x.lsP ? `Last sold <b>${esc(money(x.lsP))}</b> · ${esc(shortDate(x.lsD))}` : 'No recorded sale'}${x.lsHist.length > 1 ? ` <span class="mute">· before: ${x.lsHist.slice(1, 4).map(h => esc(money(h[1]) + ' ' + shortDate(h[0]))).join(', ')}</span>` : ''}</p>`
-    : rcKey ? `<button type="button" class="ghost press" data-ls="subject" style="margin-top:8px">Last sold (1 lookup)</button>` : ''}</div>`;
+    : rcKey ? `<button type="button" class="ghost press" data-ls="subject" style="margin-top:8px"${rcLeft() <= 0 ? ' disabled' : ''}>Last sold (1 lookup)</button>` : ''}</div>`;
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest && e.target.closest('[data-ls]'); if (!b || !rcKey || b.disabled) return;
