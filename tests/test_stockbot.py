@@ -603,3 +603,60 @@ def test_technical_ratings_follow_tradingview_rules():
     assert [T.word(x) for x in (0.6, 0.3, 0.0, -0.3, -0.6)] == ["Strong buy", "Buy", "Neutral", "Sell", "Strong sell"]
     w = T.weekly(bars(100 * 1.002 ** np.arange(400)))
     assert len(w) == 80 and w.index[0].weekday() == 4
+
+
+def test_broker_mirrors_claude_within_hard_limits(tmp_path):
+    import json
+    from datetime import datetime
+    from stockbot import broker, paper
+
+    ET = paper.ET
+    now = datetime(2026, 12, 14, 10, 30, tzinfo=ET)
+    claude = {"updated_at": "2026-12-14 10:25", "stats": {"equity": 100_000},
+              "positions": {"MSFT": {"qty": 30, "px": 400.0},     # 12% -> $240 of a $2,000 cap
+                            "NVDA": {"qty": 200, "px": 150.0},    # 30% -> capped at 15% = $300
+                            "BTC-USD": {"qty": 0.1, "px": 50_000.0}}}  # crypto: never mirrored
+    watch = {"VOO", "MSFT", "NVDA", "AAPL", "BTC-USD"}
+    pos = [{"symbol": "AAPL", "qty": "1", "market_value": "300", "current_price": "300"},   # Claude sold it
+           {"symbol": "XYZ", "qty": "5", "market_value": "50", "current_price": "10"}]       # not ours: untouched
+    orders, notes = broker.plan(claude, pos, 2_000, watch, 0.0, now)
+    by = {o["t"]: o for o in orders}
+    assert set(by) == {"AAPL", "MSFT", "NVDA"} and orders[0]["side"] == "sell"   # sells first
+    assert by["AAPL"]["qty"] == 1 and by["AAPL"]["px"] == round(300 * 0.995, 2)
+    assert abs(by["MSFT"]["value"] - 240) < 0.01 and by["MSFT"]["px"] == 402.0
+    assert abs(by["NVDA"]["value"] - 300) < 0.01
+
+    # stale data, or a 3% losing day for the real account: no buys
+    assert broker.plan(dict(claude, updated_at="2026-12-14 09:30"), pos, 2_000, watch, 0.0, now)[0] == []
+    o2, n2 = broker.plan(claude, pos, 2_000, watch, -0.04, now)
+    assert [o["side"] for o in o2] == ["sell"] and "held back" in n2[0]
+
+    # the cap is never exceeded: $1,900 already invested leaves $100 (+ the $300 AAPL sale) for buys
+    full = [{"symbol": "AAPL", "qty": "1", "market_value": "300", "current_price": "300"},
+            {"symbol": "VOO", "qty": "3", "market_value": "1600", "current_price": "533.33"}]
+    o3, _ = broker.plan(claude, full, 2_000, watch, 0.0, now)
+    assert sum(o["value"] for o in o3 if o["side"] == "buy") <= 400 + 1e-6 + sum(o["value"] for o in o3 if o["t"] == "VOO")
+
+    # run(): off by default; paper unless ALPACA_LIVE=1; cancels only its own open orders
+    (tmp_path / "paper_claude.json").write_text(json.dumps(claude))
+    (tmp_path / "watch.json").write_text(json.dumps({"items": [{"ticker": t} for t in watch]}))
+
+    class Fake:
+        def __init__(self):
+            self.placed, self.cancelled = [], []
+        def account(self): return {"equity": "5000", "last_equity": "5000"}
+        def clock(self): return {"is_open": True}
+        def positions(self): return pos
+        def open_orders(self): return [{"id": "a", "client_order_id": "olympus-x"}, {"id": "b", "client_order_id": "mine"}]
+        def cancel(self, oid): self.cancelled.append(oid)
+        def order(self, body): self.placed.append(body)
+
+    f = Fake()
+    assert broker.run(tmp_path, now, f, {}) == 0 and not f.placed  # BROKER_ENABLED not set: nothing
+    broker.run(tmp_path, now, f, {"BROKER_ENABLED": "1", "BROKER_CAP": "1000"})
+    assert f.cancelled == ["a"] and {b["symbol"] for b in f.placed} == {"AAPL", "MSFT", "NVDA"}
+    assert all(b["type"] == "limit" and b["time_in_force"] == "day" for b in f.placed)
+    nv = next(b for b in f.placed if b["symbol"] == "NVDA")
+    assert abs(float(nv["qty"]) * 150 - 150) < 1  # 15% of the lowered $1,000 cap
+    assert broker.Alpaca("k", "s", live=False).base == broker.PAPER_URL
+    assert broker.Alpaca("k", "s", live=True).base == broker.LIVE_URL

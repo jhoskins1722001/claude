@@ -8,6 +8,10 @@ the go-live checklist in the app passes (60+ market days, 30+ closed trades, ahe
 200+ graded forecasts with a better Brier score than the model, drawdown under 15%), and only with the
 owner's explicit decision.
 
+**Real money may follow you.** When the owner turns it on, `stockbot/broker.py` copies this account's
+percentages into a real Alpaca brokerage account (at most $2,000, stocks and ETFs only). You still never
+touch the brokerage yourself; just treat every buy, stop and sell as if it were real.
+
 ## Each session
 
 1. **Get current.**

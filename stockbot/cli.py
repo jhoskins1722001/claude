@@ -327,6 +327,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("file", nargs="?", help="decision file to check (pilot/inbox/YYYY-MM-DD_HHMM.json)")
     p.add_argument("--base", default="site/data", help="published data to read (default %(default)s)")
     p.set_defaults(func=cmd_pilot)
+
+    p = sub.add_parser("broker", help="copy the Claude account into Alpaca (off unless BROKER_ENABLED=1)")
+    p.add_argument("--base", default="site/data", help="published data to read (default %(default)s)")
+    p.set_defaults(func=lambda a: __import__("stockbot.broker", fromlist=["x"]).run(__import__("pathlib").Path(a.base)))
     return ap
 
 
