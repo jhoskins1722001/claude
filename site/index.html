@@ -21,7 +21,7 @@
 <meta name="apple-mobile-web-app-title" content="Olympus">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>html,body{margin:0}:root{padding:env(safe-area-inset-top,0) 0 0}img{max-width:100%}[hidden]{display:none!important}</style>
-<meta name="build" content="20261213193159">
+<meta name="build" content="20261213193937">
 </head>
 <body>
 <title>Olympus Markets</title>
@@ -957,7 +957,7 @@ const RE_DEF = {
   cash: 0, down: 20, rate: 7.21, term: 30, points: 0,
   rent: 0, incOn: 0, u1: 0, u2: 0, u3: 0, u4: 0, oinc: 0, rg: 2,
   tax: 0, taxPer: 'yr', ins: 0, insPer: 'yr', rep: 5, capex: 5, vac: 5, mgmt: 0, elec: 0, gas: 0, water: 0, hoa: 0, garb: 0, oexp: 0, eg: 2, sell: 6,
-  wArv: 0, wRep: 0, wRule: 70, wFee: 10000, wAsk: 0, compMode: 'close', comps: [], rcEst: 0, rcLow: 0, rcHigh: 0, lsP: 0, lsD: '', lsHist: [], lsFor: '', autoFor: '',
+  wArv: 0, wArvOwn: 0, wRep: 0, wRule: 70, wFee: 10000, wAsk: 0, compMode: 'close', comps: [], rcEst: 0, rcLow: 0, rcHigh: 0, lsP: 0, lsD: '', lsHist: [], lsFor: '', autoFor: '',
 };
 const RE_TEXT = new Set(['addr', 'notes', 'photo', 'taxPer', 'insPer', 'compMode', 'lsD', 'lsFor', 'autoFor']);
 let reIn = JSON.parse(JSON.stringify(RE_DEF)), reDeals = [], reTab = 'rental';
@@ -1162,7 +1162,7 @@ function reSliderDefs() {
     loan: [[usd('price', 'Purchase price', 100000), ...(x.cash ? [] : [pc('down', 'Down payment', 100, 1), {k: 'term', l: 'Loan term', min: 5, max: 40, step: 5, f: 'yr'}, pc('rate', 'Interest rate', 15, .05)])],
       [x.rehabOn && usd('rehab', 'Rehab', 20000), x.rehabOn && usd('arv', 'After repair value', 100000), ...(x.itemOn ? [usd('ciTitle', 'Title & escrow', 3000), usd('ciLender', 'Lender fees', 3000), usd('ciInsp', 'Inspection', 1000), usd('ciOther', 'Other closing', 2000)] : [usd('closing', 'Closing costs', 5000)])].filter(Boolean)],
     // wholesale: the ARV slider starts at the comps estimate until you move it
-    warv: [[usd('wArvS', 'After repair value', 100000, {get: () => wCalc().arv, set: v => { reIn.wArv = v; }}), usd('wRep', 'Repair estimate', 30000)], []],
+    warv: [[...(x.wArvOwn ? [usd('wArvS', 'Your after repair value', 100000, {get: () => wCalc().arv, set: v => { reIn.wArv = v; }})] : []), usd('wRep', 'Repair estimate', 30000)], []],
     wdeal: [[{k: 'wRule', l: 'Rule (% of ARV)', min: 70, max: 80, step: 1, f: 'pct'}, usd('wFee', 'Assignment fee', 20000), usd('wAsk', "Seller's asking price", Math.max(100000, W.arv))], []],
   };
 }
@@ -1207,7 +1207,7 @@ function whBotHtml(W) {
   return `<div class="panel" style="margin-top:14px">${ring(parts.map(p => [p[0], Math.max(0, p[1]), p[2]]), money(W.arv), 'ARV')}
       <h3 style="margin:10px 0 0">Where the ARV goes</h3><ul class="pp-list re-ledger">${parts.map(p => li(p[0], money(p[1]), '', p[2])).join('')}${li('After repair value', money(W.arv), 'tot')}</ul></div>
     <div class="panel" style="margin-top:14px"><h2 class="re-h">${esc(x.wRule)}% rule</h2><ul class="pp-list re-ledger">
-      ${li('After repair value', money(W.arv))}${li(`× ${x.wRule}%`, money(W.arv * x.wRule / 100))}${li('− Repairs', money(x.wRep))}${li('End buyer pays up to', money(W.mao), 'tot')}${li('− Assignment fee', money(x.wFee))}${li('Max offer to seller', money(W.offer), 'tot ' + (W.offer > 0 ? '' : 'down'))}</ul></div>
+      ${li(`After repair value${W.src ? ' · ' + W.src : ''}`, money(W.arv))}${li(`× ${x.wRule}%`, money(W.arv * x.wRule / 100))}${li('− Repairs', money(x.wRep))}${li('End buyer pays up to', money(W.mao), 'tot')}${li('− Assignment fee', money(x.wFee))}${li('Max offer to seller', money(W.offer), 'tot ' + (W.offer > 0 ? '' : 'down'))}</ul></div>
     <div class="panel" style="margin-top:14px"><h2 class="re-h">Comps</h2><p class="mute small" style="margin:0">${W.use.length ? `${W.use.length} matching · median ${W.ppsf ? '$' + Math.round(W.ppsf) + '/sq ft' : money(W.est)} · ARV estimate ${esc(money(W.est))}` : 'No matching comps yet. Add them on the inputs page.'}</p>
       <ul class="re-comps">${W.use.map(c => `<li><span><b>${esc(c.a || 'Comp')}</b><em>${c.bd} bd · ${c.ba} ba${c.sf ? ' · ' + c.sf.toLocaleString() + ' sf' : ''}${c.mi ? ' · ' + c.mi + ' mi' : ''}</em>${c.ls ? `<em class="ink">Last sold ${esc(money(c.ls))} · ${esc(shortDate(c.lsd))}</em>` : ''}${c.a ? homeLinks(c.a) : ''}</span><span><b>${esc(money(c.p))}</b>${c.sf ? `<em>$${Math.round(c.p / c.sf)}/sf</em>` : ''}</span></li>`).join('')}</ul></div>`;
 }
@@ -1232,13 +1232,23 @@ function wCalc() {
   const x = reIn, use = x.comps.filter(c => c.p > 0 && compMatch(c));
   const ppsf = median(use.filter(c => c.sf > 0).map(c => c.p / c.sf));
   const est = ppsf && x.sqft ? ppsf * x.sqft : median(use.map(c => c.p));
-  const arv = x.wArv || est || 0, mao = arv * x.wRule / 100 - x.wRep, offer = mao - x.wFee;
-  return {use, ppsf, est, arv, mao, offer, spread: x.wAsk ? offer - x.wAsk : null};
+  const own = x.wArvOwn && x.wArv > 0;
+  const arv = own ? x.wArv : est || x.wArv || x.rcEst || 0;
+  const src = own ? 'your number' : est ? `${use.length} comp${use.length === 1 ? '' : 's'}` : x.wArv ? 'your number (no matching comps)' : x.rcEst ? 'RentCast estimate (no matching comps)' : '';
+  const mao = arv * x.wRule / 100 - x.wRep, offer = mao - x.wFee;
+  return {use, ppsf, est, arv, src, mao, offer, spread: x.wAsk ? offer - x.wAsk : null};
+}
+function whArvNote() {
+  const W = wCalc();
+  return W.est ? `ARV from comps: <b>${esc(money(W.est))}</b> (${W.use.length} matching${W.ppsf ? ` · median $${Math.round(W.ppsf)}/sq ft` : ''})`
+    : W.arv ? `No matching comps yet, so ARV uses ${esc(W.src)}: <b>${esc(money(W.arv))}</b>` : 'No comps yet: enter the address to look them up, or turn on "Use my own ARV".';
 }
 function wholesaleFormHtml() {
   const x = reIn;
   return SEC('Property', `<label class="full addr">Property address<input type="text" data-k="addr" value="${esc(x.addr)}" placeholder="Start typing an address" maxlength="120" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="addrList"></label>${lastSaleHtml()}` + F('beds', 'Bedrooms', '') + F('baths', 'Bathrooms', '') + F('sqft', 'Square feet', '') + F('wAsk', "Seller's asking price"))
-    + SEC('Deal', F('wArv', 'After repair value (blank = comps)') + F('wRep', 'Repair estimate') + P('wRule', 'Rule (70–80% of ARV)') + F('wFee', 'Assignment fee'));
+    + SEC('Deal', `<div class="full">${SW('wArvOwn', 'Use my own ARV instead of comps')}</div>`
+      + (x.wArvOwn ? F('wArv', 'Your after repair value') : `<p class="full small mute" id="whArvNote" style="margin:0">${whArvNote()}</p>`)
+      + F('wRep', 'Repair estimate') + P('wRule', 'Rule (70–80% of ARV)') + F('wFee', 'Assignment fee'));
 }
 function compsHtml(W) {
   const x = reIn;
@@ -1287,6 +1297,7 @@ function onReInput(e) {
   if (k === 'wRule') reIn.wRule = ruleClamp(reIn.wRule);
   if (k === 'price' || k === 'down') syncDown();
   reSave(); reUpdate();
+  const an = $('whArvNote'); if (an) an.innerHTML = whArvNote();  // comps ARV follows beds/baths/size edits
 }
 $('whForm').addEventListener('focusout', e => { if (e.target.dataset && e.target.dataset.k === 'wRule') e.target.value = reIn.wRule; });
 ['reForm', 'whForm'].forEach(id => { $(id).addEventListener('input', onReInput); $(id).addEventListener('change', e => { if (e.target.tagName === 'SELECT') onReInput(e); }); });
@@ -1427,7 +1438,7 @@ $('whComps').addEventListener('click', e => {
   if (t.id === 'rcOpenSet') { openSettings(true); keyPane(true); }
   else if (t.id === 'rcFind' && !rcBusy) rcLookup(null, false);
   else if (t.id === 'rcAgain' && !rcBusy && confirm('Look up this address again? It uses 1 more of your RentCast lookups.')) rcLookup(null, true);
-  else if (t.id === 'rcUse') { reIn.wArv = reIn.rcEst; reSave(); $('whForm').innerHTML = wholesaleFormHtml(); reUpdate(); }
+  else if (t.id === 'rcUse') { reIn.wArv = reIn.rcEst; reIn.wArvOwn = 1; reSave(); $('whForm').innerHTML = wholesaleFormHtml(); reUpdate(); }
 });
 /* Address suggestions as you type (free OpenStreetMap search via Photon, no key). */
 const US_ST = {Alabama:'AL',Alaska:'AK',Arizona:'AZ',Arkansas:'AR',California:'CA',Colorado:'CO',Connecticut:'CT',Delaware:'DE','District of Columbia':'DC',Florida:'FL',Georgia:'GA',Hawaii:'HI',Idaho:'ID',Illinois:'IL',Indiana:'IN',Iowa:'IA',Kansas:'KS',Kentucky:'KY',Louisiana:'LA',Maine:'ME',Maryland:'MD',Massachusetts:'MA',Michigan:'MI',Minnesota:'MN',Mississippi:'MS',Missouri:'MO',Montana:'MT',Nebraska:'NE',Nevada:'NV','New Hampshire':'NH','New Jersey':'NJ','New Mexico':'NM','New York':'NY','North Carolina':'NC','North Dakota':'ND',Ohio:'OH',Oklahoma:'OK',Oregon:'OR',Pennsylvania:'PA','Rhode Island':'RI','South Carolina':'SC','South Dakota':'SD',Tennessee:'TN',Texas:'TX',Utah:'UT',Vermont:'VT',Virginia:'VA',Washington:'WA','West Virginia':'WV',Wisconsin:'WI',Wyoming:'WY','Puerto Rico':'PR'};
