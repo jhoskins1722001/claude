@@ -43,6 +43,7 @@ LIMITS = {
     "slip": 0.0005,        # cost per trade
 }
 HORIZONS = {"w": 5, "m": 21}  # forecast horizons in trading sessions
+REGIMES = ("risk_on", "neutral", "risk_off")  # the daily market read
 ML_KEY = {"w": "week", "m": "month"}
 BUCKETS = ((0, .4), (.4, .5), (.5, .6), (.6, .7), (.7, 1.01))
 
@@ -257,10 +258,17 @@ def step(state: dict | None, q: dict, odds: dict, now: datetime, inbox: list, le
                 entry["summary"] = f"Unreadable decision file: {doc['error']}"
             state["journal"].insert(0, entry)
             del state["journal"][60:]
+            mk = doc.get("market") if isinstance(doc.get("market"), dict) else {}
+            if str(mk.get("regime", "")).lower() in REGIMES:
+                state["market"] = {"regime": str(mk["regime"]).lower(), "summary": str(mk.get("summary", ""))[:400],
+                                   "d": at.strftime("%Y-%m-%d"), "id": fid}
             for f in doc.get("forecasts") or []:
                 t = str(f.get("t", "")).upper()
                 if t not in q:
                     continue
+                y = _num(f.get("y"), 0, 1)
+                if y is not None:  # 1-year view, used by the Model account's buy ranking
+                    state.setdefault("views", {})[t] = {"y": round(y, 3), "d": at.strftime("%Y-%m-%d"), "id": fid}
                 for h, n in HORIZONS.items():
                     p = _num(f.get(h), 0, 1)
                     if p is not None:
@@ -516,7 +524,8 @@ TEMPLATE = {
         {"side": "sell", "t": "TSLA", "fraction": 1.0, "why": "What changed since the entry."},
         {"side": "stop", "t": "AAPL", "stop": 0.05, "why": "Tighten the stop to lock in a gain."},
     ],
-    "forecasts": [{"t": "VOO", "w": 0.56, "m": 0.62}],
+    "market": {"regime": "neutral", "summary": "One or two sentences: the day's market trend from the news (rates, macro, sectors)."},
+    "forecasts": [{"t": "VOO", "w": 0.56, "m": 0.62, "y": 0.68}],
 }
 
 
@@ -561,11 +570,14 @@ def check(path: Path, base: Path = ROOT / "site" / "data") -> tuple[bool, str]:
         t = str(f.get("t", "")).upper()
         if t not in q:
             errs.append(f"forecast {t}: not on the watchlist")
-        for h in HORIZONS:
+        for h in (*HORIZONS, "y"):
             if h in f and _num(f[h], 0, 1) is None:
                 errs.append(f"forecast {t}: {h} must be a probability between 0 and 1")
     if not doc.get("summary"):
         errs.append("write a summary")
+    mk = doc.get("market")
+    if mk is not None and (not isinstance(mk, dict) or str(mk.get("regime", "")).lower() not in REGIMES):
+        errs.append(f"market: regime must be one of {', '.join(REGIMES)}")
     if errs:
         return False, "\n".join(f"✗ {e}" for e in errs)
     Path(path).write_text(json.dumps(doc, indent=1) + "\n")

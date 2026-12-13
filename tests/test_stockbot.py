@@ -340,6 +340,60 @@ def test_paper_stops_fit_each_stocks_swings():
     assert s2["positions"]["CALM"]["stop_w"] == 0.06
 
 
+def test_paper_blends_claudes_one_year_views():
+    from datetime import datetime
+    from stockbot import paper
+
+    ET = paper.ET
+    now = datetime(2026, 12, 14, 10, 0, tzinfo=ET)
+    claude = {"views": {"AAA": {"y": 0.80, "d": "2026-12-14"}, "BBB": {"y": 0.45, "d": "2026-12-14"},
+                        "OLD": {"y": 0.99, "d": "2026-12-01"}},
+              "market": {"regime": "risk_off", "d": "2026-12-14"}}
+    ai, regime = paper.ai_views(claude, now)
+    assert ai == {"AAA": 0.80, "BBB": 0.45} and regime == "risk_off"  # stale views are ignored
+    assert paper.ai_views({"market": {"regime": "risk_off", "d": "2026-12-01"}}, now) == ({}, None)
+
+    day = "2026-12-14"
+    od = {"VOO": (0.81, 0.6), "AAA": (0.76, 0.6), "BBB": (0.82, 0.6), "CCC": (0.77, 0.6)}
+    q = {t: (100.0, day, "10:00") for t in od}
+    s = paper.step(None, q, od, now, ai=ai, regime=None)
+    P = s["positions"]
+    # AAA: (76+80)/2 = 78% ranks first; BBB: (82+45)/2 = 63.5% is under the 70% line, so not bought
+    assert "BBB" not in P and {"AAA", "VOO", "CCC"} <= set(P)
+    assert s["trades"][-1]["t"] == "AAA" or any(x["t"] == "AAA" and "Claude 1Y 80%" in x["why"] for x in s["trades"])
+    assert s["stats"]["ai_views"] == 2
+
+    # risk-off: half-size buys
+    r = paper.step(None, q, od, now, ai=ai, regime="risk_off")
+    assert abs(r["positions"]["AAA"]["qty"] * 100 - 7_500) < 50
+
+    # Claude turns bearish on a holding: the blend drops under 65% and it is sold
+    s = paper.step(s, q, od, datetime(2026, 12, 14, 11, 0, tzinfo=ET), ai=dict(ai, AAA=0.50))
+    assert "AAA" not in s["positions"] and next(x for x in s["trades"] if x["t"] == "AAA" and x["side"] == "sell")["why"] == "odds"
+
+
+def test_pilot_records_market_read_and_one_year_views(tmp_path):
+    import json
+    from datetime import datetime
+    from stockbot import paper, pilot
+
+    ET = paper.ET
+    now = datetime(2026, 12, 14, 10, 30, tzinfo=ET)
+    q = {t: (100.0, "2026-12-14", "10:30") for t in ("VOO", "NVDA")}
+    doc = {"at": "2026-12-14 10:25", "summary": "s", "orders": [],
+           "market": {"regime": "risk_off", "summary": "Rates up, tech selling off."},
+           "forecasts": [{"t": "VOO", "w": 0.5, "m": 0.55, "y": 0.66}, {"t": "NVDA", "y": 0.71}]}
+    s = pilot.step(None, q, {}, now, [("2026-12-14_1025", doc)])
+    assert s["market"]["regime"] == "risk_off" and s["market"]["d"] == "2026-12-14"
+    assert s["views"] == {"VOO": {"y": 0.66, "d": "2026-12-14", "id": "2026-12-14_1025"},
+                          "NVDA": {"y": 0.71, "d": "2026-12-14", "id": "2026-12-14_1025"}}
+    assert paper.ai_views(s, now) == ({"VOO": 0.66, "NVDA": 0.71}, "risk_off")
+    bad = tmp_path / "2026-12-14_1025.json"
+    bad.write_text(json.dumps(dict(doc, market={"regime": "panic"})))
+    ok, msg = pilot.check(bad, tmp_path)
+    assert not ok and "regime" in msg
+
+
 def test_paper_quotes_prefer_fresh_minutes():
     from stockbot import paper
 

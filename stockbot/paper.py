@@ -4,6 +4,10 @@ The rules follow the bot's test results: only the 1-year odds beat a plain "stoc
 guess out of sample, so the account holds a spread of the strongest 1-year names rather than
 trading in and out on short-term calls.
 
+  AI    Claude's sessions read the day's news and give a 1-year probability per stock and a market read
+        (risk-on / neutral / risk-off). When a view is under 4 days old, the 1-year odds below are the
+        50/50 blend of the model and Claude, with buy/sell lines of 70%/65% instead of 75%/70%;
+        on a risk-off read new buys are half size.
   Buy   1-year odds >= 75% and 1-month odds >= 55%, strongest 1-year odds first;
         15% of the account each, up to 10 positions (8 while VOO is below its 200-day average);
         only 3% stays in cash.
@@ -33,7 +37,7 @@ RULES = {
     "buy_year": 0.75, "buy_month": 0.55, "sell_year": 0.70, "sell_month": 0.52,
     "size": 0.15, "max_pos": 10, "max_pos_weak": 8, "cash_floor": 0.03,
     "stop_atr": 2.5, "stop_min": 0.06, "stop_max": 0.20, "stop_default": 0.10, "trail_x": 1.5,
-    "risk": 0.015, "day_cap": 0.03, "bench_days": 7, "slip": 0.0005,
+    "risk": 0.015, "ai_weight": 0.5, "ai_days": 4, "buy_blend": 0.70, "sell_blend": 0.65, "risk_off_size": 0.5, "day_cap": 0.03, "bench_days": 7, "slip": 0.0005,
 }
 CRYPTO = {"BTC-USD"}
 BENCH = "VOO"
@@ -109,8 +113,17 @@ def _r(x, n=2):
     return round(float(x), n)
 
 
+def ai_views(claude: dict | None, now: datetime) -> tuple[dict, str | None]:
+    """Claude's fresh 1-year views {t: p} and market regime from its account file (empty when stale)."""
+    cut = (now.astimezone(ET) - timedelta(days=RULES["ai_days"])).strftime("%Y-%m-%d")
+    c = claude or {}
+    views = {t: float(v["y"]) for t, v in (c.get("views") or {}).items() if v.get("d", "") >= cut and v.get("y") is not None}
+    mk = c.get("market") or {}
+    return views, (mk.get("regime") if mk.get("d", "") >= cut else None)
+
+
 def step(state: dict | None, q: dict, od: dict, now: datetime, strong_market: bool = True,
-         vol: dict | None = None) -> dict | None:
+         vol: dict | None = None, ai: dict | None = None, regime: str | None = None) -> dict | None:
     """Advance the account one run: mark to market, sell, buy, record. Returns the new state."""
     now = now.astimezone(ET)
     today = now.strftime("%Y-%m-%d")
@@ -123,6 +136,19 @@ def step(state: dict | None, q: dict, od: dict, now: datetime, strong_market: bo
         if t in CRYPTO:
             return True
         return stocks_trading(now) and q[t][1] == today  # no stale prices, no holidays
+
+    ai = ai or {}
+
+    def year(t):  # 1-year odds: the model's, blended 50/50 with Claude's news-based view when there is one
+        if t in ai:
+            return (1 - R["ai_weight"]) * od[t][0] + R["ai_weight"] * ai[t]
+        return od[t][0]
+
+    def buy_line(t):
+        return R["buy_blend"] if t in ai else R["buy_year"]
+
+    def sell_line(t):
+        return R["sell_blend"] if t in ai else R["sell_year"]
 
     if state is None:
         if BENCH not in q or not tradable(BENCH):
@@ -169,7 +195,7 @@ def step(state: dict | None, q: dict, od: dict, now: datetime, strong_market: bo
         why = None
         if px <= stop_price(p):
             why = "stop" if px < p["cost"] else "trail"
-        elif t in od and (od[t][0] < R["sell_year"] or od[t][1] < R["sell_month"]):
+        elif t in od and (year(t) < sell_line(t) or od[t][1] < R["sell_month"]):
             why = "odds"
         if why:
             fill = px * (1 - R["slip"])
@@ -188,14 +214,15 @@ def step(state: dict | None, q: dict, od: dict, now: datetime, strong_market: bo
     limit = R["max_pos"] if strong_market else R["max_pos_weak"]
     if not capped:
         picks = sorted((t for t, (y, m) in od.items()
-                        if y >= R["buy_year"] and m >= R["buy_month"] and t not in P
+                        if year(t) >= buy_line(t) and m >= R["buy_month"] and t not in P
                         and t not in state["benched"] and tradable(t)),
-                       key=lambda t: (-od[t][0], -od[t][1], t))
+                       key=lambda t: (-year(t), -od[t][1], t))
+        size = R["size"] * (R["risk_off_size"] if regime == "risk_off" else 1)
         for t in picks:
             if len(P) >= limit:
                 break
             w = stop_width(t, vol)
-            spend = min(R["size"] * eq, R["risk"] * eq / w, state["cash"] - R["cash_floor"] * eq)
+            spend = min(size * eq, R["risk"] * eq / w, state["cash"] - R["cash_floor"] * eq)
             if spend < 0.02 * eq:
                 break
             fill = q[t][0] * (1 + R["slip"])
@@ -203,9 +230,10 @@ def step(state: dict | None, q: dict, od: dict, now: datetime, strong_market: bo
             state["cash"] -= qty * fill
             P[t] = {"qty": qty, "cost": fill, "px": q[t][0], "peak": q[t][0], "since": today, "stop_w": w}
             P[t]["stop_px"] = _r(stop_price(P[t]), 4)
-            trade(t, "buy", qty, fill, f"1Y {od[t][0]:.0%} · 1M {od[t][1]:.0%}")
+            ai_txt = f" · Claude 1Y {ai[t]:.0%} → {year(t):.0%}" if t in ai else ""
+            trade(t, "buy", qty, fill, f"1Y {od[t][0]:.0%}{ai_txt} · 1M {od[t][1]:.0%}")
 
-    return _record(state, now, {"strong_market": strong_market})
+    return _record(state, now, {"strong_market": strong_market, "ai_views": len(ai), "regime": regime})
 
 
 def _record(state: dict, now: datetime, extra: dict) -> dict:
@@ -354,7 +382,12 @@ def run(prev_path: Path, out: Path, watch: dict, minute: dict | None, analysis: 
         state = None
     q = quotes(watch, minute)
     now = now or datetime.now(ET)
-    new = step(state, q, odds(analysis), now, above_200(watch, q.get(BENCH, (None,))[0]), atr_pct(watch))
+    try:
+        claude = json.loads((Path(prev_path).parent / "paper_claude.json").read_text())
+    except (OSError, ValueError):
+        claude = None
+    ai, regime = ai_views(claude, now)
+    new = step(state, q, odds(analysis), now, above_200(watch, q.get(BENCH, (None,))[0]), atr_pct(watch), ai, regime)
     if new is not None:
         (out / "paper.json").write_text(json.dumps(new, separators=(",", ":")))
     # the momentum account, kept next to the bot's account
