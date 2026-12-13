@@ -250,11 +250,14 @@ def momentum_scores(watch: dict) -> dict:
     return res
 
 
-def step_momentum(state: dict | None, q: dict, scores: dict, now: datetime) -> dict | None:
+def step_momentum(state: dict | None, q: dict, scores: dict, now: datetime, vol: dict | None = None) -> dict | None:
     """Second practice account: hold the 5 strongest past-year stocks, swapping them once a month.
 
     Rebalances on its first run while the stock market is open in each new month: sells what fell out
-    of the top 5 and splits the money evenly into the newcomers. Between rebalances it just holds.
+    of the top 5 and splits the money evenly into the newcomers. Between rebalances it holds, except
+    that each position has the same stop-losses as the bot's account (stop_width / stop_price: 2.5x
+    the stock's daily range under the cost, 6-20%, trailing 1.5x that under the peak). A stopped
+    stock waits 7 days, and its cash waits for the next rebalance.
     """
     now = now.astimezone(ET)
     today, stamp, month = now.strftime("%Y-%m-%d"), now.strftime("%Y-%m-%d %H:%M"), now.strftime("%Y-%m")
@@ -269,9 +272,19 @@ def step_momentum(state: dict | None, q: dict, scores: dict, now: datetime) -> d
                  "day": {"date": today, "start": START_CASH}, "trades": [], "equity": [], "intraday": [],
                  "rules": M, "month": ""}
     P = state["positions"]
+    state.setdefault("benched", {})
+    state["benched"] = {t: d for t, d in state["benched"].items() if d > today}
+
+    def tradable(t):
+        return t in q and (t in CRYPTO or (stocks_trading(now) and q[t][1] == today))
+
     for t, p in P.items():
+        p.setdefault("stop_w", stop_width(t, vol))  # positions bought before stops existed
         if t in q:
             p["px"] = q[t][0]
+            if tradable(t):
+                p["peak"] = max(p.get("peak", p["cost"]), q[t][0])
+        p["stop_px"] = _r(stop_price(p), 4)
     if BENCH in q:
         state["bench"]["px"] = q[BENCH][0]
     eq = state["cash"] + sum(p["qty"] * p["px"] for p in P.values())
@@ -286,7 +299,17 @@ def step_momentum(state: dict | None, q: dict, scores: dict, now: datetime) -> d
         state["trades"].insert(0, rec)
         del state["trades"][300:]
 
-    ranked = sorted((t for t in scores if t in q and (t in CRYPTO or q[t][1] == today)), key=lambda t: (-scores[t], t))
+    for t in list(P):  # stop-losses, checked every run the price can trade
+        p = P[t]
+        if tradable(t) and q[t][0] <= stop_price(p):
+            fill = q[t][0] * (1 - M["slip"])
+            trade(t, "sell", p["qty"], fill, "stop" if fill < p["cost"] else "trail", p["qty"] * (fill - p["cost"]))
+            state["cash"] += p["qty"] * fill
+            del P[t]
+            state["benched"][t] = (now + timedelta(days=RULES["bench_days"])).strftime("%Y-%m-%d")
+
+    ranked = sorted((t for t in scores if t in q and t not in state["benched"] and (t in CRYPTO or q[t][1] == today)),
+                    key=lambda t: (-scores[t], t))
     if live and state.get("month") != month and len(ranked) >= M["top"]:
         top = ranked[:M["top"]]
         for t in [t for t in P if t not in top]:
@@ -301,7 +324,8 @@ def step_momentum(state: dict | None, q: dict, scores: dict, now: datetime) -> d
             fill = q[t][0] * (1 + M["slip"])
             qty = spend / fill
             state["cash"] -= qty * fill
-            P[t] = {"qty": qty, "cost": fill, "px": q[t][0], "peak": q[t][0], "since": today}
+            P[t] = {"qty": qty, "cost": fill, "px": q[t][0], "peak": q[t][0], "since": today, "stop_w": stop_width(t, vol)}
+            P[t]["stop_px"] = _r(stop_price(P[t]), 4)
             trade(t, "buy", qty, fill, f"#{top.index(t) + 1} · past year {scores[t]:+.0%}")
         state["month"] = month
         state["picks"] = [{"t": t, "score": round(scores[t], 4)} for t in top]
@@ -328,7 +352,7 @@ def run(prev_path: Path, out: Path, watch: dict, minute: dict | None, analysis: 
         mstate = json.loads(mprev.read_text())
     except (OSError, ValueError):
         mstate = None
-    mom = step_momentum(mstate, q, momentum_scores(watch), now)
+    mom = step_momentum(mstate, q, momentum_scores(watch), now, atr_pct(watch))
     if mom is not None:
         (out / "paper_momentum.json").write_text(json.dumps(mom, separators=(",", ":")))
     elif mstate is not None and mprev.resolve() != (out / "paper_momentum.json").resolve():

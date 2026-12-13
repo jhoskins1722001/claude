@@ -421,6 +421,25 @@ def test_momentum_practice_account():
     assert "BTC-USD" in s["positions"] and "AMZN" not in s["positions"] and len(s["positions"]) == 5 and s["month"] == "2027-01"
     assert any(x["side"] == "sell" and x["why"] == "left the top 5" for x in s["trades"])
 
+    # mid-month stop-loss: a 12% drop sells (no range data -> 10% stop), the cash waits, the stock is benched
+    vol = {t: 0.01 for t in names}  # calm: 6% stops
+    s = paper.step_momentum(s, q2, sc, datetime(2027, 1, 4, 10, 5, tzinfo=ET), vol)
+    held = sorted(s["positions"])
+    assert all(s["positions"][t]["stop_w"] == 0.10 for t in held)  # bought before vol was passed: default width
+    victim = held[0]
+    q3 = {t: (100.0, "2027-01-12", "10:00") for t in names}
+    q3[victim] = (88.0, "2027-01-12", "10:00")
+    cash0 = s["cash"]
+    s = paper.step_momentum(s, q3, sc, datetime(2027, 1, 12, 10, 0, tzinfo=ET), vol)
+    assert victim not in s["positions"] and s["benched"][victim] == "2027-01-19"
+    assert next(x for x in s["trades"] if x["t"] == victim)["why"] == "stop" and s["cash"] > cash0 + 8_000
+    assert len(s["positions"]) == 4  # no rebuy until the next rebalance
+    # next month: the benched stock is eligible again and the cash goes back in
+    q4 = {t: (100.0, "2027-02-01", "10:00") for t in names}
+    s = paper.step_momentum(s, q4, dict(sc, **{"BTC-USD": 9.9}), datetime(2027, 2, 1, 10, 0, tzinfo=ET), vol)
+    assert len(s["positions"]) == 5 and s["cash"] < 100 and not s["benched"]
+    assert all(p["stop_w"] == 0.06 for t, p in s["positions"].items() if p["since"] == "2027-02-01")
+
 
 def test_pilot_fills_claude_orders_under_the_limits(tmp_path):
     import json

@@ -2038,6 +2038,7 @@ const hdDay = d => new Date(d + 'T12:00:00').toLocaleDateString(undefined, {mont
 function hdLevels(k, p) {  // each portfolio's own exit rules
   if (k === 'claude') return {stop: num(p.stop_px), target: num(p.target_px)};
   if (k === 'bot') return {stop: num(p.stop_px) !== null ? num(p.stop_px) : Math.max(p.cost * .9, (num(p.peak) || p.cost) * .85), target: null};
+  if (k === 'mom') return {stop: num(p.stop_px), target: null};
   return {stop: null, target: null};
 }
 function hdChart(k, p, S, px, L) {
@@ -2066,7 +2067,7 @@ function hdDetail(k, t, p, i, px) {
   const cell = (a, b, c = '') => `<div><span>${a}</span><b class="${c}">${b}</b></div>`;
   const gain = (px - p.cost) * p.qty;
   const bar = L.stop !== null && L.target !== null && L.target > L.stop;
-  const third = L.stop !== null && !bar ? cell('Stop', esc(usd(L.stop))) : k === 'mom' ? cell('Rebalance', esc(D && D.next ? hdDay(D.next) : 'Monthly')) : cell('Weight', eq ? esc(pct(p.qty * px / eq)) : '–');
+  const third = k !== 'mom' && L.stop !== null && !bar ? cell('Stop', esc(usd(L.stop))) : k === 'mom' ? cell('Rebalance', esc(D && D.next ? hdDay(D.next) : 'Monthly')) : cell('Weight', eq ? esc(pct(p.qty * px / eq)) : '–');
   let rng = '';
   if (bar) {
     const f = v => Math.max(0, Math.min(100, (v - L.stop) / (L.target - L.stop) * 100)).toFixed(1);
@@ -2127,7 +2128,7 @@ function paperHtml() {
     <div class="tiles"><div><span>Today</span><b class="${cls(S.day_ret)}">${esc(sg(S.day_ret))}</b></div><div><span>Max drawdown</span><b class="${S.max_dd < 0 ? 'down' : ''}">${esc(sg(S.max_dd))}</b></div></div>
     ${mom ? `<p class="small mute" style="margin:8px 0 0">Next rebalance: ${esc(P.next || 'first market day of next month')}.</p>` : ''}${!mom && P.capped ? '<p class="pp-warn">Daily loss limit reached (−3%). New entries resume next session.</p>' : ''}${!mom && !cl && S.strong_market === false ? '<p class="pp-warn">Risk-off regime (VOO below its 200-day average): maximum 4 positions.</p>' : ''}
     ${holdingsHtml()}
-    ${tr ? `<details class="nums" style="margin-top:0"><summary>Recent activity${S.closed ? ` · ${S.wins}/${S.closed} wins` : ''}</summary><ul class="pp-list">${tr}</ul><p class="small mute" style="margin:10px 0 4px">${cl ? 'Decisions by scheduled Claude sessions at midday and before the close. Each buy carries Claude\'s probability of a gain and its thesis. Limits: 10 positions · 15% per position · 5% cash · stop-loss on every position (8% default, 15% max) · daily loss limit 3%. Simulated.' : mom ? 'Holds the five symbols with the strongest 12-month return (excluding the latest month), equally weighted and rebalanced on the first trading day of each month. Top performer in the Strategy lab backtests. Simulated.' : 'Entry: 1-year probability ≥ 75% · Exit: below 70% · Stop-loss sized to each stock\'s swings (2.5× its daily range, 6–20%) · Trailing stop 1.5× that · Wilder stocks get smaller positions so a stop costs at most 1% of the account · Daily loss limit 3% · Market hours only. Simulated.'}</p></details>` : ''}${cl ? claudeExtras(P) : ''}`;
+    ${tr ? `<details class="nums" style="margin-top:0"><summary>Recent activity${S.closed ? ` · ${S.wins}/${S.closed} wins` : ''}</summary><ul class="pp-list">${tr}</ul><p class="small mute" style="margin:10px 0 4px">${cl ? 'Decisions by scheduled Claude sessions at midday and before the close. Each buy carries Claude\'s probability of a gain and its thesis. Limits: 10 positions · 15% per position · 5% cash · stop-loss on every position (8% default, 15% max) · daily loss limit 3%. Simulated.' : mom ? 'Holds the five symbols with the strongest 12-month return (excluding the latest month), equally weighted and rebalanced on the first trading day of each month. Stop-loss sized to each stock\'s swings (2.5× its daily range, 6–20%), trailing stop 1.5× that; a stopped stock\'s cash waits for the next rebalance. Top performer in the Strategy lab backtests. Simulated.' : 'Entry: 1-year probability ≥ 75% · Exit: below 70% · Stop-loss sized to each stock\'s swings (2.5× its daily range, 6–20%) · Trailing stop 1.5× that · Wilder stocks get smaller positions so a stop costs at most 1% of the account · Daily loss limit 3% · Market hours only. Simulated.'}</p></details>` : ''}${cl ? claudeExtras(P) : ''}`;
 }
 // Claude's portfolio: forecast scorecard, what it has learned, its latest reasoning and the go-live checklist.
 function claudeExtras(P) {
