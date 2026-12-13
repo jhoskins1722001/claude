@@ -21,7 +21,7 @@
 <meta name="apple-mobile-web-app-title" content="Olympus">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>html,body{margin:0}:root{padding:env(safe-area-inset-top,0) 0 0}img{max-width:100%}[hidden]{display:none!important}</style>
-<meta name="build" content="20261213194753">
+<meta name="build" content="20261213194941">
 </head>
 <body>
 <title>Olympus Markets</title>
@@ -1247,25 +1247,42 @@ function compMatch(c, loose) {
   const sfOk = loose || !(x.sqft && c.sf) || Math.abs(c.sf - x.sqft) / x.sqft <= .25;
   return near(c.bd, x.beds, 1) && near(c.ba, x.baths, 1) && sfOk;
 }
+// Street of an address, normalized: "432 Lakebow Court, Lexington" -> "lakebow ct"
+const ST_ABBR = {street: 'st', avenue: 'ave', road: 'rd', drive: 'dr', court: 'ct', lane: 'ln', boulevard: 'blvd', circle: 'cir',
+  place: 'pl', terrace: 'ter', parkway: 'pkwy', trail: 'trl', highway: 'hwy', north: 'n', south: 's', east: 'e', west: 'w'};
+function streetOf(a) {
+  const w = String(a || '').split(',')[0].toLowerCase().replace(/[.#]/g, ' ').split(/\s+/).filter(Boolean);
+  if (w.length && /^\d+[a-z]?(-\d+)?$/.test(w[0])) w.shift();
+  const cut = w.findIndex(t => /^(apt|unit|ste|suite|lot)$/.test(t)); if (cut >= 0) w.length = cut;
+  return w.map(t => ST_ABBR[t] || t).join(' ');
+}
+// 2 = same street AND same bed/bath count, 1 = one of the two, 0 = neither. A bath count missing on either side doesn't break a match.
+function compTier(c) {
+  const x = reIn, st = streetOf(x.addr);
+  const sameSt = !!st && streetOf(c.a) === st;
+  const sameBB = !!x.beds && c.bd === x.beds && (!x.baths || !c.ba || c.ba === x.baths);
+  return (sameSt ? 1 : 0) + (sameBB ? 1 : 0);
+}
+const compAge = c => c.d ? (Date.now() - new Date(c.d.slice(0, 10) + 'T12:00:00')) / 2629800000 : 0;  // months; undated = recent
 function wCalc() {
   const x = reIn, sold = x.comps.filter(c => c.p > 0 && compSold(c));
-  let use = sold.filter(c => compMatch(c)), loose = false;
-  if (use.length < 3 && x.compMode !== 'exact') {  // too few close in size: keep beds/baths, drop the size test
-    const wide = sold.filter(c => compMatch(c, true));
-    if (wide.length > use.length) { use = wide; loose = true; }
-  }
-  // recent sales first: within 12 months if at least 3, else 24 months, else all (flagged); undated comps stay in
-  const ageMo = c => c.d ? (Date.now() - new Date(c.d.slice(0, 10) + 'T12:00:00')) / 2629800000 : 0;
-  let months = 0;
-  for (const m of [12, 24]) { const r = use.filter(c => ageMo(c) <= m); if (r.length >= 3) { use = r; months = m; break; } }
-  const oldest = Math.max(0, ...use.map(ageMo));
+  // best first: both rules + sold in 12 months; either rule in 12; both in 24; either in 24; either at any age
+  const t2 = sold.filter(c => compTier(c) === 2), t1 = sold.filter(c => compTier(c) >= 1);
+  const steps = [[t2, 12, 'same street and same bed/bath, sold in the last 12 months'], [t1, 12, 'same street or same bed/bath, sold in the last 12 months'],
+    [t2, 24, 'same street and same bed/bath, sold in the last 24 months'], [t1, 24, 'same street or same bed/bath, sold in the last 24 months']];
+  let use = [], months = 0, rule = '', fallback = false;
+  for (const [list, m, r] of steps) { const k = list.filter(c => compAge(c) <= m); if (k.length >= 3) { use = k; months = m; rule = r; break; } }
+  if (!use.length && t1.length) { use = t1; rule = 'same street or same bed/bath, older sales included'; }
+  if (!use.length && sold.length) { use = sold.filter(c => compMatch(c, true)); fallback = !!use.length; rule = fallback ? 'similar homes (no same-street or same bed/bath sales)' : ''; }
+  const loose = false;
+  const oldest = Math.max(0, ...use.map(compAge));
   const ppsf = median(use.filter(c => c.sf > 0).map(c => c.p / c.sf));
   const est = ppsf && x.sqft ? ppsf * x.sqft : median(use.map(c => c.p));
   const own = x.wArvOwn && x.wArv > 0;
   const arv = own ? x.wArv : est || x.wArv || x.rcEst || 0;
   const src = own ? 'your number' : est ? `${use.length} comp${use.length === 1 ? '' : 's'}` : x.wArv ? 'your number (no matching comps)' : x.rcEst ? 'RentCast estimate (no matching comps)' : '';
   const mao = arv * x.wRule / 100 - x.wRep, offer = mao - x.wFee;
-  return {use, loose, months, oldest, sold: sold.length, listings: x.comps.filter(c => c.p > 0 && !compSold(c)).length, ppsf, est, arv, src, mao, offer, spread: x.wAsk ? offer - x.wAsk : null};
+  return {use, loose, months, oldest, rule, fallback, sold: sold.length, listings: x.comps.filter(c => c.p > 0 && !compSold(c)).length, ppsf, est, arv, src, mao, offer, spread: x.wAsk ? offer - x.wAsk : null};
 }
 function whArvNote() {
   const W = wCalc();
@@ -1274,10 +1291,10 @@ function whArvNote() {
   const csf = median(W.use.filter(c => c.sf > 0).map(c => c.sf)), sf = reIn.sqft;
   const sizeWarn = W.est && csf && sf && (sf < csf * .75 || sf > csf * 1.33)
     ? `<br><span class="down">Your ${sf.toLocaleString()} sq ft is much ${sf < csf ? 'smaller' : 'larger'} than the comps (about ${Math.round(csf).toLocaleString()}). Check the size: at ${Math.round(csf).toLocaleString()} sq ft the ARV would be ${esc(money(W.ppsf * csf))}.</span>` : '';
-  return W.est ? `ARV from sold comps: <b>${esc(money(W.est))}</b> (${W.use.length} comp${W.use.length === 1 ? '' : 's'}${W.ppsf ? ` · median $${Math.round(W.ppsf)}/sq ft` : ''}${W.loose ? ' · size limit relaxed' : ''}${W.months ? ` · sold in the last ${W.months} months` : ''})${sizeWarn}${!W.months && W.oldest > 24 ? `<br><span class="down">Fewer than 3 sales in the last 2 years, so older sales are included (oldest ${Math.round(W.oldest / 12 * 10) / 10} years). Prices may have moved since; add recent sold comps if you can.</span>` : ''}`
+  return W.est ? `ARV from sold comps: <b>${esc(money(W.est))}</b> (${W.use.length} comp${W.use.length === 1 ? '' : 's'}${W.ppsf ? ` · median $${Math.round(W.ppsf)}/sq ft` : ''})<br><span class="${W.months === 12 && !W.fallback ? 'mute' : 'down'}">Comps: ${esc(W.rule)}.</span>${sizeWarn}${!W.months && W.oldest > 24 ? `<br><span class="down">Fewer than 3 sales in the last 2 years, so older sales are included (oldest ${Math.round(W.oldest / 12 * 10) / 10} years). Prices may have moved since; add recent sold comps if you can.</span>` : ''}`
     : W.arv ? `No matching comps, so ARV uses ${esc(W.src)}: <b>${esc(money(W.arv))}</b>`
     : found && !W.sold ? `Only active listings so far (${W.listings}); ARV uses sold comps only. Add sold comps from Zillow or Redfin ("Sold" filter) under Comps → Add a sold comp, or turn on "Use my own ARV".`
-    : found ? 'Sold comps were found but none are within 1 bed and 1 bath of this property. Check its beds and baths, or turn on "Use my own ARV".'
+    : found ? 'Sold comps were found, but none are on the same street or have the same bed/bath count. Check the beds and baths, add sold comps from this street, or turn on "Use my own ARV".'
     : 'No comps yet: enter the full address to look them up, or turn on "Use my own ARV".';
 }
 function wholesaleFormHtml() {
@@ -1289,9 +1306,9 @@ function wholesaleFormHtml() {
 }
 function compsHtml(W) {
   const x = reIn;
-  return `${rcHtml()}<div class="row"><h3 style="margin:0">Comps</h3><span class="range" data-cm role="group" aria-label="Match"><button type="button" data-m="exact" aria-pressed="${x.compMode === 'exact'}">Same bd/ba</button><button type="button" data-m="close" aria-pressed="${x.compMode === 'close'}">Close</button></span></div>
-    <p class="mute small" style="margin:6px 0 0">${x.beds || x.baths ? `Subject ${x.beds || '?'} bd / ${x.baths || '?'} ba${x.sqft ? ' / ' + x.sqft.toLocaleString() + ' sq ft' : ''}. ${x.compMode === 'exact' ? 'Same beds and baths.' : wCalc().loose ? 'Within 1 bed and 1 bath; size limit relaxed because fewer than 3 comps are within 25% of its size.' : 'Within 1 bed, 1 bath and 25% size.'} Missing details don't rule a comp out. Only sold comps count toward ARV; listings for sale are shown greyed out for reference.` : 'Add the subject\'s beds and baths to filter comps.'}</p>
-    <ul class="re-comps">${x.comps.map((c, i) => `<li class="${wCalc().use.includes(c) ? '' : 'off'}"><span><b>${esc(c.a || 'Comp ' + (i + 1))}</b><em>${c.bd} bd · ${c.ba} ba${c.sf ? ' · ' + c.sf.toLocaleString() + ' sf' : ''}${c.mi ? ' · ' + c.mi + ' mi' : ''}${c.d ? ' · ' + esc(c.d) : ''}${c.st ? ' · ' + (c.st === 'Inactive' ? 'off market' : c.st === 'Active' ? 'for sale' : esc(c.st.toLowerCase())) : ''}</em>${c.ls ? `<em class="ink">Last sold ${esc(money(c.ls))} · ${esc(shortDate(c.lsd))}</em>` : c.lsn ? '<em>No recorded sale</em>' : ''}${c.a ? homeLinks(c.a) : ''}</span><span><b>${esc(money(c.p))}</b>${c.sf ? `<em>$${Math.round(c.p / c.sf)}/sf</em>` : ''}</span><button type="button" data-cdel="${i}" aria-label="Remove comp">×</button></li>`).join('') || '<li class="mute small">No comps yet.</li>'}</ul>
+  return `${rcHtml()}<div class="row"><h3 style="margin:0">Comps</h3></div>
+    <p class="mute small" style="margin:6px 0 0">${x.beds || x.baths ? `Subject ${x.beds || '?'} bd / ${x.baths || '?'} ba${x.sqft ? ' / ' + x.sqft.toLocaleString() + ' sq ft' : ''}. ARV uses recently sold comps on the same street and/or with the same bed/bath count, best matches first. Listings for sale and other homes are shown greyed out.` : 'Add the subject\'s beds and baths to filter comps.'}</p>
+    <ul class="re-comps">${x.comps.map((c, i) => `<li class="${wCalc().use.includes(c) ? '' : 'off'}"><span><b>${esc(c.a || 'Comp ' + (i + 1))}</b>${compSold(c) && compTier(c) ? `<em class="ink">${compTier(c) === 2 ? 'Same street · same bd/ba' : streetOf(c.a) === streetOf(reIn.addr) ? 'Same street' : 'Same bd/ba'}</em>` : ''}<em>${c.bd} bd · ${c.ba} ba${c.sf ? ' · ' + c.sf.toLocaleString() + ' sf' : ''}${c.mi ? ' · ' + c.mi + ' mi' : ''}${c.d ? ' · ' + esc(c.d) : ''}${c.st ? ' · ' + (c.st === 'Inactive' ? 'off market' : c.st === 'Active' ? 'for sale' : esc(c.st.toLowerCase())) : ''}</em>${c.ls ? `<em class="ink">Last sold ${esc(money(c.ls))} · ${esc(shortDate(c.lsd))}</em>` : c.lsn ? '<em>No recorded sale</em>' : ''}${c.a ? homeLinks(c.a) : ''}</span><span><b>${esc(money(c.p))}</b>${c.sf ? `<em>$${Math.round(c.p / c.sf)}/sf</em>` : ''}</span><button type="button" data-cdel="${i}" aria-label="Remove comp">×</button></li>`).join('') || '<li class="mute small">No comps yet.</li>'}</ul>
     <details class="nums"><summary>Add a sold comp</summary><div class="re-grid" id="compAdd">
       <label class="full">Address<input type="text" data-c="a" maxlength="80" placeholder="45 Elm St"></label>
       <label>Beds<input type="number" inputmode="decimal" data-c="bd"></label><label>Baths<input type="number" inputmode="decimal" step="0.5" data-c="ba"></label>
