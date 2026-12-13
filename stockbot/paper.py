@@ -7,8 +7,12 @@ trading in and out on short-term calls.
   Buy   1-year odds >= 75% and 1-month odds >= 55%, strongest 1-year odds first;
         11% of the account each, up to 8 positions (4 while VOO is below its 200-day average);
         at least 12% always stays in cash.
-  Sell  1-year odds < 70% or 1-month odds < 52%; stop-loss 10% under the buy price;
-        trailing stop 15% under the highest price since buying.
+        A stock that swings a lot gets a smaller slice, so that hitting its stop-loss costs at most
+        1% of the account.
+  Sell  1-year odds < 70% or 1-month odds < 52%. Stop-loss sized to each stock's normal swings:
+        2.5x its average daily range (14-day ATR) under the buy price, never tighter than 6% or wider
+        than 20% (10% when there's no range data). Trailing stop 1.5x that width under the highest
+        price since buying. A calm stock like BRK-B gets a ~6% stop, a wild one like TSLA ~12%.
   Caps  down 3% on the day: no new buys until tomorrow. After a stop, that stock waits 7 days.
   Hours stocks trade 9:30 AM-4:00 PM Eastern on market days only; Bitcoin around the clock.
   Costs 0.05% per trade for slippage. Fractional shares.
@@ -28,7 +32,8 @@ START_CASH = 100_000.0
 RULES = {
     "buy_year": 0.75, "buy_month": 0.55, "sell_year": 0.70, "sell_month": 0.52,
     "size": 0.11, "max_pos": 8, "max_pos_weak": 4, "cash_floor": 0.12,
-    "stop": 0.10, "trail": 0.15, "day_cap": 0.03, "bench_days": 7, "slip": 0.0005,
+    "stop_atr": 2.5, "stop_min": 0.06, "stop_max": 0.20, "stop_default": 0.10, "trail_x": 1.5,
+    "risk": 0.01, "day_cap": 0.03, "bench_days": 7, "slip": 0.0005,
 }
 CRYPTO = {"BTC-USD"}
 BENCH = "VOO"
@@ -64,6 +69,35 @@ def odds(analysis: dict) -> dict:
     return res
 
 
+def atr_pct(watch: dict, n: int = 14) -> dict:
+    """{t: average true range over the last n days as a fraction of the last close}."""
+    res = {}
+    for it in (watch or {}).get("items", []):
+        h, l, c = it.get("h") or [], it.get("l") or [], it.get("c") or []
+        if min(len(h), len(l), len(c)) <= n or not c[-1]:
+            continue
+        try:
+            tr = [max(h[k] - l[k], abs(h[k] - c[k - 1]), abs(l[k] - c[k - 1])) for k in range(len(c) - n, len(c))]
+        except TypeError:  # a missing bar
+            continue
+        res[it["ticker"]] = sum(tr) / n / c[-1]
+    return res
+
+
+def stop_width(t: str, vol: dict | None) -> float:
+    """How far under the buy price the stop-loss sits for this stock."""
+    R, a = RULES, (vol or {}).get(t)
+    if not a or a <= 0:
+        return R["stop_default"]
+    return round(min(R["stop_max"], max(R["stop_min"], R["stop_atr"] * a)), 4)
+
+
+def stop_price(p: dict) -> float:
+    """The higher of the stop-loss under the cost and the trailing stop under the peak."""
+    w = p.get("stop_w", RULES["stop_default"])
+    return max(p["cost"] * (1 - w), p.get("peak", p["cost"]) * (1 - min(0.30, RULES["trail_x"] * w)))
+
+
 def above_200(watch: dict, px: float | None) -> bool:
     it = next((i for i in (watch or {}).get("items", []) if i["ticker"] == BENCH), None)
     if not it or len(it.get("c", [])) < 200 or px is None:
@@ -75,7 +109,8 @@ def _r(x, n=2):
     return round(float(x), n)
 
 
-def step(state: dict | None, q: dict, od: dict, now: datetime, strong_market: bool = True) -> dict | None:
+def step(state: dict | None, q: dict, od: dict, now: datetime, strong_market: bool = True,
+         vol: dict | None = None) -> dict | None:
     """Advance the account one run: mark to market, sell, buy, record. Returns the new state."""
     now = now.astimezone(ET)
     today = now.strftime("%Y-%m-%d")
@@ -97,12 +132,15 @@ def step(state: dict | None, q: dict, od: dict, now: datetime, strong_market: bo
                  "bench": {"t": BENCH, "qty": START_CASH / (px * (1 + R["slip"])), "px": px},
                  "day": {"date": today, "start": START_CASH}, "benched": {}, "trades": [],
                  "equity": [], "intraday": [], "rules": R}
+    state["rules"] = R
     P = state["positions"]
     for t, p in P.items():
+        p.setdefault("stop_w", stop_width(t, vol))  # positions bought under the old flat 10% rule
         if t in q:
             p["px"] = q[t][0]
             if tradable(t):
                 p["peak"] = max(p.get("peak", p["cost"]), q[t][0])
+        p["stop_px"] = _r(stop_price(p), 4)
     if BENCH in q:
         state["bench"]["px"] = q[BENCH][0]
 
@@ -129,10 +167,8 @@ def step(state: dict | None, q: dict, od: dict, now: datetime, strong_market: bo
             continue
         p, px = P[t], q[t][0]
         why = None
-        if px <= p["cost"] * (1 - R["stop"]):
-            why = "stop"
-        elif px <= p["peak"] * (1 - R["trail"]):
-            why = "trail"
+        if px <= stop_price(p):
+            why = "stop" if px < p["cost"] else "trail"
         elif t in od and (od[t][0] < R["sell_year"] or od[t][1] < R["sell_month"]):
             why = "odds"
         if why:
@@ -158,13 +194,15 @@ def step(state: dict | None, q: dict, od: dict, now: datetime, strong_market: bo
         for t in picks:
             if len(P) >= limit:
                 break
-            spend = min(R["size"] * eq, state["cash"] - R["cash_floor"] * eq)
+            w = stop_width(t, vol)
+            spend = min(R["size"] * eq, R["risk"] * eq / w, state["cash"] - R["cash_floor"] * eq)
             if spend < 0.02 * eq:
                 break
             fill = q[t][0] * (1 + R["slip"])
             qty = spend / fill
             state["cash"] -= qty * fill
-            P[t] = {"qty": qty, "cost": fill, "px": q[t][0], "peak": q[t][0], "since": today}
+            P[t] = {"qty": qty, "cost": fill, "px": q[t][0], "peak": q[t][0], "since": today, "stop_w": w}
+            P[t]["stop_px"] = _r(stop_price(P[t]), 4)
             trade(t, "buy", qty, fill, f"1Y {od[t][0]:.0%} · 1M {od[t][1]:.0%}")
 
     return _record(state, now, {"strong_market": strong_market})
@@ -281,7 +319,7 @@ def run(prev_path: Path, out: Path, watch: dict, minute: dict | None, analysis: 
         state = None
     q = quotes(watch, minute)
     now = now or datetime.now(ET)
-    new = step(state, q, odds(analysis), now, above_200(watch, q.get(BENCH, (None,))[0]))
+    new = step(state, q, odds(analysis), now, above_200(watch, q.get(BENCH, (None,))[0]), atr_pct(watch))
     if new is not None:
         (out / "paper.json").write_text(json.dumps(new, separators=(",", ":")))
     # the momentum account, kept next to the bot's account

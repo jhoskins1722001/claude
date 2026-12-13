@@ -294,6 +294,52 @@ def test_paper_account_rules():
     assert s["day"]["date"] == "2026-12-03" and not s["capped"]
 
 
+def test_paper_stops_fit_each_stocks_swings():
+    from datetime import datetime
+    from stockbot import paper
+
+    ET = paper.ET
+    day = "2026-12-02"
+    # calm stock (1% daily range), wild stock (5%), and one with no range data
+    def bars(rng):
+        return {"h": [100 + rng / 2] * 20, "l": [100 - rng / 2] * 20, "c": [100.0] * 20}
+    watch = {"items": [{"ticker": "CALM", **bars(1.0)}, {"ticker": "WILD", **bars(5.0)}]}
+    vol = paper.atr_pct(watch)
+    assert abs(vol["CALM"] - 0.01) < 1e-9 and abs(vol["WILD"] - 0.05) < 1e-9
+    assert paper.stop_width("CALM", vol) == 0.06    # 2.5% floored at 6%
+    assert paper.stop_width("WILD", vol) == 0.125   # 2.5 x 5%
+    assert paper.stop_width("NONE", vol) == 0.10    # no data: the old 10%
+    assert paper.stop_width("HUGE", {"HUGE": 0.2}) == 0.20  # capped at 20%
+
+    od = {"VOO": (0.80, 0.6), "CALM": (0.79, 0.6), "WILD": (0.78, 0.6)}
+    q = {t: (100.0, day, "10:00") for t in od}
+    s = paper.step(None, q, od, datetime(2026, 12, 2, 10, 0, tzinfo=ET), vol=vol)
+    P = s["positions"]
+    # the wild stock gets a smaller slice so its stop costs ~1% of the account; the calm one is capped at 11%
+    assert abs(P["WILD"]["qty"] * P["WILD"]["px"] - 8_000) < 50
+    assert abs(P["CALM"]["qty"] * P["CALM"]["px"] - 11_000) < 50
+    assert abs(P["CALM"]["stop_px"] - 94.05) < 0.1 and abs(P["WILD"]["stop_px"] - 87.54) < 0.1
+
+    # an 8% drop sells the calm stock but is normal noise for the wild one
+    s = paper.step(s, dict(q, CALM=(92.0, day, "11:00"), WILD=(92.0, day, "11:00")), od,
+                   datetime(2026, 12, 2, 11, 0, tzinfo=ET), vol=vol)
+    assert "CALM" not in s["positions"] and "WILD" in s["positions"]
+    assert next(x for x in s["trades"] if x["t"] == "CALM")["why"] == "stop"
+
+    # after a run-up the trailing stop (1.5 x width) locks in a gain and is labelled "trail"
+    s = paper.step(s, dict(q, WILD=(130.0, day, "12:00")), od, datetime(2026, 12, 2, 12, 0, tzinfo=ET), vol=vol)
+    assert abs(s["positions"]["WILD"]["stop_px"] - 130 * (1 - 0.1875)) < 0.1
+    s = paper.step(s, dict(q, WILD=(105.0, day, "13:00")), od, datetime(2026, 12, 2, 13, 0, tzinfo=ET), vol=vol)
+    sell = next(x for x in s["trades"] if x["t"] == "WILD" and x["side"] == "sell")
+    assert sell["why"] == "trail" and sell["pl"] > 0
+
+    # positions opened under the old flat rule pick up a width on the next run
+    old = {"qty": 1.0, "cost": 100.0, "px": 100.0, "peak": 100.0, "since": day}
+    s2 = paper.step(dict(s, positions={"CALM": dict(old)}, benched={}), dict(q, CALM=(97.0, day, "14:00")), od,
+                    datetime(2026, 12, 2, 14, 0, tzinfo=ET), vol=vol)
+    assert s2["positions"]["CALM"]["stop_w"] == 0.06
+
+
 def test_paper_quotes_prefer_fresh_minutes():
     from stockbot import paper
 
