@@ -21,7 +21,7 @@
 <meta name="apple-mobile-web-app-title" content="Olympus">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>html,body{margin:0}:root{padding:env(safe-area-inset-top,0) 0 0}img{max-width:100%}[hidden]{display:none!important}</style>
-<meta name="build" content="20261213195347">
+<meta name="build" content="20261213195749">
 </head>
 <body>
 <title>Olympus Markets</title>
@@ -71,7 +71,7 @@ header .wrap{display:flex;align-items:center;gap:10px;min-height:58px}
 .brandmark{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
 .brandmark{background:none;border:0;padding:0;font:inherit;cursor:pointer;text-align:left}
 .site-pick{position:relative}
-body.re-site .status,body.re-site #liveRefresh{display:none}bodybody.re-site #setBtn{margin-left:auto}
+body.re-site .status,body.re-site #liveRefresh{display:none}body.re-site #setBtn{margin-left:auto}
 .brandmark .em{width:38px;height:38px;flex:none}
 .brandmark .wm{height:21px;width:auto;display:block}
 .brandmark .sub{display:block;font-size:10.5px;letter-spacing:.18em;color:var(--mute);margin-top:2px;text-transform:uppercase}
@@ -493,6 +493,23 @@ footer{font-size:12px;line-height:1.5;opacity:.85}
 
 .rc-lim{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:8px;align-items:end;margin-top:12px}
 .rc-lim label{font-size:12px}.rc-lim input{min-height:40px;padding:6px 10px}.rc-lim button{min-height:40px}
+
+/* comps list: clean cards, used comps first, the rest folded away */
+.cp-h{margin:14px 0 0;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.re-comps.cp-list li{display:grid;grid-template-columns:minmax(0,1fr) 28px;gap:3px 6px;align-items:start;padding:12px 0}
+.cp-list li>div{grid-column:1}
+.cp-list li>button{grid-column:2;grid-row:1/span 3;align-self:center;font-size:20px}
+.cp-top{display:flex;justify-content:space-between;gap:10px;font-size:15px;line-height:1.3}
+.cp-top b:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cp-p{flex:none;font-variant-numeric:tabular-nums}
+.cp-mid{font-size:13px;color:var(--mute)}
+.cp-bot{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:3px;font-size:12px}
+.cp-chip{padding:2px 8px;border-radius:999px;background:var(--hover);color:var(--mute);font-weight:600}
+.cp-chip.ok{color:var(--ink)}.cp-chip.warn{color:var(--down)}
+.cp-bot a{margin-left:auto;color:var(--ink);font-weight:700;font-size:13px;text-decoration:none}
+.cp-bot a::after{content:" ↗"}
+.cp-more{margin-top:6px}.cp-more summary{cursor:pointer;padding:12px 0 4px;font-size:14px;font-weight:600;color:var(--mute)}
+.cp-more .cp-list li.off{opacity:.6}
 </style>
 
 <div id="splash" role="presentation" aria-hidden="true">
@@ -967,7 +984,7 @@ const reStd = o => Object.assign(o, {wRule: ruleClamp(o.wRule), points: 0, incOn
 function reLoad(v) {
   const o = JSON.parse(JSON.stringify(RE_DEF));
   if (v && typeof v === 'object') Object.keys(RE_DEF).forEach(k => {
-    if (k === 'comps') { if (Array.isArray(v.comps)) o.comps = v.comps.filter(c => c && typeof c === 'object').slice(0, 40).map(c => ({a: String(c.a || '').slice(0, 80), bd: +c.bd || 0, ba: +c.ba || 0, sf: +c.sf || 0, p: +c.p || 0, d: String(c.d || '').slice(0, 10), mi: +c.mi || 0, st: String(c.st || '').slice(0, 12), src: c.src === 'rc' ? 'rc' : '', ls: +c.ls || 0, lsd: String(c.lsd || '').slice(0, 10), lsn: c.lsn ? 1 : 0})); }
+    if (k === 'comps') { if (Array.isArray(v.comps)) o.comps = v.comps.filter(c => c && typeof c === 'object').slice(0, 40).map(c => ({a: String(c.a || '').slice(0, 80), bd: +c.bd || 0, ba: +c.ba || 0, sf: +c.sf || 0, p: +c.p || 0, d: String(c.d || '').slice(0, 10), mi: +c.mi || 0, st: String(c.st || '').slice(0, 12), pt: String(c.pt || '').slice(0, 24), src: c.src === 'rc' ? 'rc' : '', ls: +c.ls || 0, lsd: String(c.lsd || '').slice(0, 10), lsn: c.lsn ? 1 : 0})); }
     else if (k === 'lsHist') { if (Array.isArray(v.lsHist)) o.lsHist = v.lsHist.filter(h => Array.isArray(h) && typeof h[0] === 'string' && Number.isFinite(+h[1])).slice(0, 12).map(h => [h[0].slice(0, 10), +h[1]]); }
     else if (RE_TEXT.has(k)) { if (typeof v[k] === 'string') o[k] = v[k].slice(0, k === 'photo' ? 400000 : 400); }
     else if (Number.isFinite(+v[k])) o[k] = +v[k];
@@ -1236,6 +1253,7 @@ $('reYrIn').addEventListener('input', e => { e.stopPropagation(); reYear = +e.ta
 const median = a => { const s = a.slice().sort((p, q) => p - q), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null; };
 // Sold comps only: anything you add yourself, RentCast comps that went off market ("Inactive", usually sold,
 // priced at the last list price), or marked Sold. Active listings show for reference but never set the ARV.
+const compHome = c => !/land|lot/i.test(c.pt || '') && !(c.src === 'rc' && !c.bd && !c.ba && !c.sf);
 const compSold = c => c.src !== 'rc' || /inactive|sold|off/i.test(c.st || '');
 // A detail missing on either side (0 = not reported, common in public data) never rules a comp out.
 // Size: within 25%; `loose` drops the size test (used when fewer than 3 comps are that close in size).
@@ -1277,7 +1295,7 @@ function compTag(c) {  // why a comp counts (or not), shown under its address
 const compAge = c => c.d ? (Date.now() - new Date(c.d.slice(0, 10) + 'T12:00:00')) / 2629800000 : 0;  // months; undated = recent
 const COMP_MAX_MI = 1;  // preferred radius; widened to the nearest real comps when fewer than 3 qualify inside it
 function wCalc() {
-  const x = reIn, sold = x.comps.filter(c => c.p > 0 && compSold(c));
+  const x = reIn, sold = x.comps.filter(c => c.p > 0 && compSold(c) && compHome(c));
   // Similar = beds, baths and size like the subject (a detail missing on either side never rules a comp out).
   // Order: most recent (12, then 24 months) -> closest (1 mile, 2, any) -> closest match (exact, then similar); first group of 3+ wins.
   const nr = (a, b, d) => !a || !b || Math.abs(a - b) <= d;
@@ -1326,8 +1344,8 @@ function wholesaleFormHtml() {
 function compsHtml(W) {
   const x = reIn;
   return `${rcHtml()}<div class="row"><h3 style="margin:0">Comps</h3></div>
-    <p class="mute small" style="margin:6px 0 0">${x.beds || x.baths ? `Subject ${x.beds || '?'} bd / ${x.baths || '?'} ba${x.sqft ? ' / ' + x.sqft.toLocaleString() + ' sq ft' : ''}. ARV uses recently sold comps with similar beds, baths and size: most recent first, then closest (within ${COMP_MAX_MI} mile when there are at least 3), then closest match. Listings for sale and homes not used are greyed out.` : 'Add the subject\'s beds and baths to filter comps.'}</p>
-    <ul class="re-comps">${x.comps.map((c, i) => `<li class="${wCalc().use.includes(c) ? '' : 'off'}"><span><b>${esc(c.a || 'Comp ' + (i + 1))}</b>${compTag(c)}<em>${c.bd} bd · ${c.ba} ba${c.sf ? ' · ' + c.sf.toLocaleString() + ' sf' : ''}${c.mi ? ' · ' + c.mi + ' mi' : ''}${c.d ? ' · ' + esc(c.d) : ''}${c.st ? ' · ' + (c.st === 'Inactive' ? 'off market' : c.st === 'Active' ? 'for sale' : esc(c.st.toLowerCase())) : ''}</em>${c.ls ? `<em class="ink">Last sold ${esc(money(c.ls))} · ${esc(shortDate(c.lsd))}</em>` : c.lsn ? '<em>No recorded sale</em>' : ''}${c.a ? homeLinks(c.a) : ''}</span><span><b>${esc(money(c.p))}</b>${c.sf ? `<em>$${Math.round(c.p / c.sf)}/sf</em>` : ''}</span><button type="button" data-cdel="${i}" aria-label="Remove comp">×</button></li>`).join('') || '<li class="mute small">No comps yet.</li>'}</ul>
+    <p class="mute small" style="margin:6px 0 0">${x.beds || x.baths || x.sqft ? `This home: ${[x.beds && x.beds + ' bd', x.baths && x.baths + ' ba', x.sqft && x.sqft.toLocaleString() + ' sq ft'].filter(Boolean).join(' · ')}. Comps are recently sold homes like it, nearest first.` : "Add this home's beds, baths and size to pick comps."}</p>
+    ${compListHtml()}
     <details class="nums"><summary>Add a sold comp</summary><div class="re-grid" id="compAdd">
       <label class="full">Address<input type="text" data-c="a" maxlength="80" placeholder="45 Elm St"></label>
       <label>Beds<input type="number" inputmode="decimal" data-c="bd"></label><label>Baths<input type="number" inputmode="decimal" step="0.5" data-c="ba"></label>
@@ -1337,6 +1355,31 @@ function compsHtml(W) {
     ${W.use.length ? `<p class="small" style="margin:10px 0 0"><b>${W.use.length}</b> matching · median ${W.ppsf ? '$' + Math.round(W.ppsf) + '/sf' : money(W.est)} · ARV estimate <b>${esc(money(W.est))}</b></p>` : ''}`;
 }
 
+function compCard(c, used) {
+  const x = reIn, i = x.comps.indexOf(c), street = String(c.a || '').split(',')[0] || 'Comp ' + (i + 1);
+  const facts = [c.bd && c.bd + ' bd', c.ba && c.ba + ' ba', c.sf && c.sf.toLocaleString() + ' sq ft', c.sf && '$' + Math.round(c.p / c.sf) + '/sq ft'].filter(Boolean).join(' · ');
+  const sold = compSold(c), when = c.d ? shortDate(c.d) : '';
+  const chips = [];
+  if (!sold) chips.push(['For sale', 'warn']);
+  else chips.push([(c.src === 'rc' ? 'Off market' : 'Sold') + (when ? ' ' + when : ''), '']);
+  if (c.mi) chips.push([c.mi + ' mi', c.mi > COMP_MAX_MI ? 'warn' : '']);
+  if (used) {
+    if (streetOf(x.addr) && streetOf(c.a) === streetOf(x.addr)) chips.push(['Same street', 'ok']);
+    if (x.beds && c.bd) chips.push([c.bd === x.beds && (!x.baths || !c.ba || c.ba === x.baths) ? 'Same bd/ba' : 'Similar bd/ba', 'ok']);
+    if (x.sqft && c.sf) { const d = Math.round((c.sf - x.sqft) / x.sqft * 100); chips.push([d === 0 ? 'Same size' : `${d > 0 ? '+' : ''}${d}% size`, Math.abs(d) > 25 ? 'warn' : 'ok']); }
+  } else if (sold) chips.push([!compHome(c) ? 'Lot / no details' : c.mi > COMP_MAX_MI ? 'Too far' : 'Not similar', 'warn']);
+  const z = 'https://www.zillow.com/homes/' + encodeURIComponent(String(c.a || '').replace(/[#,]/g, ' ').trim().replace(/\s+/g, '-')) + '_rb/';
+  return `<li class="${used ? '' : 'off'}"><div class="cp-top"><b>${esc(street)}</b><b class="cp-p">${esc(money(c.p))}</b></div>
+    ${facts ? `<div class="cp-mid">${esc(facts)}</div>` : ''}
+    <div class="cp-bot">${chips.map(([t, k]) => `<span class="cp-chip ${k}">${esc(t)}</span>`).join('')}${c.a ? `<a href="${esc(z)}" target="_blank" rel="noopener">View</a>` : ''}</div>
+    <button type="button" data-cdel="${i}" aria-label="Remove comp">×</button></li>`;
+}
+function compListHtml() {
+  const x = reIn, W = wCalc(), used = x.comps.filter(c => W.use.includes(c)), rest = x.comps.filter(c => !W.use.includes(c));
+  if (!x.comps.length) return '<p class="mute small" style="margin:10px 0 0">No comps yet.</p>';
+  return `<h4 class="cp-h">Used for ARV · ${used.length}</h4><ul class="re-comps cp-list">${used.map(c => compCard(c, true)).join('') || '<li class="mute small">None match yet.</li>'}</ul>
+    ${rest.length ? `<details class="cp-more"><summary>Other nearby homes · ${rest.length} not used</summary><ul class="re-comps cp-list">${rest.map(c => compCard(c, false)).join('')}</ul></details>` : ''}`;
+}
 /* render + events */
 let reBuilt = '';
 function renderRE(force) {
@@ -1460,7 +1503,7 @@ function rcSlim(d) {  // keep only what the app uses
   const sp = d.subjectProperty || {}, pick = (o, ks) => Object.fromEntries(ks.filter(k => o[k] != null).map(k => [k, o[k]]));
   return {price: d.price, priceRangeLow: d.priceRangeLow, priceRangeHigh: d.priceRangeHigh,
     subjectProperty: pick(sp, ['bedrooms', 'bathrooms', 'squareFootage', 'yearBuilt', 'lastSalePrice', 'lastSaleDate']),
-    comparables: (Array.isArray(d.comparables) ? d.comparables : []).slice(0, 25).map(c => pick(c || {}, ['formattedAddress', 'addressLine1', 'bedrooms', 'bathrooms', 'squareFootage', 'price', 'removedDate', 'lastSeenDate', 'listedDate', 'distance', 'status']))};
+    comparables: (Array.isArray(d.comparables) ? d.comparables : []).slice(0, 25).map(c => pick(c || {}, ['formattedAddress', 'addressLine1', 'propertyType', 'bedrooms', 'bathrooms', 'squareFootage', 'price', 'removedDate', 'lastSeenDate', 'listedDate', 'distance', 'status']))};
 }
 function rcApply(d, addr) {
   const x = reIn, sp = d.subjectProperty || {};
@@ -1468,7 +1511,7 @@ function rcApply(d, addr) {
   x.rcEst = +d.price || 0; x.rcLow = +d.priceRangeLow || 0; x.rcHigh = +d.priceRangeHigh || 0;
   const found = (d.comparables || []).filter(c => c && +c.price > 0).map(c => ({
     a: String(c.formattedAddress || c.addressLine1 || '').slice(0, 80), bd: +c.bedrooms || 0, ba: +c.bathrooms || 0, sf: +c.squareFootage || 0, p: +c.price,
-    d: String(c.removedDate || c.lastSeenDate || c.listedDate || '').slice(0, 10), mi: Math.round((+c.distance || 0) * 100) / 100, st: String(c.status || '').slice(0, 12), src: 'rc'}));
+    d: String(c.removedDate || c.lastSeenDate || c.listedDate || '').slice(0, 10), mi: Math.round((+c.distance || 0) * 100) / 100, st: String(c.status || '').slice(0, 12), pt: String(c.propertyType || '').slice(0, 24), src: 'rc'}));
   x.comps = [...found, ...x.comps.filter(c => c.src !== 'rc')].slice(0, 40);
   if (sp.lastSalePrice != null || sp.lastSaleDate != null) { x.lsP = +sp.lastSalePrice || 0; x.lsD = String(sp.lastSaleDate || '').slice(0, 10); x.lsHist = []; x.lsFor = x.addr.trim(); }
   x.autoFor = rcKeyOf(addr);
