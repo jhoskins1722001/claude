@@ -40,19 +40,41 @@ def yahoo(sym: str) -> str:
 def fetch_wiki() -> tuple[pd.DataFrame, pd.DataFrame]:
     req = urllib.request.Request(WIKI, headers={"User-Agent": UA})
     html = urllib.request.urlopen(req, timeout=60).read().decode("utf-8")
-    tables = pd.read_html(io.StringIO(html))
-    return tables[0], tables[1]
+    tables = [_flat(t) for t in pd.read_html(io.StringIO(html))]
+    cur = next(t for t in tables if any(c.lower() in ("symbol", "ticker") for c in t.columns))
+    chg = next((t for t in tables if any("removed" in c.lower() for c in t.columns)
+                and any("added" in c.lower() for c in t.columns)), None)
+    if chg is None:
+        raise SystemExit("no changes table found; tables: " + " | ".join(str(list(t.columns)) for t in tables))
+    print("changes table columns:", list(chg.columns), "rows:", len(chg), flush=True)
+    return cur, chg
+
+
+def _flat(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.copy()
+    if isinstance(df.columns, pd.MultiIndex):
+        cols = []
+        for c in df.columns:
+            parts = [str(x) for x in c if "Unnamed" not in str(x)]
+            parts = [x for i, x in enumerate(parts) if x not in parts[:i]]
+            cols.append(" ".join(parts).strip())
+        df.columns = cols
+    else:
+        df.columns = [str(c) for c in df.columns]
+    return df
 
 
 def parse_changes(changes: pd.DataFrame) -> list[tuple[pd.Timestamp, str | None, str | None]]:
     """[(date, added, removed)] from Wikipedia's 'Selected changes' table (two-row header)."""
-    df = changes.copy()
-    if isinstance(df.columns, pd.MultiIndex):
-        df.columns = [" ".join(str(x) for x in c if "Unnamed" not in str(x)).strip() for c in df.columns]
+    df = _flat(changes)
     col = {c.lower(): c for c in df.columns}
-    date_c = next(c for k, c in col.items() if k.startswith("date") or k.startswith("effective"))
-    add_c = next(c for k, c in col.items() if "added" in k and "ticker" in k)
-    rem_c = next(c for k, c in col.items() if "removed" in k and "ticker" in k)
+    date_c = next((c for k, c in col.items() if "date" in k or "effective" in k), df.columns[0])
+
+    def tick(side):
+        return next((c for k, c in col.items() if side in k and ("ticker" in k or "symbol" in k)),
+                    next(c for k, c in col.items() if side in k))
+    add_c, rem_c = tick("added"), tick("removed")
+    print("using columns:", date_c, "|", add_c, "|", rem_c, flush=True)
     out = []
     for _, r in df.iterrows():
         d = pd.to_datetime(str(r[date_c]), errors="coerce")
