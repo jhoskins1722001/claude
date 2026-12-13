@@ -21,7 +21,7 @@
 <meta name="apple-mobile-web-app-title" content="Olympus">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>html,body{margin:0}:root{padding:env(safe-area-inset-top,0) 0 0}img{max-width:100%}[hidden]{display:none!important}</style>
-<meta name="build" content="20261213192411">
+<meta name="build" content="20261213192537">
 </head>
 <body>
 <title>Olympus Markets</title>
@@ -1349,23 +1349,31 @@ function rcHtml() {
     ${rcMsg ? `<p class="small ${/^Found/.test(rcMsg) ? 'mute' : 'down'}" style="margin:0 0 6px">${esc(rcMsg)}</p>` : ''}
     <p class="small ${lim - n <= 3 ? 'down' : 'mute'}" style="margin:0 0 10px">${n} of ${lim} lookups used · resets ${esc(rcResets())}</p></div>`;
 }
+// RentCast wants "433 Lakebowl Ct, Lexington, KY 40515" with real spaces: encode as %20, never "+"
+const rcQ = o => Object.entries(o).filter(([, v]) => v !== '' && v != null && v !== 0).map(([k, v]) => k + '=' + encodeURIComponent(String(v).trim().replace(/\s+/g, ' '))).join('&');
+async function rcGet(path, params, signal) {
+  const r = await fetch('https://api.rentcast.io/v1/' + path + '?' + rcQ(params), {headers: {'X-Api-Key': rcKey, Accept: 'application/json'}, signal});
+  const c = rcCount(); c.n++; try { localStorage.setItem('rcCount', JSON.stringify(c)); } catch (e) {}
+  let d = null; try { d = await r.json(); } catch (e) {}
+  return {r, d};
+}
 async function rcFind() {
   const x = reIn;
   if (!x.addr.trim()) { rcMsg = 'Enter the property address first.'; reUpdate(); return; }
-  const q = new URLSearchParams({address: x.addr.trim(), compCount: '15'});
-  if (x.beds) q.set('bedrooms', x.beds); if (x.baths) q.set('bathrooms', x.baths); if (x.sqft) q.set('squareFootage', x.sqft);
+  const q = {address: x.addr, compCount: 15, bedrooms: x.beds || '', bathrooms: x.baths || '', squareFootage: x.sqft || ''};
   if (rcLeft() <= 0) { rcMsg = RC_STOP(); reUpdate(); return; }
   if (!rcAllow()) return;
   rcBusy = true; rcMsg = ''; reUpdate();
   try {
     const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 20000);
-    const r = await fetch('https://api.rentcast.io/v1/avm/value?' + q, {headers: {'X-Api-Key': rcKey, Accept: 'application/json'}, signal: ctl.signal});
+    let {r, d} = await rcGet('avm/value', q, ctl.signal);
+    // too few comparable sales nearby: RentCast answers 400; widen the search once (10 miles, past year) if a lookup is left
+    if (r.status === 400 && rcLeft() > 0 && /compar/i.test(JSON.stringify(d || ''))) ({r, d} = await rcGet('avm/value', {...q, maxRadius: 10, daysOld: 365}, ctl.signal));
     clearTimeout(tm);
-    const c = rcCount(); c.n++; try { localStorage.setItem('rcCount', JSON.stringify(c)); } catch (e) {}
-    let d = null; try { d = await r.json(); } catch (e) {}
     if (!r.ok) {
       rcMsg = r.status === 401 ? 'RentCast rejected the key. Check it in your RentCast dashboard.' : r.status === 403 ? RC403 + (d && d.message ? ` (RentCast says: ${d.message})` : '') : r.status === 429 ? 'RentCast limit reached for now. Try later or upgrade the plan.'
-        : r.status === 404 ? 'RentCast found no data for this address. Check the format: Street, City, State, Zip.' : `RentCast error ${r.status}${d && d.message ? ': ' + d.message : ''}`;
+        : r.status === 404 ? 'RentCast found no data for this address. Check the format: Street, City, State, Zip.'
+        : r.status === 400 ? `RentCast couldn't use this request${d && d.message ? ': ' + d.message : ''}. Check the address is Street, City, State, Zip (as on rentcast.io).` : `RentCast error ${r.status}${d && d.message ? ': ' + d.message : ''}`;
     } else {
       const sp = d.subjectProperty || {};
       if (!x.beds && Number.isFinite(+sp.bedrooms)) x.beds = +sp.bedrooms;
@@ -1478,9 +1486,7 @@ const shortDate = d => d ? new Date(d.slice(0, 10) + 'T12:00:00').toLocaleDateSt
 async function rcProperty(addr) {
   if (rcLeft() <= 0) throw new Error(RC_STOP());
   if (!rcAllow()) throw new Error('Lookup cancelled.');
-  const r = await fetch('https://api.rentcast.io/v1/properties?' + new URLSearchParams({address: addr}), {headers: {'X-Api-Key': rcKey, Accept: 'application/json'}});
-  const c = rcCount(); c.n++; try { localStorage.setItem('rcCount', JSON.stringify(c)); } catch (e) {}
-  let d = null; try { d = await r.json(); } catch (e) {}
+  const {r, d} = await rcGet('properties', {address: addr});
   if (!r.ok) throw new Error(r.status === 401 ? 'RentCast rejected the key.' : r.status === 403 ? RC403 : r.status === 429 ? 'RentCast limit reached for now.' : r.status === 404 ? 'No public record found for this address.' : `RentCast error ${r.status}${d && d.message ? ': ' + d.message : ''}`);
   const rec = Array.isArray(d) ? d[0] : d;
   if (!rec) throw new Error('No public record found for this address.');
