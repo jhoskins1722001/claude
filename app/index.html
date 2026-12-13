@@ -1296,7 +1296,7 @@ try { rcKey = localStorage.getItem('rcKey') || ''; } catch (e) {}
 /* RentCast lookups: counted on this device per billing period, with a hard stop so the plan's free allowance is never passed.
    Every request counts, even a failed one, because RentCast may bill it. */
 const rcSet = () => { let o = {}; try { o = JSON.parse(localStorage.getItem('rcLimit') || '{}') || {}; } catch (e) {}
-  return {lim: Math.max(0, Math.min(1000, +o.lim >= 0 ? +o.lim : 45)), day: Math.max(1, Math.min(28, +o.day || 1))}; };
+  return {lim: Math.max(0, Math.min(1000, +o.lim >= 0 ? +o.lim : 50)), day: Math.max(1, Math.min(28, +o.day || 1))}; };
 function rcPeriod() {  // start of the current billing period: the reset day of this month, or of last month if it hasn't come yet
   const d = new Date(), day = rcSet().day;
   const start = new Date(d.getFullYear(), d.getMonth() - (d.getDate() < day ? 1 : 0), day);
