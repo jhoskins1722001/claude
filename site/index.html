@@ -21,7 +21,7 @@
 <meta name="apple-mobile-web-app-title" content="Olympus">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>html,body{margin:0}:root{padding:env(safe-area-inset-top,0) 0 0}img{max-width:100%}[hidden]{display:none!important}</style>
-<meta name="build" content="20261213193043">
+<meta name="build" content="20261213193159">
 </head>
 <body>
 <title>Olympus Markets</title>
@@ -957,9 +957,9 @@ const RE_DEF = {
   cash: 0, down: 20, rate: 7.21, term: 30, points: 0,
   rent: 0, incOn: 0, u1: 0, u2: 0, u3: 0, u4: 0, oinc: 0, rg: 2,
   tax: 0, taxPer: 'yr', ins: 0, insPer: 'yr', rep: 5, capex: 5, vac: 5, mgmt: 0, elec: 0, gas: 0, water: 0, hoa: 0, garb: 0, oexp: 0, eg: 2, sell: 6,
-  wArv: 0, wRep: 0, wRule: 70, wFee: 10000, wAsk: 0, compMode: 'close', comps: [], rcEst: 0, rcLow: 0, rcHigh: 0, lsP: 0, lsD: '', lsHist: [], lsFor: '',
+  wArv: 0, wRep: 0, wRule: 70, wFee: 10000, wAsk: 0, compMode: 'close', comps: [], rcEst: 0, rcLow: 0, rcHigh: 0, lsP: 0, lsD: '', lsHist: [], lsFor: '', autoFor: '',
 };
-const RE_TEXT = new Set(['addr', 'notes', 'photo', 'taxPer', 'insPer', 'compMode', 'lsD', 'lsFor']);
+const RE_TEXT = new Set(['addr', 'notes', 'photo', 'taxPer', 'insPer', 'compMode', 'lsD', 'lsFor', 'autoFor']);
 let reIn = JSON.parse(JSON.stringify(RE_DEF)), reDeals = [], reTab = 'rental';
 // Units, other income and growth rates aren't on the form; projections use standard assumptions.
 const ruleClamp = v => Math.min(80, Math.max(70, Math.round(+v) || 70));
@@ -1244,7 +1244,7 @@ function compsHtml(W) {
   const x = reIn;
   return `${rcHtml()}<div class="row"><h3 style="margin:0">Comps</h3><span class="range" data-cm role="group" aria-label="Match"><button type="button" data-m="exact" aria-pressed="${x.compMode === 'exact'}">Same bd/ba</button><button type="button" data-m="close" aria-pressed="${x.compMode === 'close'}">Close</button></span></div>
     <p class="mute small" style="margin:6px 0 0">${x.beds || x.baths ? `Subject ${x.beds || '?'} bd / ${x.baths || '?'} ba${x.sqft ? ' / ' + x.sqft.toLocaleString() + ' sq ft' : ''}. ${x.compMode === 'exact' ? 'Same beds and baths.' : 'Within 1 bed, 1 bath and 20% size.'}` : 'Add the subject\'s beds and baths to filter comps.'}</p>
-    <ul class="re-comps">${x.comps.map((c, i) => `<li class="${compMatch(c) ? '' : 'off'}"><span><b>${esc(c.a || 'Comp ' + (i + 1))}</b><em>${c.bd} bd · ${c.ba} ba${c.sf ? ' · ' + c.sf.toLocaleString() + ' sf' : ''}${c.mi ? ' · ' + c.mi + ' mi' : ''}${c.d ? ' · ' + esc(c.d) : ''}${c.st ? ' · ' + (c.st === 'Inactive' ? 'off market' : c.st === 'Active' ? 'for sale' : esc(c.st.toLowerCase())) : ''}</em>${c.ls ? `<em class="ink">Last sold ${esc(money(c.ls))} · ${esc(shortDate(c.lsd))}</em>` : c.lsn ? '<em>No recorded sale</em>' : ''}${c.a ? homeLinks(c.a) : ''}${c.a && rcKey && !c.ls && !c.lsn ? `<button type="button" class="linkbtn small" data-ls="${i}">Last sold</button>` : ''}</span><span><b>${esc(money(c.p))}</b>${c.sf ? `<em>$${Math.round(c.p / c.sf)}/sf</em>` : ''}</span><button type="button" data-cdel="${i}" aria-label="Remove comp">×</button></li>`).join('') || '<li class="mute small">No comps yet.</li>'}</ul>
+    <ul class="re-comps">${x.comps.map((c, i) => `<li class="${compMatch(c) ? '' : 'off'}"><span><b>${esc(c.a || 'Comp ' + (i + 1))}</b><em>${c.bd} bd · ${c.ba} ba${c.sf ? ' · ' + c.sf.toLocaleString() + ' sf' : ''}${c.mi ? ' · ' + c.mi + ' mi' : ''}${c.d ? ' · ' + esc(c.d) : ''}${c.st ? ' · ' + (c.st === 'Inactive' ? 'off market' : c.st === 'Active' ? 'for sale' : esc(c.st.toLowerCase())) : ''}</em>${c.ls ? `<em class="ink">Last sold ${esc(money(c.ls))} · ${esc(shortDate(c.lsd))}</em>` : c.lsn ? '<em>No recorded sale</em>' : ''}${c.a ? homeLinks(c.a) : ''}</span><span><b>${esc(money(c.p))}</b>${c.sf ? `<em>$${Math.round(c.p / c.sf)}/sf</em>` : ''}</span><button type="button" data-cdel="${i}" aria-label="Remove comp">×</button></li>`).join('') || '<li class="mute small">No comps yet.</li>'}</ul>
     <details class="nums"><summary>Add a sold comp</summary><div class="re-grid" id="compAdd">
       <label class="full">Address<input type="text" data-c="a" maxlength="80" placeholder="45 Elm St"></label>
       <label>Beds<input type="number" inputmode="decimal" data-c="bd"></label><label>Baths<input type="number" inputmode="decimal" step="0.5" data-c="ba"></label>
@@ -1344,9 +1344,11 @@ const RC_STOP = () => `RentCast limit reached: ${rcCount().n} of ${rcSet().lim} 
 function rcHtml() {
   const x = reIn, n = rcCount().n, lim = rcSet().lim, out = n >= lim;
   if (!rcKey) return `<p class="mute small" style="margin:0 0 10px">Auto comps: <button type="button" class="linkbtn" id="rcOpenSet">add a RentCast key in Settings</button></p>`;
-  return `<div class="rc"><button class="press rp re-go" type="button" id="rcFind"${rcBusy || out ? ' disabled' : ''}>${rcBusy ? 'Searching…' : out ? 'Monthly lookup limit reached' : 'Find comps for this address (1 lookup)'}</button>
+  const done = x.autoFor && x.autoFor === rcKeyOf(x.addr);
+  return `<div class="rc">${done && !rcBusy ? `<p class="small mute" style="margin:0 0 8px">✓ Looked up · this lead used its 1 lookup <button type="button" class="linkbtn" id="rcAgain"${out ? ' disabled' : ''}>Look up again (1 more)</button></p>`
+    : `<button class="press rp re-go" type="button" id="rcFind"${rcBusy || out ? ' disabled' : ''}>${rcBusy ? 'Looking up…' : out ? 'Monthly lookup limit reached' : 'Look up this address (1 lookup)'}</button>`}
     ${x.rcEst ? `<div class="tiles" style="margin-top:0"><div><span>RentCast value</span><b>${esc(money(x.rcEst))}</b></div><div><span>Range</span><b style="font-size:14px">${esc(money(x.rcLow))}–${esc(money(x.rcHigh))}</b></div></div><button class="ghost press" type="button" id="rcUse" style="margin:0 0 8px">Use ${esc(money(x.rcEst))} as ARV</button>` : ''}
-    ${rcMsg ? `<p class="small ${/^Found/.test(rcMsg) ? 'mute' : 'down'}" style="margin:0 0 6px">${esc(rcMsg)}</p>` : ''}
+    ${rcMsg ? `<p class="small ${/^(Found|Loaded)/.test(rcMsg) ? 'mute' : 'down'}" style="margin:0 0 6px">${esc(rcMsg)}</p>` : ''}
     <p class="small ${lim - n <= 3 ? 'down' : 'mute'}" style="margin:0 0 10px">${n} of ${lim} lookups used · resets ${esc(rcResets())}</p></div>`;
 }
 // RentCast wants "433 Lakebowl Ct, Lexington, KY 40515" with real spaces: encode as %20, never "+"
@@ -1357,43 +1359,74 @@ async function rcGet(path, params, signal) {
   let d = null; try { d = await r.json(); } catch (e) {}
   return {r, d};
 }
-async function rcFind() {
-  const x = reIn;
-  if (!x.addr.trim()) { rcMsg = 'Enter the property address first.'; reUpdate(); return; }
-  const q = {address: x.addr, compCount: 15, bedrooms: x.beds || '', bathrooms: x.baths || '', squareFootage: x.sqft || ''};
-  if (rcLeft() <= 0) { rcMsg = RC_STOP(); reUpdate(); return; }
+/* One RentCast request per lead: the value estimate also returns the property's bedrooms, bathrooms, size, year built
+   and (usually) its last sale, plus up to 25 comps. It runs once when a full address is entered, is saved on this
+   device, and is never repeated for the same address unless you ask. */
+function rcKeyOf(a) { return String(a || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
+const rcComplete = a => /\b\d{5}(-\d{4})?\s*$/.test(a) || (a.match(/,/g) || []).length >= 2;
+function rcCacheGet(a) { try { return (JSON.parse(localStorage.getItem('rcCache') || '{}') || {})[rcKeyOf(a)] || null; } catch (e) { return null; } }
+function rcCachePut(a, d) {
+  try {
+    const c = JSON.parse(localStorage.getItem('rcCache') || '{}') || {}; c[rcKeyOf(a)] = {t: Date.now(), d};
+    const o = {}; Object.keys(c).sort((x, y) => c[y].t - c[x].t).slice(0, 60).forEach(k => { o[k] = c[k]; });
+    localStorage.setItem('rcCache', JSON.stringify(o));
+  } catch (e) {}
+}
+function rcSlim(d) {  // keep only what the app uses
+  const sp = d.subjectProperty || {}, pick = (o, ks) => Object.fromEntries(ks.filter(k => o[k] != null).map(k => [k, o[k]]));
+  return {price: d.price, priceRangeLow: d.priceRangeLow, priceRangeHigh: d.priceRangeHigh,
+    subjectProperty: pick(sp, ['bedrooms', 'bathrooms', 'squareFootage', 'yearBuilt', 'lastSalePrice', 'lastSaleDate']),
+    comparables: (Array.isArray(d.comparables) ? d.comparables : []).slice(0, 25).map(c => pick(c || {}, ['formattedAddress', 'addressLine1', 'bedrooms', 'bathrooms', 'squareFootage', 'price', 'removedDate', 'lastSeenDate', 'listedDate', 'distance', 'status']))};
+}
+function rcApply(d, addr) {
+  const x = reIn, sp = d.subjectProperty || {};
+  [['bedrooms', 'beds'], ['bathrooms', 'baths'], ['squareFootage', 'sqft'], ['yearBuilt', 'year']].forEach(([a, b]) => { if (+sp[a] > 0) x[b] = +sp[a]; });
+  x.rcEst = +d.price || 0; x.rcLow = +d.priceRangeLow || 0; x.rcHigh = +d.priceRangeHigh || 0;
+  const found = (d.comparables || []).filter(c => c && +c.price > 0).map(c => ({
+    a: String(c.formattedAddress || c.addressLine1 || '').slice(0, 80), bd: +c.bedrooms || 0, ba: +c.bathrooms || 0, sf: +c.squareFootage || 0, p: +c.price,
+    d: String(c.removedDate || c.lastSeenDate || c.listedDate || '').slice(0, 10), mi: Math.round((+c.distance || 0) * 100) / 100, st: String(c.status || '').slice(0, 12), src: 'rc'}));
+  x.comps = [...found, ...x.comps.filter(c => c.src !== 'rc')].slice(0, 40);
+  if (sp.lastSalePrice != null || sp.lastSaleDate != null) { x.lsP = +sp.lastSalePrice || 0; x.lsD = String(sp.lastSaleDate || '').slice(0, 10); x.lsHist = []; x.lsFor = x.addr.trim(); }
+  x.autoFor = rcKeyOf(addr);
+  return found.length;
+}
+async function rcLookup(raw, force) {
+  const x = reIn, addr = String(raw == null ? x.addr : raw).trim().replace(/\s+/g, ' ');
+  if (!rcKey || !addr || rcBusy) return;
+  if (!force && x.autoFor === rcKeyOf(addr)) return;          // this lead already has its lookup
+  if (!rcComplete(addr)) { if (force) { rcMsg = 'Enter the full address: Street, City, State, Zip.'; renderRE(true); } return; }
+  const cached = !force && rcCacheGet(addr);
+  if (cached) { const n = rcApply(cached.d, addr); rcMsg = `Loaded from your earlier lookup (no new request) · ${n} comps.`; reSave(); renderRE(true); return; }
+  if (rcLeft() <= 0) { rcMsg = RC_STOP(); renderRE(true); return; }
   if (!rcAllow()) return;
-  rcBusy = true; rcMsg = ''; reUpdate();
+  rcBusy = true; rcMsg = ''; x.autoFor = rcKeyOf(addr); renderRE(true);
   try {
     const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 20000);
-    let {r, d} = await rcGet('avm/value', q, ctl.signal);
-    // too few comparable sales nearby: RentCast answers 400; widen the search once (10 miles, past year) if a lookup is left
-    if (r.status === 400 && rcLeft() > 0 && /compar/i.test(JSON.stringify(d || ''))) ({r, d} = await rcGet('avm/value', {...q, maxRadius: 10, daysOld: 365}, ctl.signal));
+    // one request, searching wide enough (5 miles, past year) that RentCast rarely runs short of comps
+    const {r, d} = await rcGet('avm/value', {address: addr, compCount: 25, maxRadius: 5, daysOld: 365}, ctl.signal);
     clearTimeout(tm);
     if (!r.ok) {
       rcMsg = r.status === 401 ? 'RentCast rejected the key. Check it in your RentCast dashboard.' : r.status === 403 ? RC403 + (d && d.message ? ` (RentCast says: ${d.message})` : '') : r.status === 429 ? 'RentCast limit reached for now. Try later or upgrade the plan.'
         : r.status === 404 ? 'RentCast found no data for this address. Check the format: Street, City, State, Zip.'
         : r.status === 400 ? `RentCast couldn't use this request${d && d.message ? ': ' + d.message : ''}. Check the address is Street, City, State, Zip (as on rentcast.io).` : `RentCast error ${r.status}${d && d.message ? ': ' + d.message : ''}`;
     } else {
-      const sp = d.subjectProperty || {};
-      if (!x.beds && Number.isFinite(+sp.bedrooms)) x.beds = +sp.bedrooms;
-      if (!x.baths && Number.isFinite(+sp.bathrooms)) x.baths = +sp.bathrooms;
-      if (!x.sqft && Number.isFinite(+sp.squareFootage)) x.sqft = +sp.squareFootage;
-      x.rcEst = +d.price || 0; x.rcLow = +d.priceRangeLow || 0; x.rcHigh = +d.priceRangeHigh || 0;
-      const found = (Array.isArray(d.comparables) ? d.comparables : []).filter(c => c && +c.price > 0).map(c => ({
-        a: String(c.formattedAddress || c.addressLine1 || '').slice(0, 80), bd: +c.bedrooms || 0, ba: +c.bathrooms || 0, sf: +c.squareFootage || 0, p: +c.price,
-        d: String(c.removedDate || c.lastSeenDate || c.listedDate || '').slice(0, 10), mi: Math.round((+c.distance || 0) * 100) / 100, st: String(c.status || '').slice(0, 12), src: 'rc'}));
-      x.comps = [...found, ...x.comps.filter(c => c.src !== 'rc')].slice(0, 40);
-      rcMsg = `Found ${found.length} comps near this address (list prices; “off market” usually means sold).`;
-      $('whForm').innerHTML = wholesaleFormHtml();
+      const keep = rcSlim(d || {}); rcCachePut(addr, keep);
+      const n = rcApply(keep, addr);
+      rcMsg = `Found ${n} comps. Bedrooms, bathrooms and size filled in from the record; tap any box to change them.`;
     }
   } catch (e) { rcMsg = e.name === 'AbortError' ? 'RentCast took too long. Try again.' : 'Could not reach RentCast. Check your connection.'; }
-  rcBusy = false; reSave(); reUpdate();
+  rcBusy = false; reSave(); renderRE(true);
+}
+function rcNote() {  // status under the address on both tabs
+  const x = reIn; if (!rcKey || !x.addr.trim()) return '';
+  if (rcBusy) return `<p class="small mute" style="margin:8px 0 0">Looking up this address… (1 lookup)</p>`;
+  return x.autoFor === rcKeyOf(x.addr) && rcMsg ? `<p class="small ${/^(Found|Loaded)/.test(rcMsg) ? 'mute' : 'down'}" style="margin:8px 0 0">${esc(rcMsg)}</p>` : '';
 }
 $('whComps').addEventListener('click', e => {
   const t = e.target;
   if (t.id === 'rcOpenSet') { openSettings(true); keyPane(true); }
-  else if (t.id === 'rcFind' && !rcBusy) rcFind();
+  else if (t.id === 'rcFind' && !rcBusy) rcLookup(null, false);
+  else if (t.id === 'rcAgain' && !rcBusy && confirm('Look up this address again? It uses 1 more of your RentCast lookups.')) rcLookup(null, true);
   else if (t.id === 'rcUse') { reIn.wArv = reIn.rcEst; reSave(); $('whForm').innerHTML = wholesaleFormHtml(); reUpdate(); }
 });
 /* Address suggestions as you type (free OpenStreetMap search via Photon, no key). */
@@ -1431,7 +1464,10 @@ async function acFetch(q) {
 function acPick(i) {
   const a = acItems[i]; if (!a || !acInput) return;
   acInput.value = a.full; acClose(); acInput.dispatchEvent(new Event('input', {bubbles: true}));
+  rcLookup(a.full, false);
 }
+document.addEventListener('focusout', e => { const t = e.target; if (t.matches && t.matches('input[data-k="addr"]')) setTimeout(() => rcLookup(t.value, false), 250); });
+document.addEventListener('keydown', e => { const t = e.target; if (e.key === 'Enter' && t.matches && t.matches('input[data-k="addr"]') && (!$('addrList') || $('addrList').hidden)) t.blur(); });
 document.addEventListener('input', e => {
   const t = e.target; if (!t.matches || !t.matches('input[data-k="addr"]') || !e.isTrusted) return;
   acInput = t; clearTimeout(acT); const q = t.value.trim();
@@ -1498,7 +1534,7 @@ function lastSaleHtml() {
   const x = reIn, addr = x.addr.trim(); if (!addr) return '';
   const have = x.lsFor && x.lsFor === addr;
   return `<div class="full ls">${homeLinks(addr)}${have ? `<p class="small" style="margin:8px 0 0">${x.lsP ? `Last sold <b>${esc(money(x.lsP))}</b> · ${esc(shortDate(x.lsD))}` : 'No recorded sale'}${x.lsHist.length > 1 ? ` <span class="mute">· before: ${x.lsHist.slice(1, 4).map(h => esc(money(h[1]) + ' ' + shortDate(h[0]))).join(', ')}</span>` : ''}</p>`
-    : rcKey ? `<button type="button" class="ghost press" data-ls="subject" style="margin-top:8px"${rcLeft() <= 0 ? ' disabled' : ''}>Last sold (1 lookup)</button>` : ''}</div>`;
+    : ''}${rcNote()}</div>`;
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest && e.target.closest('[data-ls]'); if (!b || !rcKey || b.disabled) return;
