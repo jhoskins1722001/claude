@@ -21,7 +21,7 @@
 <meta name="apple-mobile-web-app-title" content="Olympus">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>html,body{margin:0}:root{padding:env(safe-area-inset-top,0) 0 0}img{max-width:100%}[hidden]{display:none!important}</style>
-<meta name="build" content="20261213200037">
+<meta name="build" content="20261213200245">
 </head>
 <body>
 <title>Olympus Markets</title>
@@ -510,6 +510,16 @@ footer{font-size:12px;line-height:1.5;opacity:.85}
 .cp-bot a::after{content:" ↗"}
 .cp-more{margin-top:6px}.cp-more summary{cursor:pointer;padding:12px 0 4px;font-size:14px;font-weight:600;color:var(--mute)}
 .cp-more .cp-list li.off{opacity:.6}
+
+/* wholesale report verdict */
+.wh-verdict{margin-top:14px}
+.wh-nums{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}
+.wh-nums span{display:block;font-size:12.5px;color:var(--mute);font-weight:600}
+.wh-nums b{display:block;font-size:26px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.wh-say{margin:12px 0 0;text-align:center;font-weight:700;font-size:15px}
+.wh-say.up{color:var(--up)}.wh-say.down{color:var(--down)}
+.wh-warn{margin:10px 0 0;text-align:center;font-size:13px;color:var(--gold)}
+.wh-warn a,.wh-view{color:var(--ink);font-weight:700}
 </style>
 
 <div id="splash" role="presentation" aria-hidden="true">
@@ -668,9 +678,7 @@ footer{font-size:12px;line-height:1.5;opacity:.85}
     <div id="reWhole" hidden><div id="whEdit"><div class="re-in" id="whForm"></div><div class="panel" id="whComps" style="margin-top:14px"></div><button class="press rp re-go" id="whFinish" type="button" style="margin-top:14px">Analyze</button></div>
       <div id="whReport" class="re-report" hidden><div class="row re-nav"><a class="re-back" href="#realestate">‹ Edit inputs</a></div>
         <div id="whHead"></div>
-        <div class="re-work"><div class="panel re-dash" id="whDash"></div>
-          <div class="panel re-sec"><h2 class="re-h">After repair value</h2><div data-g="warv"></div></div>
-          <div class="panel re-sec"><h2 class="re-h">Deal</h2><div data-g="wdeal"></div><a class="re-edit press" href="#realestate">Edit details</a></div></div>
+        <div id="whDash"></div>
         <div id="whBot"></div></div></div>
     <div class="panel re-save" style="margin-top:14px">
       <div class="re-saverow"><input id="reName" maxlength="40" placeholder="Save as… (defaults to address)" aria-label="Deal name"><button class="press rp" id="reSaveBtn" type="button">Save</button></div>
@@ -1221,22 +1229,25 @@ function whHeadHtml(W) {
   const feat = [x.beds && x.beds + ' bd', x.baths && x.baths + ' ba', x.sqft && x.sqft.toLocaleString() + ' sq ft'].filter(Boolean).join(' · ');
   return `<div class="panel re-top"><h2>${esc(x.addr || 'Wholesale deal')}<span>Wholesale analysis</span></h2>
       ${feat ? `<p class="mute small" style="margin:2px 0 0">${esc(feat)}${x.lsFor === x.addr.trim() && x.lsP ? ` · last sold ${esc(money(x.lsP))} ${esc(shortDate(x.lsD))}` : ''}</p>` : ''}
-      ${ok === null ? '' : `<span class="re-badge ${ok ? 'up' : 'down'}">${ok ? 'Asking price fits' : 'Asking price too high'}</span>`}${homeLinks(x.addr)}</div>`;
+      ${x.addr ? `<p style="margin:8px 0 0"><a class="wh-view" href="${esc('https://www.zillow.com/homes/' + encodeURIComponent(x.addr.replace(/[#,]/g, ' ').trim().replace(/\s+/g, '-')) + '_rb/')}" target="_blank" rel="noopener">View on Zillow</a></p>` : ''}</div>`;
 }
 const whParts = W => [['Max offer', W.offer, 's1'], ['Assignment fee', reIn.wFee, 's2'], ['Repairs', reIn.wRep, 's3'], ["Buyer's margin", W.arv * (1 - reIn.wRule / 100), 's4']];
 function whDashHtml(W) {
-  const x = reIn, ok = W.spread === null ? null : W.spread >= 0, P = whParts(W), tot = P.reduce((a, p) => a + Math.max(0, p[1]), 0);
-  return `<div class="re-dnum"><div><span>Max offer to seller</span><b class="${W.offer > 0 ? '' : 'down'}">${esc(money(W.offer))}</b></div><div><span>${W.spread === null ? 'End buyer pays up to' : 'vs asking'}</span><b class="${ok === null ? '' : ok ? 'up' : 'down'}">${esc(money(W.spread === null ? W.mao : W.spread))}</b></div></div>
-    <div class="re-dsub"><span>ARV <b class="s1">${esc(money(W.arv))}</b></span><span>Repairs <b class="s3">${esc(money(x.wRep))}</b></span><span>Fee <b class="s2">${esc(money(x.wFee))}</b></span></div>
-    <div class="re-split" role="img" aria-label="How the ARV splits">${tot > 0 ? P.filter(p => p[1] > 0).map(p => `<i style="flex:${(p[1] / tot).toFixed(4)};background:var(--${p[2]})"></i>`).join('') : ''}</div>
-    <div class="re-leg">${P.map(p => `<span><i style="background:var(--${p[2]})"></i>${esc(p[0])}<b>${esc(kMoney(p[1]))}</b></span>`).join('')}</div>`;
+  const x = reIn;
+  if (!W.arv) return `<div class="panel wh-verdict"><p class="wh-say down" style="margin:0">Needs an ARV: look up the address or add sold comps.</p></div>`;
+  const gap = x.wAsk ? W.offer - x.wAsk : null;
+  const say = gap === null ? `<p class="wh-say mute">Enter the seller's asking price to compare.</p>`
+    : gap >= 0 ? `<p class="wh-say up">The seller's price works: it's ${esc(money(gap))} under your max offer.</p>`
+    : `<p class="wh-say down">The seller wants ${esc(money(-gap))} more than your max. Offer ${esc(money(Math.max(0, W.offer)))} or less, or pass.</p>`;
+  const miss = [!x.wRep && 'repairs', !x.wFee && 'your assignment fee'].filter(Boolean);
+  return `<div class="panel wh-verdict"><div class="wh-nums"><div><span>Your max offer</span><b class="${W.offer > 0 ? '' : 'down'}">${esc(money(W.offer))}</b></div>
+      <div><span>Seller wants</span><b>${x.wAsk ? esc(money(x.wAsk)) : '–'}</b></div></div>${say}
+    ${miss.length ? `<p class="wh-warn">${esc(miss.join(' and ').replace(/^./, c => c.toUpperCase()))} ${miss.length > 1 ? 'are' : 'is'} $0, so this max offer is the most it could be. <a href="#realestate">Enter real numbers</a></p>` : ''}</div>`;
 }
 function whBotHtml(W) {
   const x = reIn, parts = whParts(W);
   const li = (l, v, k = '', c = '') => `<li class="${k}"><span>${c ? `<i style="background:var(--${c})"></i>` : ''}${esc(l)}</span><b>${esc(v)}</b></li>`;
-  return `<div class="panel" style="margin-top:14px">${ring(parts.map(p => [p[0], Math.max(0, p[1]), p[2]]), money(W.arv), 'ARV')}
-      <h3 style="margin:10px 0 0">Where the ARV goes</h3><ul class="pp-list re-ledger">${parts.map(p => li(p[0], money(p[1]), '', p[2])).join('')}${li('After repair value', money(W.arv), 'tot')}</ul></div>
-    <div class="panel" style="margin-top:14px"><h2 class="re-h">${esc(x.wRule)}% rule</h2><ul class="pp-list re-ledger">
+  return `<div class="panel" style="margin-top:14px"><h2 class="re-h">${esc(x.wRule)}% rule</h2><ul class="pp-list re-ledger">
       ${li(`After repair value${W.src ? ' · ' + W.src : ''}`, money(W.arv))}${li(`× ${x.wRule}%`, money(W.arv * x.wRule / 100))}${li('− Repairs', money(x.wRep))}${li('End buyer pays up to', money(W.mao), 'tot')}${li('− Assignment fee', money(x.wFee))}${li('Max offer to seller', W.arv ? money(W.offer) : 'Needs an ARV', 'tot ' + (W.arv && W.offer > 0 ? '' : 'down'))}</ul></div>
     <div class="panel" style="margin-top:14px"><h2 class="re-h">Comps</h2><p class="mute small" style="margin:0">${W.use.length ? `${W.use.length} matching · median ${W.ppsf ? '$' + Math.round(W.ppsf) + '/sq ft' : money(W.est)} · ARV estimate ${esc(money(W.est))}` : 'No matching sold comps yet. Add sold comps on the inputs page.'}</p>
       <ul class="re-comps">${W.use.map(c => `<li><span><b>${esc(c.a || 'Comp')}</b><em>${c.bd} bd · ${c.ba} ba${c.sf ? ' · ' + c.sf.toLocaleString() + ' sf' : ''}${c.mi ? ' · ' + c.mi + ' mi' : ''}</em>${c.ls ? `<em class="ink">Last sold ${esc(money(c.ls))} · ${esc(shortDate(c.lsd))}</em>` : ''}${c.a ? homeLinks(c.a) : ''}</span><span><b>${esc(money(c.p))}</b>${c.sf ? `<em>$${Math.round(c.p / c.sf)}/sf</em>` : ''}</span></li>`).join('')}</ul></div>`;
