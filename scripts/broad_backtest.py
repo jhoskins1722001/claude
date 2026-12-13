@@ -37,17 +37,65 @@ def yahoo(sym: str) -> str:
     return str(sym).strip().upper().replace(".", "-")
 
 
-def fetch_wiki() -> tuple[pd.DataFrame, pd.DataFrame]:
-    req = urllib.request.Request(WIKI, headers={"User-Agent": UA})
-    html = urllib.request.urlopen(req, timeout=60).read().decode("utf-8")
+API = "https://en.wikipedia.org/w/api.php"
+TITLE = "List of S&P 500 companies"
+
+
+def _get(url: str) -> str:
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    return urllib.request.urlopen(req, timeout=60).read().decode("utf-8")
+
+
+def _tables(html: str) -> tuple[pd.DataFrame | None, pd.DataFrame | None]:
     tables = [_flat(t) for t in pd.read_html(io.StringIO(html))]
-    cur = next(t for t in tables if any(c.lower() in ("symbol", "ticker") for c in t.columns))
+    cur = next((t for t in tables if any(c.lower() in ("symbol", "ticker") for c in t.columns)), None)
     chg = next((t for t in tables if any("removed" in c.lower() for c in t.columns)
                 and any("added" in c.lower() for c in t.columns)), None)
-    if chg is None:
-        raise SystemExit("no changes table found; tables: " + " | ".join(str(list(t.columns)) for t in tables))
-    print("changes table columns:", list(chg.columns), "rows:", len(chg), flush=True)
     return cur, chg
+
+
+def _revision(before: str) -> int | None:
+    from urllib.parse import urlencode
+    q = urlencode({"action": "query", "prop": "revisions", "titles": TITLE, "rvlimit": 1, "rvdir": "older",
+                   "rvstart": before + "T00:00:00Z", "rvprop": "ids|timestamp", "format": "json"})
+    pages = json.loads(_get(f"{API}?{q}"))["query"]["pages"]
+    revs = next(iter(pages.values())).get("revisions") or []
+    return revs[0]["revid"] if revs else None
+
+
+def fetch_wiki() -> tuple[pd.DataFrame, pd.DataFrame, str]:
+    """Today's members, and the change log (from today's page, or the newest older version that has it)."""
+    cur, chg = _tables(_get(WIKI))
+    if cur is None:
+        raise SystemExit("no current-members table on the Wikipedia page")
+    asof = pd.Timestamp.today().strftime("%Y-%m-%d")
+    if chg is None:
+        for before in ("2026-09-01", "2026-06-01", "2026-03-01", "2025-12-01", "2025-09-01", "2025-06-01", "2025-01-01", "2024-06-01"):
+            rid = _revision(before)
+            if rid:
+                _, chg = _tables(_get(f"https://en.wikipedia.org/w/index.php?oldid={rid}"))
+                if chg is not None:
+                    asof = before
+                    print(f"change log taken from the page as of {before} (revision {rid})", flush=True)
+                    break
+    if chg is None:
+        raise SystemExit("no change log found on the page or its older versions")
+    print("changes table columns:", list(chg.columns), "rows:", len(chg), flush=True)
+    return cur, chg, asof
+
+
+def later_additions(cur: pd.DataFrame, changes: list, asof: str) -> list:
+    """Stocks added after the change log's date (from 'Date added'); what they replaced is unknown."""
+    col = next((c for c in cur.columns if "added" in c.lower()), None)
+    if col is None:
+        return []
+    known = {a for _, a, _ in changes if a}
+    out = []
+    for _, r in cur.iterrows():
+        d, t = pd.to_datetime(str(r[col]), errors="coerce"), yahoo(r["Symbol"])
+        if not pd.isna(d) and d >= pd.Timestamp(asof) and t not in known:
+            out.append((d.normalize(), t, None))
+    return out
 
 
 def _flat(df: pd.DataFrame) -> pd.DataFrame:
@@ -241,9 +289,13 @@ def main(out_dir: str = "site/data") -> None:
     out_dir = Path(out_dir)
     watch = json.loads((out_dir / "watch.json").read_text())
     wl = [i["ticker"] for i in watch["items"] if i["ticker"] != "BTC-USD"]
-    cur, ch = fetch_wiki()
+    cur, ch, asof = fetch_wiki()
     current = [yahoo(s) for s in cur["Symbol"]]
     changes = parse_changes(ch)
+    extra = later_additions(cur, changes, asof)
+    if extra:
+        print(f"{len(extra)} additions after {asof} taken from 'Date added' (their removed stocks are unknown)", flush=True)
+    changes = sorted(changes + extra, key=lambda t: t[0], reverse=True)
     dates = pd.date_range(LOOKBACK_FROM, pd.Timestamp.today(), freq="D")
     member = membership(current, changes, dates)
     tickers = sorted(set(member.columns) | set(wl) | {"VOO"})
