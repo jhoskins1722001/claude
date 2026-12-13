@@ -488,10 +488,18 @@ footer{font-size:12px;line-height:1.5;opacity:.85}
 
 /* wholesale report verdict */
 .wh-verdict{margin-top:14px}
+.wh-arv{text-align:center}
+.wh-arv .wh-lab{display:block;font-weight:700;color:var(--mute);font-size:13px}
+.wh-arv .wh-big{display:block;font-size:40px;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:2px 0 4px}
+.wh-arv small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+.wh-grade{font-style:normal;font-size:11.5px;padding:2px 8px;border-radius:99px;margin-left:4px;background:rgb(127 127 127 / .15)}
+.wh-grade.up{color:var(--up)}.wh-grade.warn{color:var(--gold)}.wh-grade.down{color:var(--down)}
+.wh-note{margin:10px 0 0;text-align:center;font-size:14px}
 .wh-3 .wh-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .wh-3 .wh-row span{display:block;font-weight:700;font-size:15px}
 .wh-3 .wh-row small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
-.wh-3 .wh-row b{font-size:24px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wh-3 .wh-row>div{min-width:0;flex:1}
+.wh-3 .wh-row b{font-size:21px;flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}
 .wh-3 .wh-row b.up{color:var(--up)}.wh-3 .wh-row b.down{color:var(--down)}
 .wh-nums{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}
 .wh-nums span{display:block;font-size:12.5px;color:var(--mute);font-weight:600}
@@ -1215,21 +1223,29 @@ function whDashHtml(W) {
   const x = reIn, m = n => esc(money(n));
   if (!W.arv) return `<div class="panel wh-verdict"><p class="wh-say down" style="margin:0">Needs an ARV: look up the address or add sold comps.</p></div>`;
   const own = x.wArvOwn && x.wArv > 0;
-  const arvHow = own ? 'Your own number' : W.ppsf && x.sqft ? `${W.use.length} sold comps · $${Math.round(W.ppsf)}/sq ft × ${x.sqft.toLocaleString()} sq ft` : (W.src || 'From comps');
-  const cbHow = `${m(W.arv)} × ${x.wRule}%${x.wRep ? ` − ${m(x.wRep)} repairs` : ' − $0 repairs'}`;
-  const profit = x.wAsk ? W.mao - x.wAsk : null;
-  const row = (l, v, how, c = '') => `<div class="wh-row"><div><span>${l}</span><small>${how}</small></div><b class="${c}">${v}</b></div>`;
-  let say;
-  if (profit === null) say = `<p class="wh-say mute">Enter the seller's price to see your profit.</p>`;
-  else if (profit <= 0) say = `<p class="wh-say down">No deal at ${m(x.wAsk)}: a cash buyer won't pay more than ${m(W.mao)}.${x.wFee ? ` To make ${m(x.wFee)}, get it under contract at ${m(Math.max(0, W.offer))}.` : ''}</p>`;
-  else if (x.wFee && profit < x.wFee) say = `<p class="wh-say down">Thin: ${m(profit)} is under your ${m(x.wFee)} target. Contract at ${m(W.offer)} or less.</p>`;
-  else say = `<p class="wh-say up">Works: ${m(profit)} spread at the seller's price.</p>`;
-  return `<div class="panel wh-verdict wh-3">
-      ${row('ARV', m(W.arv), esc(arvHow))}
-      ${row('Cash buyer price', m(W.mao), cbHow)}
-      ${row('Your profit', profit === null ? '–' : m(profit), x.wAsk ? `${m(W.mao)} − seller's ${m(x.wAsk)}` : 'Enter the seller\'s price', profit === null ? '' : profit > 0 && profit >= (x.wFee || 0) ? 'up' : 'down')}
-      ${say}
-      ${!x.wRep ? `<p class="wh-warn">Repairs are $0, so the cash buyer price is the most it could be. <a href="#realestate">Add repairs</a></p>` : ''}</div>`;
+  // how solid the ARV is: spread of the comps' $/sq ft applied to this house
+  const pp = W.use.filter(c => c.sf > 0 && c.p > 0).map(c => c.p / c.sf).sort((a, b) => a - b);
+  const lo = pp.length && x.sqft ? pp[0] * x.sqft : 0, hi = pp.length && x.sqft ? pp[pp.length - 1] * x.sqft : 0;
+  const spread = lo && W.est ? (hi - lo) / W.est : 1;
+  const far = W.use.some(c => c.mi > COMP_MAX_MI), old = W.oldest > 12;
+  const grade = own ? '' : W.use.length >= 3 && !W.fallback && !far && !old && spread <= .25 ? ['Strong', 'up']
+    : W.use.length >= 3 && !W.fallback ? ['Fair', 'warn'] : ['Weak', 'down'];
+  const why = own ? 'Your own number' : [
+    `${W.use.length} sold comp${W.use.length === 1 ? '' : 's'}`,
+    W.ppsf && x.sqft ? `$${Math.round(W.ppsf)}/sq ft × ${x.sqft.toLocaleString()} sq ft` : '',
+    far ? 'some over 1 mi' : '', old ? 'some sold over a year ago' : '', W.fallback ? 'loose match' : ''].filter(Boolean).join(' · ');
+  const ask = x.wAsk ? W.offer - x.wAsk : null;
+  return `<div class="panel wh-verdict wh-arv">
+      <span class="wh-lab">ARV${grade ? ` <em class="wh-grade ${grade[1]}">${grade[0]}</em>` : ''}</span>
+      <b class="wh-big">${m(W.arv)}</b>
+      <small>${esc(why)}</small>
+      ${!own && lo && W.use.length > 1 ? `<small>Comps range ${m(lo)} – ${m(hi)}</small>` : ''}
+    </div>
+    <div class="panel wh-verdict wh-3">
+      <div class="wh-row"><div><span>Max you can offer</span><small>${m(W.arv)} × ${x.wRule}% − ${m(x.wRep || 0)} repairs − ${m(x.wFee || 0)} fee</small></div><b class="${W.offer > 0 ? '' : 'down'}">${m(Math.max(0, W.offer))}</b></div>
+      <div class="wh-row"><div><span>Cash buyer price</span><small>What a cash buyer pays: ARV × ${x.wRule}% − repairs</small></div><b>${m(W.mao)}</b></div>
+      ${ask === null ? '' : `<p class="wh-note">Seller is asking ${m(x.wAsk)}: ${ask >= 0 ? `${m(ask)} under your max` : `${m(-ask)} above your max`}.</p>`}
+      ${!x.wRep ? `<p class="wh-warn">Repairs are $0, so the max offer is the most it could be. <a href="#realestate">Add repairs</a></p>` : ''}</div>`;
 }
 function whBotHtml(W) {
   const x = reIn;
