@@ -21,7 +21,7 @@
 <meta name="apple-mobile-web-app-title" content="Olympus">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>html,body{margin:0}:root{padding:env(safe-area-inset-top,0) 0 0}img{max-width:100%}[hidden]{display:none!important}</style>
-<meta name="build" content="20261213193937">
+<meta name="build" content="20261213194217">
 </head>
 <body>
 <title>Olympus Markets</title>
@@ -1207,7 +1207,7 @@ function whBotHtml(W) {
   return `<div class="panel" style="margin-top:14px">${ring(parts.map(p => [p[0], Math.max(0, p[1]), p[2]]), money(W.arv), 'ARV')}
       <h3 style="margin:10px 0 0">Where the ARV goes</h3><ul class="pp-list re-ledger">${parts.map(p => li(p[0], money(p[1]), '', p[2])).join('')}${li('After repair value', money(W.arv), 'tot')}</ul></div>
     <div class="panel" style="margin-top:14px"><h2 class="re-h">${esc(x.wRule)}% rule</h2><ul class="pp-list re-ledger">
-      ${li(`After repair value${W.src ? ' · ' + W.src : ''}`, money(W.arv))}${li(`× ${x.wRule}%`, money(W.arv * x.wRule / 100))}${li('− Repairs', money(x.wRep))}${li('End buyer pays up to', money(W.mao), 'tot')}${li('− Assignment fee', money(x.wFee))}${li('Max offer to seller', money(W.offer), 'tot ' + (W.offer > 0 ? '' : 'down'))}</ul></div>
+      ${li(`After repair value${W.src ? ' · ' + W.src : ''}`, money(W.arv))}${li(`× ${x.wRule}%`, money(W.arv * x.wRule / 100))}${li('− Repairs', money(x.wRep))}${li('End buyer pays up to', money(W.mao), 'tot')}${li('− Assignment fee', money(x.wFee))}${li('Max offer to seller', W.arv ? money(W.offer) : 'Needs an ARV', 'tot ' + (W.arv && W.offer > 0 ? '' : 'down'))}</ul></div>
     <div class="panel" style="margin-top:14px"><h2 class="re-h">Comps</h2><p class="mute small" style="margin:0">${W.use.length ? `${W.use.length} matching · median ${W.ppsf ? '$' + Math.round(W.ppsf) + '/sq ft' : money(W.est)} · ARV estimate ${esc(money(W.est))}` : 'No matching comps yet. Add them on the inputs page.'}</p>
       <ul class="re-comps">${W.use.map(c => `<li><span><b>${esc(c.a || 'Comp')}</b><em>${c.bd} bd · ${c.ba} ba${c.sf ? ' · ' + c.sf.toLocaleString() + ' sf' : ''}${c.mi ? ' · ' + c.mi + ' mi' : ''}</em>${c.ls ? `<em class="ink">Last sold ${esc(money(c.ls))} · ${esc(shortDate(c.lsd))}</em>` : ''}${c.a ? homeLinks(c.a) : ''}</span><span><b>${esc(money(c.p))}</b>${c.sf ? `<em>$${Math.round(c.p / c.sf)}/sf</em>` : ''}</span></li>`).join('')}</ul></div>`;
 }
@@ -1221,27 +1221,37 @@ $('reYrIn').addEventListener('input', e => { e.stopPropagation(); reYear = +e.ta
 
 /* wholesale: 70% rule and comps */
 const median = a => { const s = a.slice().sort((p, q) => p - q), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null; };
-function compMatch(c) {
+// A detail missing on either side (0 = not reported, common in public data) never rules a comp out.
+// Size: within 25%; `loose` drops the size test (used when fewer than 3 comps are that close in size).
+function compMatch(c, loose) {
   const x = reIn;
-  if (!x.beds && !x.baths) return true;
-  if (reIn.compMode === 'exact') return c.bd === x.beds && c.ba === x.baths;
-  const sfOk = !(x.sqft && c.sf) || Math.abs(c.sf - x.sqft) / x.sqft <= .2;
-  return Math.abs(c.bd - x.beds) <= 1 && Math.abs(c.ba - x.baths) <= 1 && sfOk;
+  if (!x.beds && !x.baths && !x.sqft) return true;
+  const near = (a, b, d) => !a || !b || Math.abs(a - b) <= d;
+  if (x.compMode === 'exact') return near(c.bd, x.beds, 0) && near(c.ba, x.baths, 0);
+  const sfOk = loose || !(x.sqft && c.sf) || Math.abs(c.sf - x.sqft) / x.sqft <= .25;
+  return near(c.bd, x.beds, 1) && near(c.ba, x.baths, 1) && sfOk;
 }
 function wCalc() {
-  const x = reIn, use = x.comps.filter(c => c.p > 0 && compMatch(c));
+  const x = reIn; let use = x.comps.filter(c => c.p > 0 && compMatch(c)), loose = false;
+  if (use.length < 3 && x.compMode !== 'exact') {  // too few close in size: keep beds/baths, drop the size test
+    const wide = x.comps.filter(c => c.p > 0 && compMatch(c, true));
+    if (wide.length > use.length) { use = wide; loose = true; }
+  }
   const ppsf = median(use.filter(c => c.sf > 0).map(c => c.p / c.sf));
   const est = ppsf && x.sqft ? ppsf * x.sqft : median(use.map(c => c.p));
   const own = x.wArvOwn && x.wArv > 0;
   const arv = own ? x.wArv : est || x.wArv || x.rcEst || 0;
   const src = own ? 'your number' : est ? `${use.length} comp${use.length === 1 ? '' : 's'}` : x.wArv ? 'your number (no matching comps)' : x.rcEst ? 'RentCast estimate (no matching comps)' : '';
   const mao = arv * x.wRule / 100 - x.wRep, offer = mao - x.wFee;
-  return {use, ppsf, est, arv, src, mao, offer, spread: x.wAsk ? offer - x.wAsk : null};
+  return {use, loose, ppsf, est, arv, src, mao, offer, spread: x.wAsk ? offer - x.wAsk : null};
 }
 function whArvNote() {
   const W = wCalc();
-  return W.est ? `ARV from comps: <b>${esc(money(W.est))}</b> (${W.use.length} matching${W.ppsf ? ` · median $${Math.round(W.ppsf)}/sq ft` : ''})`
-    : W.arv ? `No matching comps yet, so ARV uses ${esc(W.src)}: <b>${esc(money(W.arv))}</b>` : 'No comps yet: enter the address to look them up, or turn on "Use my own ARV".';
+  const found = reIn.comps.some(c => c.p > 0);
+  return W.est ? `ARV from comps: <b>${esc(money(W.est))}</b> (${W.use.length} comp${W.use.length === 1 ? '' : 's'}${W.ppsf ? ` · median $${Math.round(W.ppsf)}/sq ft` : ''}${W.loose ? ' · size limit relaxed' : ''})`
+    : W.arv ? `No matching comps, so ARV uses ${esc(W.src)}: <b>${esc(money(W.arv))}</b>`
+    : found ? 'Comps were found but none are within 1 bed and 1 bath of this property. Check its beds and baths, or turn on "Use my own ARV".'
+    : 'No comps yet: enter the full address to look them up, or turn on "Use my own ARV".';
 }
 function wholesaleFormHtml() {
   const x = reIn;
@@ -1253,8 +1263,8 @@ function wholesaleFormHtml() {
 function compsHtml(W) {
   const x = reIn;
   return `${rcHtml()}<div class="row"><h3 style="margin:0">Comps</h3><span class="range" data-cm role="group" aria-label="Match"><button type="button" data-m="exact" aria-pressed="${x.compMode === 'exact'}">Same bd/ba</button><button type="button" data-m="close" aria-pressed="${x.compMode === 'close'}">Close</button></span></div>
-    <p class="mute small" style="margin:6px 0 0">${x.beds || x.baths ? `Subject ${x.beds || '?'} bd / ${x.baths || '?'} ba${x.sqft ? ' / ' + x.sqft.toLocaleString() + ' sq ft' : ''}. ${x.compMode === 'exact' ? 'Same beds and baths.' : 'Within 1 bed, 1 bath and 20% size.'}` : 'Add the subject\'s beds and baths to filter comps.'}</p>
-    <ul class="re-comps">${x.comps.map((c, i) => `<li class="${compMatch(c) ? '' : 'off'}"><span><b>${esc(c.a || 'Comp ' + (i + 1))}</b><em>${c.bd} bd · ${c.ba} ba${c.sf ? ' · ' + c.sf.toLocaleString() + ' sf' : ''}${c.mi ? ' · ' + c.mi + ' mi' : ''}${c.d ? ' · ' + esc(c.d) : ''}${c.st ? ' · ' + (c.st === 'Inactive' ? 'off market' : c.st === 'Active' ? 'for sale' : esc(c.st.toLowerCase())) : ''}</em>${c.ls ? `<em class="ink">Last sold ${esc(money(c.ls))} · ${esc(shortDate(c.lsd))}</em>` : c.lsn ? '<em>No recorded sale</em>' : ''}${c.a ? homeLinks(c.a) : ''}</span><span><b>${esc(money(c.p))}</b>${c.sf ? `<em>$${Math.round(c.p / c.sf)}/sf</em>` : ''}</span><button type="button" data-cdel="${i}" aria-label="Remove comp">×</button></li>`).join('') || '<li class="mute small">No comps yet.</li>'}</ul>
+    <p class="mute small" style="margin:6px 0 0">${x.beds || x.baths ? `Subject ${x.beds || '?'} bd / ${x.baths || '?'} ba${x.sqft ? ' / ' + x.sqft.toLocaleString() + ' sq ft' : ''}. ${x.compMode === 'exact' ? 'Same beds and baths.' : wCalc().loose ? 'Within 1 bed and 1 bath; size limit relaxed because fewer than 3 comps are within 25% of its size.' : 'Within 1 bed, 1 bath and 25% size.'} Missing details don't rule a comp out.` : 'Add the subject\'s beds and baths to filter comps.'}</p>
+    <ul class="re-comps">${x.comps.map((c, i) => `<li class="${wCalc().use.includes(c) ? '' : 'off'}"><span><b>${esc(c.a || 'Comp ' + (i + 1))}</b><em>${c.bd} bd · ${c.ba} ba${c.sf ? ' · ' + c.sf.toLocaleString() + ' sf' : ''}${c.mi ? ' · ' + c.mi + ' mi' : ''}${c.d ? ' · ' + esc(c.d) : ''}${c.st ? ' · ' + (c.st === 'Inactive' ? 'off market' : c.st === 'Active' ? 'for sale' : esc(c.st.toLowerCase())) : ''}</em>${c.ls ? `<em class="ink">Last sold ${esc(money(c.ls))} · ${esc(shortDate(c.lsd))}</em>` : c.lsn ? '<em>No recorded sale</em>' : ''}${c.a ? homeLinks(c.a) : ''}</span><span><b>${esc(money(c.p))}</b>${c.sf ? `<em>$${Math.round(c.p / c.sf)}/sf</em>` : ''}</span><button type="button" data-cdel="${i}" aria-label="Remove comp">×</button></li>`).join('') || '<li class="mute small">No comps yet.</li>'}</ul>
     <details class="nums"><summary>Add a sold comp</summary><div class="re-grid" id="compAdd">
       <label class="full">Address<input type="text" data-c="a" maxlength="80" placeholder="45 Elm St"></label>
       <label>Beds<input type="number" inputmode="decimal" data-c="bd"></label><label>Baths<input type="number" inputmode="decimal" step="0.5" data-c="ba"></label>
@@ -1418,8 +1428,8 @@ async function rcLookup(raw, force) {
     clearTimeout(tm);
     if (!r.ok) {
       rcMsg = r.status === 401 ? 'RentCast rejected the key. Check it in your RentCast dashboard.' : r.status === 403 ? RC403 + (d && d.message ? ` (RentCast says: ${d.message})` : '') : r.status === 429 ? 'RentCast limit reached for now. Try later or upgrade the plan.'
-        : r.status === 404 ? 'RentCast found no data for this address. Check the format: Street, City, State, Zip.'
-        : r.status === 400 ? `RentCast couldn't use this request${d && d.message ? ': ' + d.message : ''}. Check the address is Street, City, State, Zip (as on rentcast.io).` : `RentCast error ${r.status}${d && d.message ? ': ' + d.message : ''}`;
+        : r.status === 404 ? 'RentCast found no data for this address. Check the street spelling (pick it from the suggestions as you type) and the format: Street, City, State, Zip.'
+        : r.status === 400 ? `RentCast couldn't use this request${d && d.message ? ': ' + d.message : ''}. Check the street spelling (pick it from the suggestions as you type) and the format: Street, City, State, Zip.` : `RentCast error ${r.status}${d && d.message ? ': ' + d.message : ''}`;
     } else {
       const keep = rcSlim(d || {}); rcCachePut(addr, keep);
       const n = rcApply(keep, addr);
