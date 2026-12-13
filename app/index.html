@@ -953,6 +953,19 @@ try { reIn = reLoad(JSON.parse(localStorage.getItem('reInputs2') || 'null')); } 
 try { const d = JSON.parse(localStorage.getItem('reDeals') || '[]'); if (Array.isArray(d)) reDeals = d.filter(x => x && typeof x.name === 'string' && x.v).slice(0, 30); } catch (e) {}
 try { if (localStorage.getItem('reTab') === 'wholesale') reTab = 'wholesale'; } catch (e) {}
 const reSave = () => { try { localStorage.setItem('reInputs2', JSON.stringify(reIn)); localStorage.setItem('reDeals', JSON.stringify(reDeals)); } catch (e) {} };
+// A lead link (#lead/<base64 JSON>) loads a ready-made deal, comps included, into the analyzer and the saved deals,
+// so opening it never spends a RentCast lookup.
+try {
+  const m = location.hash.match(/^#lead\/([A-Za-z0-9_-]+)$/);
+  if (m) {
+    const raw = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')))));
+    const v = reLoad(raw.v || raw); if (v.addr && !v.autoFor) v.autoFor = rcKeyOf(v.addr);
+    const name = String(raw.name || v.addr || 'Shared lead').slice(0, 40);
+    reIn = v; reDeals = [{name, v: JSON.parse(JSON.stringify(v))}, ...reDeals.filter(d => d.name !== name)].slice(0, 30);
+    reTab = 'wholesale'; try { localStorage.setItem('reTab', 'wholesale'); localStorage.setItem('site', 're'); } catch (e) {}
+    reSave(); history.replaceState(null, '', location.pathname + location.search + '#realestate');
+  }
+} catch (e) {}
 const money = v => num(v) === null ? '–' : (v < 0 ? '−$' : '$') + Math.round(Math.abs(v)).toLocaleString();
 
 /* form pieces */
