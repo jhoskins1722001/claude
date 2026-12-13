@@ -1236,7 +1236,11 @@ function wCalc() {
 function whArvNote() {
   const W = wCalc();
   const found = reIn.comps.some(c => c.p > 0);
-  return W.est ? `ARV from comps: <b>${esc(money(W.est))}</b> (${W.use.length} comp${W.use.length === 1 ? '' : 's'}${W.ppsf ? ` · median $${Math.round(W.ppsf)}/sq ft` : ''}${W.loose ? ' · size limit relaxed' : ''})`
+  // the ARV scales with the subject's size, so flag a size far from the comps (often a guessed or mistyped number)
+  const csf = median(W.use.filter(c => c.sf > 0).map(c => c.sf)), sf = reIn.sqft;
+  const sizeWarn = W.est && csf && sf && (sf < csf * .75 || sf > csf * 1.33)
+    ? `<br><span class="down">Your ${sf.toLocaleString()} sq ft is much ${sf < csf ? 'smaller' : 'larger'} than the comps (about ${Math.round(csf).toLocaleString()}). Check the size: at ${Math.round(csf).toLocaleString()} sq ft the ARV would be ${esc(money(W.ppsf * csf))}.</span>` : '';
+  return W.est ? `ARV from comps: <b>${esc(money(W.est))}</b> (${W.use.length} comp${W.use.length === 1 ? '' : 's'}${W.ppsf ? ` · median $${Math.round(W.ppsf)}/sq ft` : ''}${W.loose ? ' · size limit relaxed' : ''})${sizeWarn}`
     : W.arv ? `No matching comps, so ARV uses ${esc(W.src)}: <b>${esc(money(W.arv))}</b>`
     : found ? 'Comps were found but none are within 1 bed and 1 bath of this property. Check its beds and baths, or turn on "Use my own ARV".'
     : 'No comps yet: enter the full address to look them up, or turn on "Use my own ARV".';
