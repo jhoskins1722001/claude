@@ -12,8 +12,7 @@
 :root[data-theme=dark] body{background:var(--bg)}
 :root[data-theme=dark] header{background:rgb(6 8 12 / .86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-color:rgb(255 255 255 / .06)}
 :root[data-theme=dark] .panel,:root[data-theme=dark] .card{background:linear-gradient(180deg,rgb(255 255 255 / .035),rgb(255 255 255 / .012));border-color:rgb(255 255 255 / .07)}
-:root[data-theme=dark] .side a[aria-current=page]{color:var(--gold)}
-:root[data-theme=dark] .side a[aria-current=page]::before{background:var(--gold)}
+:root[data-theme=dark] .menu-list a[aria-current=page]{color:var(--gold)}
 :root[data-theme=dark] .range button[aria-pressed=true],:root[data-theme=dark] .chip[aria-pressed=true]{background:var(--gold);color:#0b0d10;border-color:var(--gold)}
 :root[data-theme=dark] .fab,:root[data-theme=dark] #addForm button,:root[data-theme=dark] #tradeForm button[type=submit],:root[data-theme=dark] #setDone{background:var(--gold);color:#0b0d10;border-color:var(--gold)}
 :root[data-theme=dark] .status-card{border:1px solid rgb(255 255 255 / .08);background:rgb(255 255 255 / .025)}
@@ -29,7 +28,7 @@ html.noanim .tick-up,html.noanim .tick-down{animation:none!important}
 html,body{background:var(--bg)}
 body{color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip;margin:0}
 a,button,input,select{touch-action:manipulation}
-button,.side a{-webkit-user-select:none;user-select:none}
+button,.menu a{-webkit-user-select:none;user-select:none}
 .pad{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1120px;margin:0 auto}
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:9}
@@ -64,40 +63,35 @@ body.re-site .status,body.re-site #liveRefresh{display:none}bodybody.re-site #se
 .dot{width:9px;height:9px;border-radius:50%;background:var(--mute);display:inline-block}
 .dot.on{background:var(--up)}
 
-/* sidebar: one screen at a time, picked from grouped drop-down menus */
-.side{position:fixed;top:0;bottom:0;left:0;z-index:30;width:256px;max-width:84vw;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 14px) 12px calc(env(safe-area-inset-bottom,0px) + 14px);overflow-y:auto;transform:translateX(-102%);transition:transform .28s var(--ease);visibility:hidden}
-.side.open{transform:none;visibility:visible}
-.side-brand{display:flex;align-items:center;gap:10px;padding:2px 8px 16px;border-bottom:1px solid var(--line);margin-bottom:10px;text-decoration:none;color:inherit}
-.side-brand .em{width:36px;height:36px}.side-brand .wm{height:19px;width:auto;display:block}
+/* one drop-down menu (in the sidebar on wide screens, under the header on phones); one screen at a time */
+.side{position:sticky;top:calc(env(safe-area-inset-top,0px) + 59px);z-index:12;background:var(--bg);border-bottom:1px solid var(--line);padding:8px max(4vw,16px)}
+.side-brand{display:none}
+.menu{position:relative}
+.menu>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:46px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);cursor:pointer;font-size:16px;font-weight:700}
+.menu>summary::-webkit-details-marker{display:none}
+.menu>summary svg{width:19px;height:19px;flex:none}
+.menu>summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg) translateY(-3px);transition:transform .2s var(--ease)}
+.menu[open]>summary::after{transform:rotate(-135deg) translateY(-2px)}
+.menu-list{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:31;display:grid;gap:2px;padding:6px;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px rgb(0 0 0 / .32);max-height:70vh;overflow-y:auto}
+.menu-list a,.menu-list button{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:8px 12px;border-radius:10px;border:0;background:none;color:var(--ink);text-decoration:none;font-size:16px;font-weight:600;text-align:left}
+.menu-list svg{width:19px;height:19px;flex:none;color:var(--mute)}
+.menu-list a:hover,.menu-list button:hover{background:var(--hover)}
+.menu-list a[aria-current=page]{background:var(--panel)}
+.menu-list a[aria-current=page] svg{color:inherit}
+.menu-list hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
+header .ptitle{display:none}
+@media(min-width:900px){
+  .side{position:fixed;top:0;bottom:0;left:0;width:256px;border-bottom:0;border-right:1px solid var(--line);background:var(--panel);padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 14px}
+  .side-brand{display:flex;align-items:center;gap:10px;padding:2px 4px 16px;margin-bottom:12px;border-bottom:1px solid var(--line);text-decoration:none;color:inherit}
+  .side-brand .em{width:36px;height:36px}.side-brand .wm{height:19px;width:auto;display:block}
+  .menu>summary{background:var(--bg)}
+  .site-pick{display:none}
+  body{padding-left:256px}
+  header .ptitle{display:block;font-size:17px;line-height:1.3;letter-spacing:0;margin:0}
+}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .side-brand .wm{filter:invert(1)}}
 :root[data-theme=dark] .side-brand .wm{filter:invert(1)}
-.grp{margin:2px 0}
-.grp>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 10px;border-radius:10px;cursor:pointer;font-size:11.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
-.grp>summary::-webkit-details-marker{display:none}
-.grp>summary::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .2s var(--ease)}
-.grp[open]>summary::after{transform:rotate(-135deg) translateY(-2px)}
-.grp>summary:hover{background:var(--hover)}
-.grp nav{display:grid;gap:2px;padding:2px 0 8px}
-.side a[data-v]{position:relative;display:flex;align-items:center;gap:10px;padding:9px 12px 9px 14px;border-radius:10px;color:var(--ink);text-decoration:none;font-size:15px;font-weight:600}
-.side a[data-v] svg{width:18px;height:18px;flex:none;color:var(--mute)}
-.side a[data-v]:hover{background:var(--hover)}
-.side a[aria-current=page]{background:var(--bg);box-shadow:0 1px 0 var(--line),0 0 0 1px var(--line)}
-.side a[aria-current=page]::before{content:"";position:absolute;left:3px;top:9px;bottom:9px;width:3px;border-radius:3px;background:var(--ink)}
-.side a[aria-current=page] svg{color:inherit}
-.side-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--line);display:grid;gap:4px}
-.side-foot button{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;background:none;border:0;color:var(--ink);font-size:15px;font-weight:600;padding:8px 12px;border-radius:10px;text-align:left}
-.side-foot button:hover{background:var(--hover)}.side-foot svg{width:18px;height:18px;color:var(--mute)}
-.side-scrim{position:fixed;inset:0;z-index:29;background:rgb(0 0 0 / .4);opacity:0;pointer-events:none;transition:opacity .25s}
-.side-scrim.open{opacity:1;pointer-events:auto}
-#menuBtn{border:0;background:transparent}
-.ptitle{font-size:17px;font-weight:700;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media(min-width:900px){
-  .side{transform:none;visibility:visible;transition:none}
-  .side-scrim,#menuBtn,.site-pick{display:none}
-  body{padding-left:256px}
-  header .wrap{min-height:58px}
-}
-@media(max-width:899px){.ptitle{display:none}}
+:root[data-theme=dark] .menu-list{background:#0b1017}
 
 /* views */
 main{padding-block:16px 28px}
@@ -450,7 +444,6 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
 </div>
 
 <header class="pad"><div class="wrap">
-  <button class="icon press" id="menuBtn" type="button" aria-label="Open menu" aria-controls="side" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <h1 class="ptitle" id="pageTitle">Today</h1>
   <span class="site-pick"><button class="brandmark" id="siteBtn" type="button" aria-label="Home"><img class="em" src="brand/emblem.png" alt=""><span><img class="wm" src="brand/wordmark.png" alt="Olympus Acquisitions"><span class="sub"><span id="siteName">Markets</span></span></span></button>
     </span>
@@ -461,21 +454,19 @@ svg text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);str
 
 <aside class="side" id="side" aria-label="Menu">
   <a class="side-brand" href="#today"><img class="em" src="brand/emblem.png" alt=""><span><img class="wm" src="brand/wordmark.png" alt="Olympus Acquisitions"></span></a>
-  <details class="grp" name="menu" id="grpMarkets" open><summary>Markets</summary><nav aria-label="Markets">
-    <a class="press" href="#today" data-v="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Today</a>
-    <a class="press" href="#stocks" data-v="stocks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Watchlist</a>
-    <a class="press" href="#trades" data-v="trades"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M8 6V4h8v2M3 12h18"/></svg>Portfolio</a>
-  </nav></details>
-  <details class="grp" name="menu" id="grpBots"><summary>Trading bots</summary><nav aria-label="Trading bots">
-    <a class="press" href="#bot" data-v="bot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><circle cx="4.5" cy="6" r="1.6"/><circle cx="19.5" cy="6" r="1.6"/><circle cx="4.5" cy="18" r="1.6"/><circle cx="19.5" cy="18" r="1.6"/><path d="M6 7l3.5 3M18 7l-3.5 3M6 17l3.5-3M18 17l-3.5-3"/></svg>Strategies</a>
-    <a class="press" href="#lab" data-v="lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/></svg>Strategy lab</a>
-  </nav></details>
-  <details class="grp" name="menu" id="grpRe"><summary>Real estate</summary><nav aria-label="Real estate">
-    <a class="press" href="#realestate" data-v="re"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Deal analyzer</a>
-  </nav></details>
-  <div class="side-foot"><button type="button" class="press" id="sideSet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Settings</button></div>
+  <details class="menu" id="menu"><summary id="menuCur" aria-label="Choose a screen">Today</summary>
+    <nav class="menu-list" aria-label="Screens">
+      <a class="press" href="#today" data-v="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Today</a>
+      <a class="press" href="#stocks" data-v="stocks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Watchlist</a>
+      <a class="press" href="#trades" data-v="trades"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M8 6V4h8v2M3 12h18"/></svg>Portfolio</a>
+      <a class="press" href="#bot" data-v="bot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><circle cx="4.5" cy="6" r="1.6"/><circle cx="19.5" cy="6" r="1.6"/><circle cx="4.5" cy="18" r="1.6"/><circle cx="19.5" cy="18" r="1.6"/><path d="M6 7l3.5 3M18 7l-3.5 3M6 17l3.5-3M18 17l-3.5-3"/></svg>Strategies</a>
+      <a class="press" href="#lab" data-v="lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/></svg>Strategy lab</a>
+      <a class="press" href="#realestate" data-v="re"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Deal analyzer</a>
+      <hr>
+      <button type="button" class="press" id="sideSet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Settings</button>
+    </nav>
+  </details>
 </aside>
-<div class="side-scrim" id="sideScrim"></div>
 
 <main class="pad"><div class="wrap">
 
@@ -851,9 +842,9 @@ function applyRoute() {
   document.title = site === 're' ? 'Olympus Real Estate' : 'Olympus Markets';
   ['today', 'stocks', 'trades', 're', 'bot', 'stock', 'lab'].forEach(n => { $('v-' + n).hidden = n !== view; });
   const tab = view === 'stock' ? (holdingsMap()[currentStock] ? 'trades' : 'stocks') : view;
-  document.querySelectorAll('.side a[data-v]').forEach(a => { if (a.dataset.v === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-  const cur = document.querySelector('.side a[aria-current=page]');
-  if (cur) { const g = cur.closest('details'); if (g && !g.open) g.open = true; }
+  document.querySelectorAll('.menu-list a[data-v]').forEach(a => { if (a.dataset.v === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  const cur = document.querySelector('.menu-list a[aria-current=page]');
+  $('menuCur').innerHTML = cur ? cur.innerHTML : 'Menu';
   $('pageTitle').textContent = view === 'stock' ? (currentStock || '') : cur ? cur.textContent.trim() : '';
   closeMenu();
   $('stockBack').href = tab === 'trades' ? '#trades' : '#stocks';
@@ -863,18 +854,12 @@ function applyRoute() {
   if (r.how) { $('howBox').open = true; requestAnimationFrame(() => $('howPanel').scrollIntoView({block: 'start'})); }
 }
 
-/* ---------- sidebar menu ---------- */
-function openMenu() { $('side').classList.add('open'); $('sideScrim').classList.add('open'); $('menuBtn').setAttribute('aria-expanded', 'true'); }
-function closeMenu() { $('side').classList.remove('open'); $('sideScrim').classList.remove('open'); $('menuBtn').setAttribute('aria-expanded', 'false'); }
-$('menuBtn').addEventListener('click', openMenu);
-$('sideScrim').addEventListener('click', closeMenu);
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('side').classList.contains('open')) closeMenu(); });
+/* ---------- the one drop-down menu ---------- */
+function closeMenu() { $('menu').open = false; }
+document.addEventListener('click', e => { if ($('menu').open && !$('menu').contains(e.target)) closeMenu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('menu').open) { closeMenu(); $('menuCur').focus(); } });
 $('sideSet').addEventListener('click', () => { closeMenu(); $('setBtn').click(); });
-// one drop-down open at a time (for browsers without exclusive <details name>)
-document.querySelectorAll('.grp').forEach(d => d.addEventListener('toggle', () => {
-  if (d.open) document.querySelectorAll('.grp').forEach(o => { if (o !== d) o.open = false; });
-}));
-document.querySelectorAll('.side a[data-v]').forEach(a => a.addEventListener('click', () => { if (location.hash === a.getAttribute('href')) closeMenu(); }));
+document.querySelectorAll('.menu-list a[data-v]').forEach(a => a.addEventListener('click', closeMenu));
 
 /* ---------- Real estate tab ---------- */
 let site = 'stock';
@@ -2180,7 +2165,7 @@ function paperHtml() {
     <p class="pp-big" style="margin-top:2px">${esc(usd(S.equity).replace(/\.\d\d$/, ''))}<small class="${cls(S.ret)}">${(() => { const g = S.equity - (+P.cash0 || 100000); return `${g >= 0 ? '+' : '−'}$${Math.abs(Math.round(g)).toLocaleString()} (${S.ret >= 0 ? '+' : '−'}${Math.abs(S.ret * 100).toFixed(2)}%)`; })()}</small></p>
     ${ppChart(P, PP[k0].name)}
     <div class="tiles"><div><span>Today</span><b class="${cls(S.day_ret)}">${esc(sg(S.day_ret))}</b></div><div><span>Max drawdown</span><b class="${S.max_dd < 0 ? 'down' : ''}">${esc(sg(S.max_dd))}</b></div></div>
-    ${mom ? `<p class="small mute" style="margin:8px 0 0">Next rebalance: ${esc(P.next || 'first market day of next month')}.</p>` : ''}${!mom && P.capped ? '<p class="pp-warn">Daily loss limit reached (−3%). New entries resume next session.</p>' : ''}${!mom && !cl && S.strong_market === false ? '<p class="pp-warn">Risk-off regime (VOO below its 200-day average): maximum 4 positions.</p>' : ''}
+    ${mom ? `<p class="small mute" style="margin:8px 0 0">Next rebalance: ${esc(P.next || 'first market day of next month')}.</p>` : ''}${!mom && P.capped ? '<p class="pp-warn">Daily loss limit reached (−3%). New entries resume next session.</p>' : ''}${!mom && !cl && S.strong_market === false ? `<p class="pp-warn">VOO is below its 200-day average: at most ${esc(String((P.rules && P.rules.max_pos_weak) || 8))} positions.${S.regime === 'risk_off' ? ' Claude\'s market read is risk-off, so new buys are half size.' : ''}</p>` : ''}
     ${holdingsHtml()}
     ${tr ? `<details class="nums" style="margin-top:0"><summary>Recent activity${S.closed ? ` · ${S.wins}/${S.closed} wins` : ''}</summary><ul class="pp-list">${tr}</ul><p class="small mute" style="margin:10px 0 4px">${cl ? 'Decisions by scheduled Claude sessions at midday and before the close. Each buy carries Claude\'s probability of a gain and its thesis. Limits: 10 positions · 15% per position · 5% cash · stop-loss on every position (8% default, 15% max) · daily loss limit 3%. Simulated.' : mom ? 'Holds the five symbols with the strongest 12-month return (excluding the latest month), equally weighted and rebalanced on the first trading day of each month. Stop-loss sized to each stock\'s swings (2.5× its daily range, 6–20%), trailing stop 1.5× that; a stopped stock\'s cash goes straight into the next-strongest name. Top performer in the Strategy lab backtests. Simulated.' : 'Entry: 1-year probability ≥ 75%, or ≥ 70% when blended 50/50 with Claude\'s news-based 1-year view · Exit: below 70% (65% blended) · Half-size buys when Claude\'s daily market read is risk-off · Stop-loss sized to each stock\'s swings (2.5× its daily range, 6–20%) · Trailing stop 1.5× that · Up to 15% per position, 10 positions, 3% cash · Wilder stocks get smaller positions so a stop costs at most 1.5% of the account · Daily loss limit 3% · Market hours only. Simulated.'}</p></details>` : ''}${cl ? claudeExtras(P) : ''}`;
 }
