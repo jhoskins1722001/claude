@@ -488,6 +488,11 @@ footer{font-size:12px;line-height:1.5;opacity:.85}
 
 /* wholesale report verdict */
 .wh-verdict{margin-top:14px}
+.wh-3 .wh-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.wh-3 .wh-row span{display:block;font-weight:700;font-size:15px}
+.wh-3 .wh-row small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+.wh-3 .wh-row b{font-size:24px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wh-3 .wh-row b.up{color:var(--up)}.wh-3 .wh-row b.down{color:var(--down)}
 .wh-nums{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}
 .wh-nums span{display:block;font-size:12.5px;color:var(--mute);font-weight:600}
 .wh-nums b{display:block;font-size:26px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
@@ -1206,26 +1211,31 @@ function whHeadHtml(W) {
       ${feat ? `<p class="mute small" style="margin:2px 0 0">${esc(feat)}${x.lsFor === x.addr.trim() && x.lsP ? ` · last sold ${esc(money(x.lsP))} ${esc(shortDate(x.lsD))}` : ''}</p>` : ''}
       ${x.addr ? `<p style="margin:8px 0 0"><a class="wh-view" href="${esc('https://www.zillow.com/homes/' + encodeURIComponent(x.addr.replace(/[#,]/g, ' ').trim().replace(/\s+/g, '-')) + '_rb/')}" target="_blank" rel="noopener">View on Zillow</a></p>` : ''}</div>`;
 }
-const whParts = W => [['Max offer', W.offer, 's1'], ['Assignment fee', reIn.wFee, 's2'], ['Repairs', reIn.wRep, 's3'], ["Buyer's margin", W.arv * (1 - reIn.wRule / 100), 's4']];
 function whDashHtml(W) {
-  const x = reIn;
+  const x = reIn, m = n => esc(money(n));
   if (!W.arv) return `<div class="panel wh-verdict"><p class="wh-say down" style="margin:0">Needs an ARV: look up the address or add sold comps.</p></div>`;
-  const gap = x.wAsk ? W.offer - x.wAsk : null;
-  const say = gap === null ? `<p class="wh-say mute">Enter the seller's asking price to compare.</p>`
-    : gap >= 0 ? `<p class="wh-say up">The seller's price works: it's ${esc(money(gap))} under your max offer.</p>`
-    : `<p class="wh-say down">The seller wants ${esc(money(-gap))} more than your max. Offer ${esc(money(Math.max(0, W.offer)))} or less, or pass.</p>`;
-  const miss = [!x.wRep && 'repairs', !x.wFee && 'your assignment fee'].filter(Boolean);
-  return `<div class="panel wh-verdict"><div class="wh-nums"><div><span>Your max offer</span><b class="${W.offer > 0 ? '' : 'down'}">${esc(money(W.offer))}</b></div>
-      <div><span>Seller wants</span><b>${x.wAsk ? esc(money(x.wAsk)) : '–'}</b></div></div>${say}
-    ${miss.length ? `<p class="wh-warn">${esc(miss.join(' and ').replace(/^./, c => c.toUpperCase()))} ${miss.length > 1 ? 'are' : 'is'} $0, so this max offer is the most it could be. <a href="#realestate">Enter real numbers</a></p>` : ''}</div>`;
+  const own = x.wArvOwn && x.wArv > 0;
+  const arvHow = own ? 'Your own number' : W.ppsf && x.sqft ? `${W.use.length} sold comps · $${Math.round(W.ppsf)}/sq ft × ${x.sqft.toLocaleString()} sq ft` : (W.src || 'From comps');
+  const cbHow = `${m(W.arv)} × ${x.wRule}%${x.wRep ? ` − ${m(x.wRep)} repairs` : ' − $0 repairs'}`;
+  const profit = x.wAsk ? W.mao - x.wAsk : null;
+  const row = (l, v, how, c = '') => `<div class="wh-row"><div><span>${l}</span><small>${how}</small></div><b class="${c}">${v}</b></div>`;
+  let say;
+  if (profit === null) say = `<p class="wh-say mute">Enter the seller's price to see your profit.</p>`;
+  else if (profit <= 0) say = `<p class="wh-say down">No deal at ${m(x.wAsk)}: a cash buyer won't pay more than ${m(W.mao)}.${x.wFee ? ` To make ${m(x.wFee)}, get it under contract at ${m(Math.max(0, W.offer))}.` : ''}</p>`;
+  else if (x.wFee && profit < x.wFee) say = `<p class="wh-say down">Thin: ${m(profit)} is under your ${m(x.wFee)} target. Contract at ${m(W.offer)} or less.</p>`;
+  else say = `<p class="wh-say up">Works: ${m(profit)} spread at the seller's price.</p>`;
+  return `<div class="panel wh-verdict wh-3">
+      ${row('ARV', m(W.arv), esc(arvHow))}
+      ${row('Cash buyer price', m(W.mao), cbHow)}
+      ${row('Your profit', profit === null ? '–' : m(profit), x.wAsk ? `${m(W.mao)} − seller's ${m(x.wAsk)}` : 'Enter the seller\'s price', profit === null ? '' : profit > 0 && profit >= (x.wFee || 0) ? 'up' : 'down')}
+      ${say}
+      ${!x.wRep ? `<p class="wh-warn">Repairs are $0, so the cash buyer price is the most it could be. <a href="#realestate">Add repairs</a></p>` : ''}</div>`;
 }
 function whBotHtml(W) {
-  const x = reIn, parts = whParts(W);
-  const li = (l, v, k = '', c = '') => `<li class="${k}"><span>${c ? `<i style="background:var(--${c})"></i>` : ''}${esc(l)}</span><b>${esc(v)}</b></li>`;
-  return `<div class="panel" style="margin-top:14px"><h2 class="re-h">${esc(x.wRule)}% rule</h2><ul class="pp-list re-ledger">
-      ${li(`After repair value${W.src ? ' · ' + W.src : ''}`, money(W.arv))}${li(`× ${x.wRule}%`, money(W.arv * x.wRule / 100))}${li('− Repairs', money(x.wRep))}${li('End buyer pays up to', money(W.mao), 'tot')}${li('− Assignment fee', money(x.wFee))}${li('Max offer to seller', W.arv ? money(W.offer) : 'Needs an ARV', 'tot ' + (W.arv && W.offer > 0 ? '' : 'down'))}</ul></div>
-    <div class="panel" style="margin-top:14px"><h2 class="re-h">Comps</h2><p class="mute small" style="margin:0">${W.use.length ? `${W.use.length} matching · median ${W.ppsf ? '$' + Math.round(W.ppsf) + '/sq ft' : money(W.est)} · ARV estimate ${esc(money(W.est))}` : 'No matching sold comps yet. Add sold comps on the inputs page.'}</p>
-      <ul class="re-comps">${W.use.map(c => `<li><span><b>${esc(c.a || 'Comp')}</b><em>${c.bd} bd · ${c.ba} ba${c.sf ? ' · ' + c.sf.toLocaleString() + ' sf' : ''}${c.mi ? ' · ' + c.mi + ' mi' : ''}</em>${c.ls ? `<em class="ink">Last sold ${esc(money(c.ls))} · ${esc(shortDate(c.lsd))}</em>` : ''}${c.a ? homeLinks(c.a) : ''}</span><span><b>${esc(money(c.p))}</b>${c.sf ? `<em>$${Math.round(c.p / c.sf)}/sf</em>` : ''}</span></li>`).join('')}</ul></div>`;
+  const x = reIn;
+  return `<div class="panel" style="margin-top:14px"><h2 class="re-h">Sold comps</h2>
+      ${W.use.length ? `<p class="mute small" style="margin:0">${esc(W.rule)}.</p>` : '<p class="mute small" style="margin:0">No matching sold comps yet. Add sold comps on the inputs page.</p>'}
+      <ul class="re-comps cp-list">${W.use.map(c => compCard(c, true, true)).join('')}</ul></div>`;
 }
 function whRenderReport() {
   const W = wCalc();
@@ -1341,7 +1351,7 @@ function compsHtml(W) {
     ${W.use.length ? `<p class="small" style="margin:10px 0 0"><b>${W.use.length}</b> matching · median ${W.ppsf ? '$' + Math.round(W.ppsf) + '/sf' : money(W.est)} · ARV estimate <b>${esc(money(W.est))}</b></p>` : ''}`;
 }
 
-function compCard(c, used) {
+function compCard(c, used, noDel) {
   const x = reIn, i = x.comps.indexOf(c), street = String(c.a || '').split(',')[0] || 'Comp ' + (i + 1);
   const facts = [c.bd && c.bd + ' bd', c.ba && c.ba + ' ba', c.sf && c.sf.toLocaleString() + ' sq ft', c.sf && '$' + Math.round(c.p / c.sf) + '/sq ft'].filter(Boolean).join(' · ');
   const sold = compSold(c), when = c.d ? shortDate(c.d) : '';
@@ -1358,7 +1368,7 @@ function compCard(c, used) {
   return `<li class="${used ? '' : 'off'}"><div class="cp-top"><b>${esc(street)}</b><b class="cp-p">${esc(money(c.p))}</b></div>
     ${facts ? `<div class="cp-mid">${esc(facts)}</div>` : ''}
     <div class="cp-bot">${chips.map(([t, k]) => `<span class="cp-chip ${k}">${esc(t)}</span>`).join('')}${c.a ? `<a href="${esc(z)}" target="_blank" rel="noopener">View</a>` : ''}</div>
-    <button type="button" data-cdel="${i}" aria-label="Remove comp">×</button></li>`;
+    ${noDel ? '' : `<button type="button" data-cdel="${i}" aria-label="Remove comp">×</button>`}</li>`;
 }
 function compListHtml() {
   const x = reIn, W = wCalc(), used = x.comps.filter(c => W.use.includes(c)), rest = x.comps.filter(c => !W.use.includes(c));
