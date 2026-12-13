@@ -261,8 +261,8 @@ def test_paper_account_rules():
     # closed market: no account yet, nothing traded
     assert paper.step(None, q, od, datetime(2026, 12, 2, 8, 0, tzinfo=ET)) is None
     s = paper.step(None, q, od, open_)
-    assert s["stats"]["n_pos"] == 8 and s["cash"] >= 0.11 * 100_000 * 0.999  # 8 x 11% in, ~12% cash
-    assert set(s["positions"]) == set(list(od)[:8])  # strongest 1-year odds first
+    assert s["stats"]["n_pos"] == 7 and abs(s["cash"] - 3_000) < 100  # 6 x 15% + 7% in, 3% cash
+    assert set(s["positions"]) == set(list(od)[:7])  # strongest 1-year odds first
     assert abs(s["stats"]["equity"] - 100_000) < 100  # only slippage lost
 
     # a 10% drop triggers the stop-loss and benches the stock; the free slot goes to the next in line
@@ -270,7 +270,7 @@ def test_paper_account_rules():
     s = paper.step(s, q2, od, datetime(2026, 12, 2, 11, 0, tzinfo=ET))
     assert "NVDA" not in s["positions"] and s["benched"]["NVDA"] > day
     stop = next(x for x in s["trades"] if x["t"] == "NVDA" and x["side"] == "sell")
-    assert stop["why"] == "stop" and stop["pl"] < 0 and "COST" in s["positions"]
+    assert stop["why"] == "stop" and stop["pl"] < 0 and "TSLA" in s["positions"]
 
     # down more than 3% on the day: no new buys
     capped = paper.step(dict(s, day={"date": day, "start": 110_000}), q2, od, datetime(2026, 12, 2, 11, 5, tzinfo=ET))
@@ -315,9 +315,9 @@ def test_paper_stops_fit_each_stocks_swings():
     q = {t: (100.0, day, "10:00") for t in od}
     s = paper.step(None, q, od, datetime(2026, 12, 2, 10, 0, tzinfo=ET), vol=vol)
     P = s["positions"]
-    # the wild stock gets a smaller slice so its stop costs ~1% of the account; the calm one is capped at 11%
-    assert abs(P["WILD"]["qty"] * P["WILD"]["px"] - 8_000) < 50
-    assert abs(P["CALM"]["qty"] * P["CALM"]["px"] - 11_000) < 50
+    # the wild stock gets a smaller slice so its stop costs ~1.5% of the account; the calm one is capped at 15%
+    assert abs(P["WILD"]["qty"] * P["WILD"]["px"] - 12_000) < 50
+    assert abs(P["CALM"]["qty"] * P["CALM"]["px"] - 15_000) < 50
     assert abs(P["CALM"]["stop_px"] - 94.05) < 0.1 and abs(P["WILD"]["stop_px"] - 87.54) < 0.1
 
     # an 8% drop sells the calm stock but is normal noise for the wild one
@@ -421,7 +421,7 @@ def test_momentum_practice_account():
     assert "BTC-USD" in s["positions"] and "AMZN" not in s["positions"] and len(s["positions"]) == 5 and s["month"] == "2027-01"
     assert any(x["side"] == "sell" and x["why"] == "left the top 5" for x in s["trades"])
 
-    # mid-month stop-loss: a 12% drop sells (no range data -> 10% stop), the cash waits, the stock is benched
+    # mid-month stop-loss: a 12% drop sells (no range data -> 10% stop) and the stock is benched
     vol = {t: 0.01 for t in names}  # calm: 6% stops
     s = paper.step_momentum(s, q2, sc, datetime(2027, 1, 4, 10, 5, tzinfo=ET), vol)
     held = sorted(s["positions"])
@@ -429,12 +429,13 @@ def test_momentum_practice_account():
     victim = held[0]
     q3 = {t: (100.0, "2027-01-12", "10:00") for t in names}
     q3[victim] = (88.0, "2027-01-12", "10:00")
-    cash0 = s["cash"]
     s = paper.step_momentum(s, q3, sc, datetime(2027, 1, 12, 10, 0, tzinfo=ET), vol)
     assert victim not in s["positions"] and s["benched"][victim] == "2027-01-19"
-    assert next(x for x in s["trades"] if x["t"] == victim)["why"] == "stop" and s["cash"] > cash0 + 8_000
-    assert len(s["positions"]) == 4  # no rebuy until the next rebalance
-    # next month: the benched stock is eligible again and the cash goes back in
+    assert next(x for x in s["trades"] if x["t"] == victim)["why"] == "stop"
+    # the cash goes straight into the next-strongest name not held (the stopped one is benched)
+    assert len(s["positions"]) == 5 and victim not in s["positions"] and s["cash"] < 100
+    assert any(x["side"] == "buy" and x["why"].startswith("replaces a stop") for x in s["trades"])
+    # next month: the benched stock is eligible again
     q4 = {t: (100.0, "2027-02-01", "10:00") for t in names}
     s = paper.step_momentum(s, q4, dict(sc, **{"BTC-USD": 9.9}), datetime(2027, 2, 1, 10, 0, tzinfo=ET), vol)
     assert len(s["positions"]) == 5 and s["cash"] < 100 and not s["benched"]

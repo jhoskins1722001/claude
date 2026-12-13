@@ -5,10 +5,10 @@ guess out of sample, so the account holds a spread of the strongest 1-year names
 trading in and out on short-term calls.
 
   Buy   1-year odds >= 75% and 1-month odds >= 55%, strongest 1-year odds first;
-        11% of the account each, up to 8 positions (4 while VOO is below its 200-day average);
-        at least 12% always stays in cash.
+        15% of the account each, up to 10 positions (8 while VOO is below its 200-day average);
+        only 3% stays in cash.
         A stock that swings a lot gets a smaller slice, so that hitting its stop-loss costs at most
-        1% of the account.
+        1.5% of the account.
   Sell  1-year odds < 70% or 1-month odds < 52%. Stop-loss sized to each stock's normal swings:
         2.5x its average daily range (14-day ATR) under the buy price, never tighter than 6% or wider
         than 20% (10% when there's no range data). Trailing stop 1.5x that width under the highest
@@ -31,9 +31,9 @@ ET = ZoneInfo("America/New_York")
 START_CASH = 100_000.0
 RULES = {
     "buy_year": 0.75, "buy_month": 0.55, "sell_year": 0.70, "sell_month": 0.52,
-    "size": 0.11, "max_pos": 8, "max_pos_weak": 4, "cash_floor": 0.12,
+    "size": 0.15, "max_pos": 10, "max_pos_weak": 8, "cash_floor": 0.03,
     "stop_atr": 2.5, "stop_min": 0.06, "stop_max": 0.20, "stop_default": 0.10, "trail_x": 1.5,
-    "risk": 0.01, "day_cap": 0.03, "bench_days": 7, "slip": 0.0005,
+    "risk": 0.015, "day_cap": 0.03, "bench_days": 7, "slip": 0.0005,
 }
 CRYPTO = {"BTC-USD"}
 BENCH = "VOO"
@@ -257,7 +257,7 @@ def step_momentum(state: dict | None, q: dict, scores: dict, now: datetime, vol:
     of the top 5 and splits the money evenly into the newcomers. Between rebalances it holds, except
     that each position has the same stop-losses as the bot's account (stop_width / stop_price: 2.5x
     the stock's daily range under the cost, 6-20%, trailing 1.5x that under the peak). A stopped
-    stock waits 7 days, and its cash waits for the next rebalance.
+    stock waits 7 days, and its cash goes straight into the next-strongest stock not already held.
     """
     now = now.astimezone(ET)
     today, stamp, month = now.strftime("%Y-%m-%d"), now.strftime("%Y-%m-%d %H:%M"), now.strftime("%Y-%m")
@@ -329,6 +329,17 @@ def step_momentum(state: dict | None, q: dict, scores: dict, now: datetime, vol:
             trade(t, "buy", qty, fill, f"#{top.index(t) + 1} · past year {scores[t]:+.0%}")
         state["month"] = month
         state["picks"] = [{"t": t, "score": round(scores[t], 4)} for t in top]
+    elif live and state.get("month") == month and len(P) < M["top"] and state["cash"] > 0.02 * eq:
+        # a stop freed a slot mid-month: put the cash to work in the next-strongest name right away
+        new = [t for t in ranked if t not in P][:M["top"] - len(P)]
+        for i, t in enumerate(new):
+            spend = state["cash"] / (len(new) - i)
+            fill = q[t][0] * (1 + M["slip"])
+            qty = spend / fill
+            state["cash"] -= qty * fill
+            P[t] = {"qty": qty, "cost": fill, "px": q[t][0], "peak": q[t][0], "since": today, "stop_w": stop_width(t, vol)}
+            P[t]["stop_px"] = _r(stop_price(P[t]), 4)
+            trade(t, "buy", qty, fill, f"replaces a stop · #{ranked.index(t) + 1} · past year {scores[t]:+.0%}")
     state["next"] = "first market day of next month" if state.get("month") == month else "next market-hours run"
     state = _record(state, now, {})
     state["updated_at"] = stamp
