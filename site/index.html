@@ -21,6 +21,7 @@
 <meta name="apple-mobile-web-app-title" content="Olympus">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>html,body{margin:0}:root{padding:env(safe-area-inset-top,0) 0 0}img{max-width:100%}[hidden]{display:none!important}</style>
+<meta name="build" content="20261213190127">
 </head>
 <body>
 <title>Olympus Markets</title>
@@ -909,6 +910,28 @@ function applyRoute() {
   if (r.how) { $('howBox').open = true; requestAnimationFrame(() => $('howPanel').scrollIntoView({block: 'start'})); }
 }
 
+/* ---------- stay current: a home-screen app can sit open for days, so check for a newer build when it comes back ---------- */
+(() => {
+  const m = document.querySelector('meta[name=build]'), mine = m && m.content;
+  if (!mine) return;  // the Claude-hosted copy has no build stamp
+  let last = 0;
+  const check = async () => {
+    if (Date.now() - last < 60000) return; last = Date.now();
+    try {
+      const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'});
+      const v = r.ok ? (await r.json()).v : '';
+      if (!v || v <= mine || document.querySelector('.sheet.open')) return;
+      let tried = ''; try { tried = sessionStorage.getItem('reloadedFor') || ''; } catch (e) {}
+      if (tried === v) return;  // already reloaded once for this build: never loop
+      try { sessionStorage.setItem('reloadedFor', v); } catch (e) {}
+      location.replace(location.pathname + '?v=' + v + location.hash);  // a new address skips any cached copy
+    } catch (e) {}
+  };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+  window.addEventListener('pageshow', check);
+  setInterval(() => { if (document.visibilityState === 'visible') check(); }, 10 * 60000);
+})();
+
 /* ---------- the one drop-down menu ---------- */
 function closeMenu() { $('menu').open = false; }
 document.addEventListener('click', e => { if ($('menu').open && !$('menu').contains(e.target)) closeMenu(); });
@@ -1288,6 +1311,7 @@ $('whComps').addEventListener('click', e => {
 
 /* RentCast comps lookup: runs in this browser with the viewer's own key, kept on this device only. */
 let rcKey = '', rcMsg = '', rcBusy = false;
+const RC403 = 'RentCast refused this key (403): it was recognized but is not allowed to make this lookup. Usually the API plan is not active: sign in at app.rentcast.io, open API Dashboard, make sure a plan (the free Developer plan works) is active with billing details added, then create a new key and paste it in Settings.';
 try { rcKey = localStorage.getItem('rcKey') || ''; } catch (e) {}
 function rcCount() { try { const c = JSON.parse(localStorage.getItem('rcCount') || 'null'); const m = new Date().toISOString().slice(0, 7); return c && c.m === m ? c : {m, n: 0}; } catch (e) { return {m: '', n: 0}; } }
 function rcHtml() {
@@ -1311,7 +1335,7 @@ async function rcFind() {
     const c = rcCount(); c.n++; try { localStorage.setItem('rcCount', JSON.stringify(c)); } catch (e) {}
     let d = null; try { d = await r.json(); } catch (e) {}
     if (!r.ok) {
-      rcMsg = r.status === 401 ? 'RentCast rejected the key. Check it in your RentCast dashboard.' : r.status === 429 ? 'RentCast limit reached for now. Try later or upgrade the plan.'
+      rcMsg = r.status === 401 ? 'RentCast rejected the key. Check it in your RentCast dashboard.' : r.status === 403 ? RC403 + (d && d.message ? ` (RentCast says: ${d.message})` : '') : r.status === 429 ? 'RentCast limit reached for now. Try later or upgrade the plan.'
         : r.status === 404 ? 'RentCast found no data for this address. Check the format: Street, City, State, Zip.' : `RentCast error ${r.status}${d && d.message ? ': ' + d.message : ''}`;
     } else {
       const sp = d.subjectProperty || {};
@@ -1419,7 +1443,7 @@ async function rcProperty(addr) {
   const r = await fetch('https://api.rentcast.io/v1/properties?' + new URLSearchParams({address: addr}), {headers: {'X-Api-Key': rcKey, Accept: 'application/json'}});
   const c = rcCount(); c.n++; try { localStorage.setItem('rcCount', JSON.stringify(c)); } catch (e) {}
   let d = null; try { d = await r.json(); } catch (e) {}
-  if (!r.ok) throw new Error(r.status === 401 ? 'RentCast rejected the key.' : r.status === 429 ? 'RentCast limit reached for now.' : r.status === 404 ? 'No public record found for this address.' : `RentCast error ${r.status}`);
+  if (!r.ok) throw new Error(r.status === 401 ? 'RentCast rejected the key.' : r.status === 403 ? RC403 : r.status === 429 ? 'RentCast limit reached for now.' : r.status === 404 ? 'No public record found for this address.' : `RentCast error ${r.status}`);
   const rec = Array.isArray(d) ? d[0] : d;
   if (!rec) throw new Error('No public record found for this address.');
   const hist = Object.values(rec.history || {}).filter(h => h && +h.price > 0 && h.date).map(h => [String(h.date).slice(0, 10), +h.price]).sort((a, b) => a[0] < b[0] ? 1 : -1);
