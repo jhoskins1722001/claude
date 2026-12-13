@@ -54,6 +54,20 @@ jobs:
           python -m stockbot snapshot
           SITE_URL=https://jhoskins1722001.github.io/claude python scripts/build_site.py
 
+      # Real-money mirror (stockbot/broker.py): copies the Claude account into Alpaca. Does nothing unless
+      # the repository variable BROKER_ENABLED is 1; paper account unless ALPACA_LIVE is 1. Never blocks the refresh.
+      - name: Mirror the Claude account at Alpaca
+        if: steps.gate.outputs.run == 'true' && vars.BROKER_ENABLED == '1'
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          BROKER_ENABLED: ${{ vars.BROKER_ENABLED }}
+          ALPACA_LIVE: ${{ vars.ALPACA_LIVE }}
+          BROKER_CAP: ${{ vars.BROKER_CAP }}
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+        run: python -m stockbot broker --base site/data
+
       # Saves the new data to the branch first, so a failed Pages deploy never loses it
       # (the practice accounts read their last state from here).
       - name: Publish
