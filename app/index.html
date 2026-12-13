@@ -1456,7 +1456,7 @@ async function rcProperty(addr) {
   const r = await fetch('https://api.rentcast.io/v1/properties?' + new URLSearchParams({address: addr}), {headers: {'X-Api-Key': rcKey, Accept: 'application/json'}});
   const c = rcCount(); c.n++; try { localStorage.setItem('rcCount', JSON.stringify(c)); } catch (e) {}
   let d = null; try { d = await r.json(); } catch (e) {}
-  if (!r.ok) throw new Error(r.status === 401 ? 'RentCast rejected the key.' : r.status === 403 ? RC403 : r.status === 429 ? 'RentCast limit reached for now.' : r.status === 404 ? 'No public record found for this address.' : `RentCast error ${r.status}`);
+  if (!r.ok) throw new Error(r.status === 401 ? 'RentCast rejected the key.' : r.status === 403 ? RC403 : r.status === 429 ? 'RentCast limit reached for now.' : r.status === 404 ? 'No public record found for this address.' : `RentCast error ${r.status}${d && d.message ? ': ' + d.message : ''}`);
   const rec = Array.isArray(d) ? d[0] : d;
   if (!rec) throw new Error('No public record found for this address.');
   const hist = Object.values(rec.history || {}).filter(h => h && +h.price > 0 && h.date).map(h => [String(h.date).slice(0, 10), +h.price]).sort((a, b) => a[0] < b[0] ? 1 : -1);
