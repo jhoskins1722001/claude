@@ -9,6 +9,7 @@ absolute link, which iMessage and most chat apps require.
 """
 from __future__ import annotations
 
+import json
 import os
 import shutil
 from pathlib import Path
@@ -16,6 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 APP, SNAP, SITE = ROOT / "app", ROOT / "data" / "snapshot", ROOT / "site"
 TITLE = "Olympus Acquisitions · Stockbot"
+KEEP = ("lab_broad.json", "lab_broad.md")
 DESC = "The Olympus Acquisitions stock bot: plain-English trend reads for VOO and a watchlist, charts, and a private trade tracker."
 
 
@@ -56,9 +58,17 @@ def main() -> None:
     from zoneinfo import ZoneInfo
     stamp = datetime.now(ZoneInfo("America/New_York")).strftime("%b %-d, %-I:%M %p ET")
     body = body.replace("<footer>Not financial advice · no brokerage access", f"<footer>Site updated {stamp} · Not financial advice · no brokerage access", 1)
+    # results written by other workflows (the broad-list backtest) survive the rebuild
+    keep = {n: (SITE / "data" / n).read_bytes() for n in KEEP if (SITE / "data" / n).exists()}
     if SITE.exists():
         shutil.rmtree(SITE)
     (SITE / "data").mkdir(parents=True)
+    for n, b in keep.items():
+        (SITE / "data" / n).write_bytes(b)
+    # the app compares this with version.json when it comes back to the screen, and reloads when a newer build is out
+    version = datetime.now(ZoneInfo("UTC")).strftime("%Y%m%d%H%M%S")
+    head = head.replace("</head>", f'<meta name="build" content="{version}">\n</head>', 1)
+    (SITE / "version.json").write_text(json.dumps({"v": version}))
     (SITE / "index.html").write_text(head + body + "\n</body>\n</html>\n")
     shutil.copytree(APP / "brand", SITE / "brand")
     shutil.copy(APP / "thumb.jpg", SITE / "thumb.jpg")
@@ -66,7 +76,7 @@ def main() -> None:
     # always fresh pages and data, and public market data readable by the Claude-hosted copy of the app.
     (SITE / "_headers").write_text(
         "/data/*\n  Cache-Control: no-cache\n  Access-Control-Allow-Origin: *\n"
-        "/\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n")
+        "/\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n/version.json\n  Cache-Control: no-cache\n")
     for name in ("latest", "watch", "week", "minute", "runs", "report", "reports", "analysis", "long", "paper", "lab", "paper_momentum", "paper_claude"):
         src = SNAP / f"{name}.json"
         if src.exists():
