@@ -488,6 +488,9 @@ footer{font-size:12px;line-height:1.5;opacity:.85}
 
 /* wholesale report verdict */
 .wh-verdict{margin-top:14px}
+.cp-cond{display:flex;gap:6px;margin-top:8px}
+.cp-cond button{min-height:30px;padding:3px 10px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--mute);font:600 12px/1 inherit;cursor:pointer}
+.cp-cond button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .wh-arv{text-align:center}
 .wh-arv .wh-lab{display:block;font-weight:700;color:var(--mute);font-size:13px}
 .wh-arv .wh-big{display:block;font-size:40px;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:2px 0 4px}
@@ -1223,23 +1226,22 @@ function whDashHtml(W) {
   const x = reIn, m = n => esc(money(n));
   if (!W.arv) return `<div class="panel wh-verdict"><p class="wh-say down" style="margin:0">Needs an ARV: look up the address or add sold comps.</p></div>`;
   const own = x.wArvOwn && x.wArv > 0;
-  // how solid the ARV is: spread of the comps' $/sq ft applied to this house
-  const pp = W.use.filter(c => c.sf > 0 && c.p > 0).map(c => c.p / c.sf).sort((a, b) => a - b);
-  const lo = pp.length && x.sqft ? pp[0] * x.sqft : 0, hi = pp.length && x.sqft ? pp[pp.length - 1] * x.sqft : 0;
-  const spread = lo && W.est ? (hi - lo) / W.est : 1;
+  // how solid the ARV is: the model's tested error on this area's own sales, else how close the adjusted comps agree
+  const av = [...W.adj.values()].sort((a, b) => a - b);
+  const err = W.acc ? W.acc.err : av.length > 1 ? (av[av.length - 1] - av[0]) / 2 / W.est : .2;
+  const band = W.acc ? Math.max(W.acc.p80, .03) : err, lo = W.est * (1 - band), hi = W.est * (1 + band);  // covers about 8 in 10 of the area's tested sales
   const far = W.use.some(c => c.mi > COMP_MAX_MI), old = W.oldest > 12;
-  const grade = own ? '' : W.use.length >= 3 && !W.fallback && !far && !old && spread <= .25 ? ['Strong', 'up']
-    : W.use.length >= 3 && !W.fallback ? ['Fair', 'warn'] : ['Weak', 'down'];
+  const grade = own ? '' : W.use.length >= 3 && !W.fallback && !far && !old && err <= .07 ? ['Strong', 'up']
+    : W.use.length >= 3 && !W.fallback && err <= .12 ? ['Fair', 'warn'] : ['Weak', 'down'];
   const why = own ? 'Your own number' : [
-    `${W.use.length} sold comp${W.use.length === 1 ? '' : 's'}`,
-    W.ppsf && x.sqft ? `$${Math.round(W.ppsf)}/sq ft × ${x.sqft.toLocaleString()} sq ft` : '',
+    `${W.use.length} sold comp${W.use.length === 1 ? '' : 's'}, adjusted to this house`,
     far ? 'some over 1 mi' : '', old ? 'some sold over a year ago' : '', W.fallback ? 'loose match' : ''].filter(Boolean).join(' · ');
   const ask = x.wAsk ? W.offer - x.wAsk : null;
   return `<div class="panel wh-verdict wh-arv">
       <span class="wh-lab">ARV${grade ? ` <em class="wh-grade ${grade[1]}">${grade[0]}</em>` : ''}</span>
       <b class="wh-big">${m(W.arv)}</b>
       <small>${esc(why)}</small>
-      ${!own && lo && W.use.length > 1 ? `<small>Comps range ${m(lo)} – ${m(hi)}</small>` : ''}
+      ${!own && W.use.length > 1 ? `<small>Likely ${m(Math.round(lo / 1000) * 1000)} – ${m(Math.round(hi / 1000) * 1000)}${W.acc ? ` · tested on ${W.acc.n} nearby sales: typically ±${Math.max(1, Math.round(W.acc.err * 100))}%` : ''}</small>` : ''}
     </div>
     <div class="panel wh-verdict wh-3">
       <div class="wh-row"><div><span>Max you can offer</span><small>${m(W.arv)} × ${x.wRule}% − ${m(x.wRep || 0)} repairs − ${m(x.wFee || 0)} fee</small></div><b class="${W.offer > 0 ? '' : 'down'}">${m(Math.max(0, W.offer))}</b></div>
@@ -1266,7 +1268,7 @@ const median = a => { const s = a.slice().sort((p, q) => p - q), m = s.length >>
 // Sold comps only: anything you add yourself, RentCast comps that went off market ("Inactive", usually sold,
 // priced at the last list price), or marked Sold. Active listings show for reference but never set the ARV.
 const compHome = c => !/land|lot/i.test(c.pt || '') && !(c.src === 'rc' && !c.bd && !c.ba && !c.sf);
-const compSold = c => c.src !== 'rc' || /inactive|sold|off/i.test(c.st || '');
+const compSold = c => c.src !== 'rc' || /sold/i.test(c.st || '') || (/inactive|off/i.test(c.st || '') && !reIn.comps.some(o => o.src === 'rc' && /sold/i.test(o.st || '')));
 // A detail missing on either side (0 = not reported, common in public data) never rules a comp out.
 // Size: within 25%; `loose` drops the size test (used when fewer than 3 comps are that close in size).
 function compMatch(c, loose) {
@@ -1306,8 +1308,68 @@ function compTag(c) {  // why a comp counts (or not), shown under its address
 }
 const compAge = c => c.d ? (Date.now() - new Date(c.d.slice(0, 10) + 'T12:00:00')) / 2629800000 : 0;  // months; undated = recent
 const COMP_MAX_MI = 1;  // preferred radius; widened to the nearest real comps when fewer than 3 qualify inside it
+/* ARV model. Every nearby sale teaches what a square foot, a bedroom, a bathroom, a newer build year and a month
+   of market change are worth in THIS neighbourhood (a small least-squares fit, kept inside sensible limits).
+   Each chosen comp is then adjusted to match this house, the way an appraiser does, and the ARV is their
+   distance- and recency-weighted average. The same method is tested on the area's own sales (predict each
+   sale from the others) so you can see how accurate it is here. */
+function solve(A, b) {  // Gaussian elimination, A is n×n
+  const n = b.length, M = A.map((r, i) => [...r, b[i]]);
+  for (let i = 0; i < n; i++) {
+    let m = i; for (let k = i + 1; k < n; k++) if (Math.abs(M[k][i]) > Math.abs(M[m][i])) m = k;
+    [M[i], M[m]] = [M[m], M[i]]; if (Math.abs(M[i][i]) < 1e-12) return null;
+    for (let k = 0; k < n; k++) if (k !== i) { const f = M[k][i] / M[i][i]; for (let j = i; j <= n; j++) M[k][j] -= f * M[i][j]; }
+  }
+  return M.map((r, i) => r[n] / r[i]);
+}
+function arvFit(pool) {
+  const mp = median(pool.map(c => c.p)) || 0, mppsf = median(pool.filter(c => c.sf > 0).map(c => c.p / c.sf)) || 0;
+  const D = {sf: .5 * mppsf, bd: .015 * mp, ba: .025 * mp, mo: .003 * mp, yr: .001 * mp};
+  const L = {sf: [.25 * mppsf, .9 * mppsf], bd: [0, .04 * mp], ba: [0, .05 * mp], mo: [-.005 * mp, .012 * mp], yr: [0, .004 * mp]};
+  const rows = pool.filter(c => c.sf > 0 && c.bd > 0 && c.ba > 0);
+  if (rows.length < 10 || !mp) return {k: D, fitted: false, mp, mppsf};
+  const useYr = rows.filter(c => c.yr > 0).length >= rows.length * .8, R = useYr ? rows.filter(c => c.yr > 0) : rows;
+  const f = c => [c.sf, c.bd, c.ba, -compAge(c), ...(useYr ? [c.yr] : [])];
+  const X = R.map(f), mu = X[0].map((_, j) => X.reduce((a, r) => a + r[j], 0) / X.length), py = R.reduce((a, c) => a + c.p, 0) / R.length;
+  const sd = mu.map((m, j) => Math.sqrt(X.reduce((a, r) => a + (r[j] - m) ** 2, 0) / X.length) || 1);
+  const Z = X.map(r => r.map((v, j) => (v - mu[j]) / sd[j])), k = mu.length;
+  // ridge pulled toward typical values, so features that move together (more beds usually = more sq ft) can't run wild
+  const lam = R.length * .3, prior = [D.sf, D.bd, D.ba, D.mo, ...(useYr ? [D.yr] : [])].map((v, j) => v * sd[j]);
+  const A = [...Array(k)].map((_, i) => [...Array(k)].map((_, j) => Z.reduce((a, r) => a + r[i] * r[j], 0) + (i === j ? lam : 0)));
+  const bz = solve(A, [...Array(k)].map((_, i) => Z.reduce((a, r, n) => a + r[i] * (R[n].p - py), 0) + lam * prior[i]));
+  if (!bz) return {k: D, fitted: false, mp, mppsf};
+  const b = bz.map((v, j) => v / sd[j]), clamp = (v, [lo, hi]) => Math.min(hi, Math.max(lo, v));
+  return {k: {sf: clamp(b[0], L.sf), bd: clamp(b[1], L.bd), ba: clamp(b[2], L.ba), mo: clamp(b[3], L.mo), yr: useYr ? clamp(b[4], L.yr) : 0}, fitted: true, n: R.length, mp, mppsf};
+}
+function arvAdj(c, t, k) {  // comp c's price if it were house t, sold today
+  let v = c.p + k.mo * (compAge(c) - (t.age || 0));  // to today, or to t's sale date when testing
+  if (c.sf && t.sf) v += k.sf * (t.sf - c.sf);
+  if (c.bd && t.bd) v += k.bd * (t.bd - c.bd);
+  if (c.ba && t.ba) v += k.ba * (t.ba - c.ba);
+  if (c.yr && t.yr && k.yr) v += k.yr * Math.max(-40, Math.min(40, t.yr - c.yr));
+  return v;
+}
+function arvBlend(list, t, k) {  // weighted average of adjusted prices, nearest and most recent count most
+  if (!list.length) return 0;
+  let a = list.map(c => ({v: arvAdj(c, t, k), w: 1 / (.25 + (+c.mi || .5)) / (1 + compAge(c) / 6) / (1 + Math.abs(((c.sf || t.sf) - t.sf) / (t.sf || 1)) * 3)}));
+  if (a.length >= 5) { a.sort((p, q) => p.v - q.v); a = a.slice(1, -1); }
+  const W = a.reduce((s, e) => s + e.w, 0); return a.reduce((s, e) => s + e.v * e.w, 0) / W;
+}
+function arvTest(pool, k) {  // predict each nearby sale from the 5 most similar others; median % error, ours vs plain $/sq ft
+  const P = pool.filter(c => c.sf > 0).slice(0, 40); if (P.length < 6) return null;
+  const mi = (a, b) => a.la && b.la ? rcMiles(a.la, a.lo, b.la, b.lo) : Math.abs((+a.mi || 0) - (+b.mi || 0));
+  const e1 = [], e2 = [];
+  for (const c of P) {
+    const o = P.filter(q => q !== c).map(q => ({q, s: Math.abs(q.sf - c.sf) / c.sf * 3 + Math.abs((q.bd || c.bd) - c.bd) * .4 + Math.abs((q.ba || c.ba) - c.ba) * .4 + mi(q, c)}))
+      .sort((a, b) => a.s - b.s).slice(0, 5).map(e => ({...e.q, mi: mi(e.q, c)}));
+    e1.push(Math.abs(arvBlend(o, {...c, age: compAge(c)}, k) - c.p) / c.p);
+    e2.push(Math.abs(median(o.map(q => q.p / q.sf)) * c.sf - c.p) / c.p);
+  }
+  const q80 = a => a.slice().sort((p, q) => p - q)[Math.floor(.8 * (a.length - 1))];
+  return {err: median(e1), base: median(e2), p80: q80(e1), n: P.length};
+}
 function wCalc() {
-  const x = reIn, sold = x.comps.filter(c => c.p > 0 && compSold(c) && compHome(c));
+  const x = reIn, sold = x.comps.filter(c => c.p > 0 && compSold(c) && compHome(c) && c.cond !== 'd');
   // Similar = beds, baths and size like the subject (a detail missing on either side never rules a comp out).
   // Order: most recent (12, then 24 months) -> closest (1 mile, 2, any) -> closest match (exact, then similar); first group of 3+ wins.
   const nr = (a, b, d) => !a || !b || Math.abs(a - b) <= d;
@@ -1321,17 +1383,25 @@ function wCalc() {
   if (!use.length) { const k = sold.filter(c => sim(c, false)); if (k.length >= 3) { use = k; radius = Infinity; rule = `${B}, older sales included`; } }
   if (!use.length) { const k = sold.filter(c => nr(c.bd, x.beds, 1) && nr(c.ba, x.baths, 1)); if (k.length) { use = k; fallback = true; radius = Infinity; rule = 'within 1 bed and 1 bath; size limit relaxed because too few similar-size sales'; } }
   if (!use.length && sold.length) { use = sold.slice(); fallback = true; radius = Infinity; rule = 'all sold comps (none similar in beds and baths)'; }
+  // homes you marked Renovated are what a flipped house sells for: when 2+ are close by, the ARV comes from them
+  const reno = sold.filter(c => c.cond === 'r' && compAge(c) <= 24 && !(c.mi > 2));
+  if (reno.length >= 2) { use = reno; fallback = false; months = 24; radius = 2; rule = 'homes you marked Renovated, sold in the last 24 months'; }
   const far = Math.max(0, ...use.map(c => +c.mi || 0));
   if (rule) rule += radius === COMP_MAX_MI || far <= COMP_MAX_MI ? `, within ${COMP_MAX_MI} mile` : `, up to ${Math.round(far * 10) / 10} miles away (fewer than 3 within ${COMP_MAX_MI} mile)`;
   const loose = false;
   const oldest = Math.max(0, ...use.map(compAge));
   const ppsf = median(use.filter(c => c.sf > 0).map(c => c.p / c.sf));
-  const est = ppsf && x.sqft ? ppsf * x.sqft : median(use.map(c => c.p));
+  const simple = ppsf && x.sqft ? ppsf * x.sqft : median(use.map(c => c.p));
+  const near = sold.filter(c => compAge(c) <= 24 && !(c.mi > 2)), pool = near.length >= 6 ? near : sold;
+  const fit = arvFit(pool), me = {sf: x.sqft, bd: x.beds, ba: x.baths, yr: x.year};
+  const est = use.length && x.sqft ? arvBlend(use, me, fit.k) : simple;
+  const adj = new Map(use.map(c => [c, arvAdj(c, me, fit.k)]));
+  const acc = x.sqft ? arvTest(pool, fit.k) : null;
   const own = x.wArvOwn && x.wArv > 0;
   const arv = own ? x.wArv : est || x.wArv || x.rcEst || 0;
   const src = own ? 'your number' : est ? `${use.length} comp${use.length === 1 ? '' : 's'}` : x.wArv ? 'your number (no matching comps)' : x.rcEst ? 'RentCast estimate (no matching comps)' : '';
   const mao = arv * x.wRule / 100 - x.wRep, offer = mao - x.wFee;
-  return {use, loose, months, oldest, rule, fallback, far, sold: sold.length, listings: x.comps.filter(c => c.p > 0 && !compSold(c)).length, ppsf, est, arv, src, mao, offer, spread: x.wAsk ? offer - x.wAsk : null};
+  return {use, loose, months, oldest, rule, fallback, far, simple, fit, adj, acc, sold: sold.length, listings: x.comps.filter(c => c.p > 0 && !compSold(c)).length, ppsf, est, arv, src, mao, offer, spread: x.wAsk ? offer - x.wAsk : null};
 }
 function whArvNote() {
   const W = wCalc();
@@ -1340,7 +1410,7 @@ function whArvNote() {
   const csf = median(W.use.filter(c => c.sf > 0).map(c => c.sf)), sf = reIn.sqft;
   const sizeWarn = W.est && csf && sf && (sf < csf * .75 || sf > csf * 1.33)
     ? `<br><span class="down">Your ${sf.toLocaleString()} sq ft is much ${sf < csf ? 'smaller' : 'larger'} than the comps (about ${Math.round(csf).toLocaleString()}). Check the size: at ${Math.round(csf).toLocaleString()} sq ft the ARV would be ${esc(money(W.ppsf * csf))}.</span>` : '';
-  return W.est ? `ARV from sold comps: <b>${esc(money(W.est))}</b> (${W.use.length} comp${W.use.length === 1 ? '' : 's'}${W.ppsf ? ` · median $${Math.round(W.ppsf)}/sq ft` : ''})<br><span class="${W.months === 12 && !W.fallback && W.far <= COMP_MAX_MI ? 'mute' : 'down'}">Comps: ${esc(W.rule)}.</span>${sizeWarn}${!W.months && W.oldest > 24 ? `<br><span class="down">Fewer than 3 sales in the last 2 years, so older sales are included (oldest ${Math.round(W.oldest / 12 * 10) / 10} years). Prices may have moved since; add recent sold comps if you can.</span>` : ''}`
+  return W.est ? `ARV from sold comps: <b>${esc(money(W.est))}</b> (${W.use.length} comp${W.use.length === 1 ? '' : 's'}, each adjusted to this house)${W.acc ? `<br><span class="mute">Tested on ${W.acc.n} nearby sales: typically within ±${Math.round(W.acc.err * 100)}% (plain $/sq ft: ±${Math.round(W.acc.base * 100)}%).</span>` : ''}<br><span class="${W.months === 12 && !W.fallback && W.far <= COMP_MAX_MI ? 'mute' : 'down'}">Comps: ${esc(W.rule)}.</span>${sizeWarn}${!W.months && W.oldest > 24 ? `<br><span class="down">Fewer than 3 sales in the last 2 years, so older sales are included (oldest ${Math.round(W.oldest / 12 * 10) / 10} years). Prices may have moved since; add recent sold comps if you can.</span>` : ''}`
     : W.arv ? `No matching comps, so ARV uses ${esc(W.src)}: <b>${esc(money(W.arv))}</b>`
     : found && !W.sold ? `Only active listings so far (${W.listings}); ARV uses sold comps only. Add sold comps from Zillow or Redfin ("Sold" filter) under Comps → Add a sold comp, or turn on "Use my own ARV".`
     : found ? 'Sold comps were found, but none are similar in beds and baths. Check the beds and baths, add similar sold comps, or turn on "Use my own ARV".'
@@ -1369,21 +1439,24 @@ function compsHtml(W) {
 
 function compCard(c, used, noDel) {
   const x = reIn, i = x.comps.indexOf(c), street = String(c.a || '').split(',')[0] || 'Comp ' + (i + 1);
-  const facts = [c.bd && c.bd + ' bd', c.ba && c.ba + ' ba', c.sf && c.sf.toLocaleString() + ' sq ft', c.sf && '$' + Math.round(c.p / c.sf) + '/sq ft'].filter(Boolean).join(' · ');
+  const facts = [c.bd && c.bd + ' bd', c.ba && c.ba + ' ba', c.sf && c.sf.toLocaleString() + ' sq ft', c.yr && 'built ' + c.yr, c.sf && '$' + Math.round(c.p / c.sf) + '/sq ft'].filter(Boolean).join(' · ');
   const sold = compSold(c), when = c.d ? shortDate(c.d) : '';
   const chips = [];
   if (!sold) chips.push(['For sale', 'warn']);
-  else chips.push([(c.src === 'rc' ? 'Off market' : 'Sold') + (when ? ' ' + when : ''), '']);
+  else chips.push([(c.src === 'rc' && !/sold/i.test(c.st || '') ? 'Off market' : 'Sold') + (when ? ' ' + when : ''), '']);
   if (c.mi) chips.push([c.mi + ' mi', c.mi > COMP_MAX_MI ? 'warn' : '']);
   if (used) {
     if (streetOf(x.addr) && streetOf(c.a) === streetOf(x.addr)) chips.push(['Same street', 'ok']);
     if (x.beds && c.bd) chips.push([c.bd === x.beds && (!x.baths || !c.ba || c.ba === x.baths) ? 'Same bd/ba' : 'Similar bd/ba', 'ok']);
     if (x.sqft && c.sf) { const d = Math.round((c.sf - x.sqft) / x.sqft * 100); chips.push([d === 0 ? 'Same size' : `${d > 0 ? '+' : ''}${d}% size`, Math.abs(d) > 25 ? 'warn' : 'ok']); }
-  } else if (sold) chips.push([!compHome(c) ? 'Lot / no details' : c.mi > COMP_MAX_MI ? 'Too far' : 'Not similar', 'warn']);
+  } else if (sold) chips.push([c.cond === 'd' ? 'Dated: not used for ARV' : !compHome(c) ? 'Lot / no details' : c.mi > COMP_MAX_MI ? 'Too far' : 'Not similar', 'warn']);
+  const aj = used && wCalc().adj.get(c);
   const z = 'https://www.zillow.com/homes/' + encodeURIComponent(String(c.a || '').replace(/[#,]/g, ' ').trim().replace(/\s+/g, '-')) + '_rb/';
   return `<li class="${used ? '' : 'off'}"><div class="cp-top"><b>${esc(street)}</b><b class="cp-p">${esc(money(c.p))}</b></div>
     ${facts ? `<div class="cp-mid">${esc(facts)}</div>` : ''}
+    ${aj ? `<div class="cp-mid">Adjusted to this house: <b>${esc(money(Math.round(aj / 100) * 100))}</b></div>` : ''}
     <div class="cp-bot">${chips.map(([t, k]) => `<span class="cp-chip ${k}">${esc(t)}</span>`).join('')}${c.a ? `<a href="${esc(z)}" target="_blank" rel="noopener">View</a>` : ''}</div>
+    ${noDel || !sold ? '' : `<div class="cp-cond" role="group" aria-label="Condition">${[['r', 'Renovated'], ['d', 'Dated']].map(([k, l]) => `<button type="button" data-ccond="${i}" data-v="${k}" aria-pressed="${c.cond === k}">${l}</button>`).join('')}</div>`}
     ${noDel ? '' : `<button type="button" data-cdel="${i}" aria-label="Remove comp">×</button>`}</li>`;
 }
 function compListHtml() {
@@ -1444,6 +1517,7 @@ $('whComps').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.m) { reIn.compMode = b.dataset.m; reSave(); reUpdate(); return; }
   if (b.dataset.cdel !== undefined) { reIn.comps.splice(+b.dataset.cdel, 1); reSave(); reUpdate(); return; }
+  if (b.dataset.ccond !== undefined) { const c = reIn.comps[+b.dataset.ccond]; if (c) { c.cond = c.cond === b.dataset.v ? '' : b.dataset.v; reSave(); reUpdate(); } return; }
   if (b.id === 'compAddBtn') {
     const g = k => { const el = document.querySelector(`#compAdd [data-c="${k}"]`); return el ? el.value : ''; };
     const c = {a: g('a').trim().slice(0, 80), bd: +g('bd') || 0, ba: +g('ba') || 0, sf: numVal(g('sf')), p: numVal(g('p')), d: g('d').slice(0, 10), mi: +g('mi') || 0};
@@ -1473,19 +1547,19 @@ function rcCount() { try { const c = JSON.parse(localStorage.getItem('rcCount') 
   return c && c.m === m ? c : {m, n: 0}; } catch (e) { return {m: '', n: 0}; } }
 function rcLeft() { return Math.max(0, rcSet().lim - rcCount().n); }
 const rcResets = () => rcPeriod().next.toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
-function rcAllow() {  // true if one more lookup may be made; asks first when only a few are left
+function rcAllow(need = 2) {  // true if `need` more lookups may be made; asks first when only a few are left
   const left = rcLeft();
-  if (left <= 0) return false;
-  if (left <= 3) return confirm(`Only ${left} RentCast lookup${left === 1 ? '' : 's'} left before your limit (resets ${rcResets()}). Use 1 now?`);
+  if (left < need) return false;
+  if (left <= 4) return confirm(`Only ${left} RentCast lookups left before your limit (resets ${rcResets()}). Use ${need} now?`);
   return true;
 }
 const RC_STOP = () => `RentCast limit reached: ${rcCount().n} of ${rcSet().lim} lookups used. No more lookups until ${rcResets()} (change the limit in Settings → API keys).`;
 function rcHtml() {
-  const x = reIn, n = rcCount().n, lim = rcSet().lim, out = n >= lim;
+  const x = reIn, n = rcCount().n, lim = rcSet().lim, out = rcLeft() < 2;
   if (!rcKey) return `<p class="mute small" style="margin:0 0 10px">Auto comps: <button type="button" class="linkbtn" id="rcOpenSet">add a RentCast key in Settings</button></p>`;
   const done = x.autoFor && x.autoFor === rcKeyOf(x.addr);
-  return `<div class="rc">${done && !rcBusy ? `<p class="small mute" style="margin:0 0 8px">✓ Looked up · this lead used its 1 lookup <button type="button" class="linkbtn" id="rcAgain"${out ? ' disabled' : ''}>Look up again (1 more)</button></p>`
-    : `<button class="press rp re-go" type="button" id="rcFind"${rcBusy || out ? ' disabled' : ''}>${rcBusy ? 'Looking up…' : out ? 'Monthly lookup limit reached' : 'Look up this address (1 lookup)'}</button>`}
+  return `<div class="rc">${done && !rcBusy ? `<p class="small mute" style="margin:0 0 8px">✓ Looked up <button type="button" class="linkbtn" id="rcAgain"${out ? ' disabled' : ''}>Look up again (2 more)</button></p>`
+    : `<button class="press rp re-go" type="button" id="rcFind"${rcBusy || out ? ' disabled' : ''}>${rcBusy ? 'Looking up…' : out ? 'Monthly lookup limit reached' : 'Look up this address (2 lookups)'}</button>`}
     ${x.rcEst ? `<div class="tiles" style="margin-top:0"><div><span>RentCast value</span><b>${esc(money(x.rcEst))}</b></div><div><span>Range</span><b style="font-size:14px">${esc(money(x.rcLow))}–${esc(money(x.rcHigh))}</b></div></div><button class="ghost press" type="button" id="rcUse" style="margin:0 0 8px">Use ${esc(money(x.rcEst))} as ARV</button>` : ''}
     ${rcMsg ? `<p class="small ${/^(Found|Loaded)/.test(rcMsg) ? 'mute' : 'down'}" style="margin:0 0 6px">${esc(rcMsg)}</p>` : ''}
     <p class="small ${lim - n <= 3 ? 'down' : 'mute'}" style="margin:0 0 10px">${n} of ${lim} lookups used · resets ${esc(rcResets())}</p></div>`;
@@ -1498,8 +1572,8 @@ async function rcGet(path, params, signal) {
   let d = null; try { d = await r.json(); } catch (e) {}
   return {r, d};
 }
-/* One RentCast request per lead: the value estimate also returns the property's bedrooms, bathrooms, size, year built
-   and (usually) its last sale, plus up to 25 comps. It runs once when a full address is entered, is saved on this
+/* Two RentCast requests per lead: the property record (beds, baths, size, location), then every recorded sale
+   within 1.5 miles over 2 years, with real sale prices. It runs once when a full address is entered, is saved on this
    device, and is never repeated for the same address unless you ask. */
 function rcKeyOf(a) { return String(a || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
 const rcComplete = a => /\b\d{5}(-\d{4})?\s*$/.test(a) || (a.match(/,/g) || []).length >= 2;
@@ -1523,6 +1597,17 @@ function rcFoundSame(sp, addr) {
   if (!sa) return ['bedrooms', 'bathrooms', 'squareFootage'].some(k => +sp[k] > 0);  // lookups saved before the address was kept
   return num(sa) === num(addr) && streetOf(sa) === streetOf(addr);
 }
+function rcMiles(a, b, c, d) { const R = 3958.8, r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); }
+function rcSoldSlim(sp, recs) {  // keep the 60 nearest recorded sales with a real price
+  const pick = (o, ks) => Object.fromEntries(ks.filter(k => o[k] != null).map(k => [k, o[k]]));
+  const me = String(sp.formattedAddress || '').toLowerCase(), cut = Date.now() - 731 * 864e5;
+  const comps = recs.filter(r => r && +r.lastSalePrice >= 25000 && r.lastSaleDate && Date.parse(r.lastSaleDate) >= cut && String(r.formattedAddress || '').toLowerCase() !== me && +r.latitude)
+    .map(r => ({formattedAddress: r.formattedAddress || r.addressLine1, propertyType: r.propertyType, bedrooms: r.bedrooms, bathrooms: r.bathrooms, squareFootage: r.squareFootage, yearBuilt: r.yearBuilt,
+      latitude: Math.round(+r.latitude * 1e5) / 1e5, longitude: Math.round(+r.longitude * 1e5) / 1e5,
+      price: +r.lastSalePrice, removedDate: String(r.lastSaleDate).slice(0, 10), status: 'Sold', distance: rcMiles(+sp.latitude, +sp.longitude, +r.latitude, +r.longitude)}))
+    .sort((a, b) => a.distance - b.distance).slice(0, 60);
+  return {sold: 1, subjectProperty: pick(sp, ['formattedAddress', 'addressLine1', 'bedrooms', 'bathrooms', 'squareFootage', 'yearBuilt', 'lastSalePrice', 'lastSaleDate']), comparables: comps};
+}
 function rcApply(d, addr) {
   const x = reIn, sp = d.subjectProperty || {}, same = rcFoundSame(sp, addr), got = [];
   if (same) [['bedrooms', 'beds', 'bd'], ['bathrooms', 'baths', 'ba'], ['squareFootage', 'sqft', 'sq ft'], ['yearBuilt', 'year', 'built']].forEach(([a, b, l]) => {
@@ -1530,7 +1615,9 @@ function rcApply(d, addr) {
   x.rcEst = same ? +d.price || 0 : 0; x.rcLow = same ? +d.priceRangeLow || 0 : 0; x.rcHigh = same ? +d.priceRangeHigh || 0 : 0;
   const found = (d.comparables || []).filter(c => c && +c.price > 0).map(c => ({
     a: String(c.formattedAddress || c.addressLine1 || '').slice(0, 80), bd: +c.bedrooms || 0, ba: +c.bathrooms || 0, sf: +c.squareFootage || 0, p: +c.price,
-    d: String(c.removedDate || c.lastSeenDate || c.listedDate || '').slice(0, 10), mi: Math.round((+c.distance || 0) * 100) / 100, st: String(c.status || '').slice(0, 12), pt: String(c.propertyType || '').slice(0, 24), src: 'rc'}));
+    d: String(c.removedDate || c.lastSeenDate || c.listedDate || '').slice(0, 10), mi: Math.round((+c.distance || 0) * 100) / 100, st: String(c.status || '').slice(0, 12), pt: String(c.propertyType || '').slice(0, 24), src: 'rc',
+    yr: +c.yearBuilt || 0, la: +c.latitude || 0, lo: +c.longitude || 0}));
+  const keepCond = new Map(x.comps.filter(c => c.cond).map(c => [c.a, c.cond])); found.forEach(c => { if (keepCond.has(c.a)) c.cond = keepCond.get(c.a); });
   x.comps = [...found, ...x.comps.filter(c => c.src !== 'rc')].slice(0, 40);
   if (same && (sp.lastSalePrice != null || sp.lastSaleDate != null)) { x.lsP = +sp.lastSalePrice || 0; x.lsD = String(sp.lastSaleDate || '').slice(0, 10); x.lsHist = []; x.lsFor = x.addr.trim(); }
   x.autoFor = rcKeyOf(addr);
@@ -1538,7 +1625,7 @@ function rcApply(d, addr) {
 }
 function rcResultMsg(R, addr, cached) {
   if (!R.same) return `RentCast couldn't find "${addr.split(',')[0]}"${R.sa ? ` (closest record: ${R.sa.split(',')[0]})` : ''}. Check the street spelling and house number, picking the address from the suggestions as you type. Its comps may be from the wrong area, so its value is hidden and your beds, baths and size were left as they are.`;
-  return `${cached ? 'Loaded from your earlier lookup (no new request). ' : ''}Found ${R.n} comps (the closest recent sold ones count toward ARV).${R.got.length ? ` From the public record: ${R.got.join(' · ')}; tap any box to change them.` : ' No beds, baths or size on record; enter them yourself.'}`;
+  return `${cached ? 'Loaded from your earlier lookup (no new request). ' : ''}Found ${R.n} recorded sales nearby (the closest similar ones count toward ARV).${R.got.length ? ` From the public record: ${R.got.join(' · ')}; tap any box to change them.` : ' No beds, baths or size on record; enter them yourself.'}`;
 }
 async function rcLookup(raw, force) {
   const x = reIn, addr = String(raw == null ? x.addr : raw).trim().replace(/\s+/g, ' ');
@@ -1547,35 +1634,41 @@ async function rcLookup(raw, force) {
   if (!rcComplete(addr)) { if (force) { rcMsg = 'Enter the full address: Street, City, State, Zip.'; renderRE(true); } return; }
   const cached = !force && rcCacheGet(addr);
   if (cached) { rcMsg = rcResultMsg(rcApply(cached.d, addr), addr, true); reSave(); renderRE(true); return; }
-  if (rcLeft() <= 0) { rcMsg = RC_STOP(); renderRE(true); return; }
-  if (!rcAllow()) return;
+  if (rcLeft() < 2) { rcMsg = RC_STOP(); renderRE(true); return; }
+  if (!rcAllow(2)) return;
   rcBusy = true; rcMsg = ''; x.autoFor = rcKeyOf(addr); renderRE(true);
+  const fail = (r, d) => r.status === 401 ? 'RentCast rejected the key. Check it in your RentCast dashboard.' : r.status === 403 ? RC403 + (d && d.message ? ` (RentCast says: ${d.message})` : '') : r.status === 429 ? 'RentCast limit reached for now. Try later or upgrade the plan.'
+    : r.status === 404 ? 'RentCast has no record of this address. Check the street spelling (pick it from the suggestions as you type) and the format: Street, City, State, Zip.'
+    : r.status === 400 ? `RentCast couldn't use this request${d && d.message ? ': ' + d.message : ''}. Check the street spelling (pick it from the suggestions as you type) and the format: Street, City, State, Zip.` : `RentCast error ${r.status}${d && d.message ? ': ' + d.message : ''}`;
   try {
-    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 20000);
-    // one request: 25 comps within 2 miles over the past year, so plenty land inside the 1-mile limit without RentCast running short
-    const {r, d} = await rcGet('avm/value', {address: addr, compCount: 25, maxRadius: 2, daysOld: 365}, ctl.signal);
-    clearTimeout(tm);
-    if (!r.ok) {
-      rcMsg = r.status === 401 ? 'RentCast rejected the key. Check it in your RentCast dashboard.' : r.status === 403 ? RC403 + (d && d.message ? ` (RentCast says: ${d.message})` : '') : r.status === 429 ? 'RentCast limit reached for now. Try later or upgrade the plan.'
-        : r.status === 404 ? 'RentCast found no data for this address. Check the street spelling (pick it from the suggestions as you type) and the format: Street, City, State, Zip.'
-        : r.status === 400 ? `RentCast couldn't use this request${d && d.message ? ': ' + d.message : ''}. Check the street spelling (pick it from the suggestions as you type) and the format: Street, City, State, Zip.` : `RentCast error ${r.status}${d && d.message ? ': ' + d.message : ''}`;
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 30000);
+    // request 1: this house's public record (beds, baths, size, location)
+    const A = await rcGet('properties', {address: addr}, ctl.signal);
+    const sp = A.r.ok ? (Array.isArray(A.d) ? A.d[0] : A.d) : null;
+    if (!A.r.ok) rcMsg = fail(A.r, A.d);
+    else if (!sp || !rcFoundSame(sp, addr) || !(+sp.latitude) || !(+sp.longitude)) {
+      // wrong or missing house: stop before spending the second lookup
+      rcMsg = rcResultMsg({same: false, sa: sp ? sp.formattedAddress || sp.addressLine1 || '' : ''}, addr, false);
     } else {
-      const keep = rcSlim(d || {}); rcCachePut(addr, keep);
-      rcMsg = rcResultMsg(rcApply(keep, addr), addr, false);
+      // request 2: every recorded sale within 1.5 miles in the last 2 years (real sale prices from public records)
+      const B = await rcGet('properties', {latitude: sp.latitude, longitude: sp.longitude, radius: 1.5, saleDateRange: 730, limit: 500}, ctl.signal);
+      if (!B.r.ok) rcMsg = fail(B.r, B.d);
+      else { const keep = rcSoldSlim(sp, Array.isArray(B.d) ? B.d : []); rcCachePut(addr, keep); rcMsg = rcResultMsg(rcApply(keep, addr), addr, false); }
     }
+    clearTimeout(tm);
   } catch (e) { rcMsg = e.name === 'AbortError' ? 'RentCast took too long. Try again.' : 'Could not reach RentCast. Check your connection.'; }
   rcBusy = false; reSave(); renderRE(true);
 }
 function rcNote() {  // status under the address on both tabs
   const x = reIn; if (!rcKey || !x.addr.trim()) return '';
-  if (rcBusy) return `<p class="small mute" style="margin:8px 0 0">Looking up this address… (1 lookup)</p>`;
+  if (rcBusy) return `<p class="small mute" style="margin:8px 0 0">Looking up this address and its recorded sales… (2 lookups)</p>`;
   return x.autoFor === rcKeyOf(x.addr) && rcMsg ? `<p class="small ${/^(Found|Loaded)/.test(rcMsg) ? 'mute' : 'down'}" style="margin:8px 0 0">${esc(rcMsg)}</p>` : '';
 }
 $('whComps').addEventListener('click', e => {
   const t = e.target;
   if (t.id === 'rcOpenSet') { openSettings(true); keyPane(true); }
   else if (t.id === 'rcFind' && !rcBusy) rcLookup(null, false);
-  else if (t.id === 'rcAgain' && !rcBusy && confirm('Look up this address again? It uses 1 more of your RentCast lookups.')) rcLookup(null, true);
+  else if (t.id === 'rcAgain' && !rcBusy && confirm('Look up this address again? It uses 2 more of your RentCast lookups.')) rcLookup(null, true);
   else if (t.id === 'rcUse') { reIn.wArv = reIn.rcEst; reIn.wArvOwn = 1; reSave(); $('whForm').innerHTML = wholesaleFormHtml(); reUpdate(); }
 });
 /* Address suggestions as you type (free OpenStreetMap search via Photon, no key). */
