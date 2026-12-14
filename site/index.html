@@ -21,7 +21,7 @@
 <meta name="apple-mobile-web-app-title" content="Olympus">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>html,body{margin:0}:root{padding:env(safe-area-inset-top,0) 0 0}img{max-width:100%}[hidden]{display:none!important}</style>
-<meta name="build" content="20261214183136">
+<meta name="build" content="20261214183609">
 </head>
 <body>
 <title>Olympus Markets</title>
@@ -398,6 +398,23 @@ b.s3{color:var(--s3)}b.s2{color:var(--s2)}
 .lab-list i{margin:5px 0 0}.lab-list b{font-weight:700}.lab-list em{font-style:normal;font-size:12px;font-weight:700;margin-left:8px}.lab-list small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}.lab-list .lab-desc{color:var(--ink);margin-top:6px}.lab-list strong{font-variant-numeric:tabular-nums}.lab-list li.sel{background:var(--panel)}
 .re-saverow{display:flex;gap:8px}.re-saverow button{padding:0 18px;border:0;background:var(--slab);color:var(--slabInk);font-weight:800}
 .re-deal{display:inline-flex;align-items:center;gap:6px}.re-deal button{min-height:0;padding:0 4px;border:0;background:none;color:var(--mute);font-size:16px}
+.dl-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dl-filters{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:2px;scrollbar-width:none}
+.dl-filters button{flex:none;min-height:32px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--mute);font:600 13px/1 inherit;cursor:pointer}
+.dl-filters button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dl-list{list-style:none;margin:10px 0 0;padding:0}
+.dl-list li{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:start}
+.dl-list li.cur{box-shadow:inset 3px 0 0 var(--ink);padding-left:10px}
+.dl-open{all:unset;cursor:pointer;display:block;min-width:0}
+.dl-open b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dl-open small{display:block;color:var(--mute);font-size:12.5px;margin-top:3px}
+.dl-open .dl-nums{color:var(--ink);font-size:13px;margin-top:4px;font-variant-numeric:tabular-nums}
+.dl-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.dl-side select{font:600 12.5px/1 inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);max-width:132px}
+.dl-side .dl-del{min-height:0;padding:2px 6px;border:0;background:none;color:var(--mute);font-size:13px;cursor:pointer}
+.dl-st{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:rgb(127 127 127 / .15);margin-right:6px;vertical-align:1px}
+.dl-st.s-dead{opacity:.6}.dl-st.s-contract,.dl-st.s-assigned{color:var(--up)}.dl-st.s-offer{color:var(--gold)}
+.dl-tools{display:flex;gap:16px;margin-top:12px;font-size:13px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:8px;margin:10px 0}
 .tiles div{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--bg)}
 .tiles span{display:block;font-size:12px;color:var(--mute)}
@@ -696,10 +713,15 @@ footer{font-size:12px;line-height:1.5;opacity:.85}
         <div id="whHead"></div>
         <div id="whDash"></div>
         <div id="whBot"></div></div></div>
-    <div class="panel re-save" style="margin-top:14px">
-      <div class="re-saverow"><input id="reName" maxlength="40" placeholder="Save as… (defaults to address)" aria-label="Deal name"><button class="press rp" id="reSaveBtn" type="button">Save</button></div>
-      <div class="chips" id="reDeals" style="margin-top:10px"></div>
-      <p class="small mute" style="margin:8px 0 0">Deals are stored on this device only. Figures are estimates, not investment advice.</p>
+    <div class="panel re-save" style="margin-top:14px" id="dealsPanel">
+      <div class="dl-head"><h2 class="re-h" style="margin:0">Saved deals <span class="mute" id="dlCount"></span></h2><button class="ghost press" type="button" id="dlNew">+ New deal</button></div>
+      <p class="small mute" id="dlCur" style="margin:6px 0 0"></p>
+      <div class="re-saverow" style="margin-top:10px"><input id="reName" maxlength="40" placeholder="Name this deal (defaults to address)" aria-label="Deal name"><button class="press rp" id="reSaveBtn" type="button">Save</button></div>
+      <input id="dlSearch" type="search" placeholder="Search address or name" aria-label="Search saved deals" style="margin-top:10px;width:100%">
+      <div class="dl-filters" id="dlFilters" role="group" aria-label="Filter by status"></div>
+      <ul class="dl-list" id="reDeals"></ul>
+      <div class="dl-tools"><button class="linkbtn" type="button" id="dlExport">Export backup</button><label class="linkbtn">Import backup<input type="file" id="dlImport" accept="application/json,.json" hidden></label></div>
+      <p class="small mute" style="margin:8px 0 0">Deals are stored on this device only; export a backup before reinstalling the app. Figures are estimates, not investment advice.</p>
     </div>
   </div>
 </section>
@@ -1031,7 +1053,7 @@ function reLoad(v) {
   return reStd(o);
 }
 try { reIn = reLoad(JSON.parse(localStorage.getItem('reInputs2') || 'null')); } catch (e) {}
-try { const d = JSON.parse(localStorage.getItem('reDeals') || '[]'); if (Array.isArray(d)) reDeals = d.filter(x => x && typeof x.name === 'string' && x.v).slice(0, 30); } catch (e) {}
+try { const d = JSON.parse(localStorage.getItem('reDeals') || '[]'); if (Array.isArray(d)) reDeals = d.filter(x => x && typeof x.name === 'string' && x.v).slice(0, 100); } catch (e) {}
 try { if (localStorage.getItem('reTab') === 'wholesale') reTab = 'wholesale'; } catch (e) {}
 const reSave = () => { try { localStorage.setItem('reInputs2', JSON.stringify(reIn)); localStorage.setItem('reDeals', JSON.stringify(reDeals)); } catch (e) {} };
 // A lead link (#lead/<base64 JSON>) loads a ready-made deal, comps included, into the analyzer and the saved deals,
@@ -1042,7 +1064,8 @@ try {
     const raw = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')))));
     const v = reLoad(raw.v || raw); if (v.addr && !v.autoFor) v.autoFor = rcKeyOf(v.addr);
     const name = String(raw.name || v.addr || 'Shared lead').slice(0, 40);
-    reIn = v; reDeals = [{name, v: JSON.parse(JSON.stringify(v))}, ...reDeals.filter(d => d.name !== name)].slice(0, 30);
+    reIn = v; reDeals = [{name, v: JSON.parse(JSON.stringify(v)), tab: 'wholesale', st: 'new', at: Date.now(), up: Date.now(), id: 'l' + Date.now().toString(36)}, ...reDeals.filter(d => d.name !== name)].slice(0, 100);
+    try { localStorage.setItem('reCur', reDeals[0].id); } catch (e) {}
     reTab = 'wholesale'; try { localStorage.setItem('reTab', 'wholesale'); localStorage.setItem('site', 're'); } catch (e) {}
     reSave(); history.replaceState(null, '', location.pathname + location.search + '#realestate');
   }
@@ -1539,9 +1562,72 @@ function syncDown() { const e = document.querySelector('#reForm [data-k="downUsd
 function reUpdate() {
   if (reTab === 'rental') { if (reRep === 'rental') reRenderReport(); }
   else { const W = wCalc(); $('whComps').innerHTML = compsHtml(W); if (reRep === 'wh') whRenderReport(); }
+  dlAutosave();
+}
+/* ---------- saved deals: every lead kept and organized by status ---------- */
+const DL_ST = [['new', 'New'], ['contacted', 'Contacted'], ['offer', 'Offer made'], ['contract', 'Under contract'], ['assigned', 'Assigned'], ['dead', 'Dead']];
+const dlStName = k => (DL_ST.find(s => s[0] === k) || DL_ST[0])[1];
+let dlFilter = 'all', dlQuery = '';
+const dlId = () => 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const dlAddrKey = a => String(a || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+function dlFix(d) {  // older saves were just {name, v}
+  if (!d.id) d.id = dlId();
+  if (!d.st) d.st = 'new';
+  if (!d.tab) d.tab = d.v && (d.v.wAsk || (d.v.comps || []).length || d.v.wFee !== RE_DEF.wFee) ? 'wholesale' : 'rental';
+  if (!d.at) d.at = Date.now(); if (!d.up) d.up = d.at;
+  return d;
+}
+reDeals.forEach(dlFix);
+let reCur = ''; try { reCur = localStorage.getItem('reCur') || ''; } catch (e) {}
+const dlSetCur = id => { reCur = id || ''; try { localStorage.setItem('reCur', reCur); } catch (e) {} };
+function dlSnap() {  // the headline numbers, kept with the deal so the list can show them
+  if (reTab === 'wholesale') { const W = wCalc(); return {arv: Math.round(W.arv || 0), offer: Math.round(W.offer || 0), ask: reIn.wAsk || 0, comps: W.use.length}; }
+  const R = reCalc(reIn); return {price: reIn.price || 0, cf: Math.round(R.cf || 0), rent: reIn.rent || 0};
+}
+function dlUpsert(name, quiet) {  // save the open inputs: updates the open deal, or the saved deal at the same address, or adds one
+  const key = dlAddrKey(reIn.addr);
+  let d = reDeals.find(x => x.id === reCur) || (key ? reDeals.find(x => x.tab === reTab && dlAddrKey(x.v && x.v.addr) === key) : null);
+  if (!d) { d = dlFix({name: '', v: {}, tab: reTab}); reDeals.unshift(d); }
+  if (!name && /^Deal \d+$/.test(d.name) && reIn.addr.trim()) d.name = '';
+  d.name = String(name || d.name || reIn.addr.trim() || `Deal ${reDeals.length}`).slice(0, 60);
+  d.v = JSON.parse(JSON.stringify(reIn)); d.tab = reTab; d.s = dlSnap(); d.up = Date.now();
+  reDeals = [d, ...reDeals.filter(x => x !== d)].slice(0, 100);
+  dlSetCur(d.id); reSave(); if (!quiet) renderDeals();
+  return d;
+}
+let dlT = 0;
+function dlAutosave() {  // edits to an open saved deal are kept without pressing Save
+  if (!reCur || !reDeals.some(x => x.id === reCur)) return;
+  const id = reCur; clearTimeout(dlT);
+  dlT = setTimeout(() => { if (reCur === id && reDeals.some(x => x.id === id)) { dlUpsert(null, true); renderDeals(); } }, 800);
+}
+function dlLine(d) {
+  const s = d.s || {}, k = n => n >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'M' : '$' + Math.round(n / 1000) + 'k';
+  if (d.tab === 'wholesale') {
+    const bits = [s.arv ? 'ARV ' + k(s.arv) : '', s.offer ? 'Max offer ' + k(s.offer) : '', s.ask ? 'Asking ' + k(s.ask) : ''].filter(Boolean);
+    const gap = s.ask && s.offer ? s.offer - s.ask : null;
+    return bits.join(' · ') + (gap === null ? '' : ` · <span class="${gap >= 0 ? 'up' : 'down'}">${gap >= 0 ? 'works' : k(-gap) + ' apart'}</span>`);
+  }
+  return [s.price ? 'Price ' + k(s.price) : '', s.rent ? 'Rent $' + Math.round(s.rent).toLocaleString() + '/mo' : '', s.cf || s.cf === 0 ? `<span class="${s.cf >= 0 ? 'up' : 'down'}">Cash flow ${s.cf < 0 ? '−' : ''}$${Math.abs(s.cf).toLocaleString()}/mo</span>` : ''].filter(Boolean).join(' · ');
 }
 function renderDeals() {
-  $('reDeals').innerHTML = reDeals.map((d, i) => `<span class="chip re-deal"><button type="button" data-load="${i}" style="color:var(--ink);font-size:14px;font-weight:700">${esc(d.name)}</button><button type="button" data-del="${i}" aria-label="Delete ${esc(d.name)}">×</button></span>`).join('');
+  const q = dlQuery.trim().toLowerCase();
+  const counts = Object.fromEntries(DL_ST.map(([k]) => [k, reDeals.filter(d => d.st === k).length]));
+  $('dlCount').textContent = reDeals.length ? `· ${reDeals.length}` : '';
+  $('dlFilters').innerHTML = [['all', 'All', reDeals.length], ...DL_ST.filter(([k]) => counts[k]).map(([k, l]) => [k, l, counts[k]])]
+    .map(([k, l, n]) => `<button type="button" data-f="${k}" aria-pressed="${dlFilter === k}">${esc(l)} ${n}</button>`).join('');
+  $('dlFilters').hidden = !reDeals.length;
+  $('dlSearch').hidden = reDeals.length < 4;
+  const list = reDeals.filter(d => (dlFilter === 'all' || d.st === dlFilter) && (!q || (d.name + ' ' + (d.v && d.v.addr || '')).toLowerCase().includes(q)));
+  const cur = reDeals.find(d => d.id === reCur);
+  $('dlCur').textContent = cur ? `Open: ${cur.name} · changes save automatically` : 'New deal: tap Analyze or Save to keep it.';
+  $('reDeals').innerHTML = list.map(d => `<li class="${d.id === reCur ? 'cur' : ''}">
+      <button type="button" class="dl-open" data-open="${d.id}"><b>${esc(d.name)}</b>
+        <div class="dl-nums">${dlLine(d) || '<span class="mute">No numbers yet</span>'}</div>
+        <small><span class="dl-st s-${d.st}">${esc(dlStName(d.st))}</span>${d.tab === 'wholesale' ? 'Wholesale' : 'Rental'} · updated ${esc(new Date(d.up).toLocaleDateString([], {month: 'short', day: 'numeric'}))}</small></button>
+      <div class="dl-side"><select data-st="${d.id}" aria-label="Status of ${esc(d.name)}">${DL_ST.map(([k, l]) => `<option value="${k}"${d.st === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
+        <button type="button" class="dl-del" data-del="${d.id}" aria-label="Delete ${esc(d.name)}">Delete</button></div></li>`).join('')
+    || `<li class="mute small" style="display:block">${reDeals.length ? 'No deals match.' : 'No saved deals yet. Tap Analyze on a lead and it is saved here.'}</li>`;
 }
 function onReInput(e) {
   const t = e.target, k = t.dataset && t.dataset.k; if (!k) return;
@@ -1557,8 +1643,8 @@ function onReInput(e) {
 $('whForm').addEventListener('focusout', e => { if (e.target.dataset && e.target.dataset.k === 'wRule') e.target.value = reIn.wRule; });
 ['reForm', 'whForm'].forEach(id => { $(id).addEventListener('input', onReInput); $(id).addEventListener('change', e => { if (e.target.tagName === 'SELECT') onReInput(e); }); });
 document.querySelectorAll('[data-re-tab] button').forEach(b => b.addEventListener('click', () => { reTab = b.dataset.t; try { localStorage.setItem('reTab', reTab); } catch (e) {} renderRE(true); }));
-$('reFinish').addEventListener('click', () => { reYear = 1; location.hash = '#realestate/report'; });
-$('whFinish').addEventListener('click', () => { location.hash = '#realestate/wholesale'; });
+$('reFinish').addEventListener('click', () => { if (reIn.addr.trim() || reIn.price) dlUpsert(); reYear = 1; location.hash = '#realestate/report'; });
+$('whFinish').addEventListener('click', () => { if (reIn.addr.trim()) dlUpsert(); location.hash = '#realestate/wholesale'; });
 $('reForm').addEventListener('change', e => {
   if (e.target.id !== 'rePhoto' || !e.target.files || !e.target.files[0]) return;
   const img = new Image(), url = URL.createObjectURL(e.target.files[0]);
@@ -1850,15 +1936,53 @@ document.addEventListener('click', async e => {
   } catch (er) { b.textContent = er.message || 'Lookup failed'; }
 });
 $('reSaveBtn').addEventListener('click', () => {
-  const name = $('reName').value.trim() || reIn.addr.trim() || `Deal ${reDeals.length + 1}`;
-  reDeals = [{name: name.slice(0, 40), v: JSON.parse(JSON.stringify(reIn))}, ...reDeals.filter(d => d.name !== name)].slice(0, 30);
-  $('reName').value = ''; reSave(); renderDeals();
+  const n = $('reName').value.trim();
+  const d = dlUpsert(n || null); $('reName').value = '';
+  const b = $('reSaveBtn'); b.textContent = 'Saved ✓'; setTimeout(() => { b.textContent = 'Save'; }, 1500);
 });
 $('reDeals').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.del !== undefined) { reDeals.splice(+b.dataset.del, 1); reSave(); renderDeals(); return; }
-  const d = reDeals[+b.dataset.load]; if (!d) return;
-  reIn = reLoad(d.v); reSave(); renderRE(true);
+  if (b.dataset.del) {
+    const d = reDeals.find(x => x.id === b.dataset.del); if (!d || !confirm(`Delete "${d.name}"?`)) return;
+    reDeals = reDeals.filter(x => x !== d); if (reCur === d.id) dlSetCur(''); reSave(); renderDeals(); return;
+  }
+  const d = reDeals.find(x => x.id === b.dataset.open); if (!d) return;
+  clearTimeout(dlT);
+  if (reCur && reCur !== d.id && reDeals.some(x => x.id === reCur)) dlUpsert(null, true);  // keep the deal you are leaving
+  reIn = reLoad(d.v); reTab = d.tab; try { localStorage.setItem('reTab', reTab); } catch (e) {}
+  dlSetCur(d.id); reSave();
+  if (location.hash !== '#realestate') location.hash = '#realestate'; else renderRE(true);
+  window.scrollTo({top: 0, behavior: 'smooth'});
+});
+$('reDeals').addEventListener('change', e => {
+  const t = e.target; if (!t.dataset.st) return;
+  const d = reDeals.find(x => x.id === t.dataset.st); if (d) { d.st = t.value; d.up = Date.now(); reSave(); renderDeals(); }
+});
+$('dlFilters').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { dlFilter = b.dataset.f; renderDeals(); } });
+$('dlSearch').addEventListener('input', e => { dlQuery = e.target.value; renderDeals(); });
+$('dlNew').addEventListener('click', () => {
+  clearTimeout(dlT);
+  if (reCur && reDeals.some(x => x.id === reCur)) dlUpsert(null, true);
+  const keep = {wRule: reIn.wRule, wFee: reIn.wFee, wFull: reIn.wFull, wHoldMo: reIn.wHoldMo, wBuyPct: reIn.wBuyPct, wSellPct: reIn.wSellPct, wProfPct: reIn.wProfPct};
+  reIn = reLoad(Object.assign(JSON.parse(JSON.stringify(RE_DEF)), keep)); dlSetCur(''); reSave();
+  if (location.hash !== '#realestate') location.hash = '#realestate'; else renderRE(true);
+  window.scrollTo({top: 0, behavior: 'smooth'});
+});
+$('dlExport').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify({app: 'olympus-deals', at: new Date().toISOString(), deals: reDeals}, null, 1)], {type: 'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `olympus-deals-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+});
+$('dlImport').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text()), list = Array.isArray(j) ? j : j.deals;
+    if (!Array.isArray(list)) throw 0;
+    const got = list.filter(x => x && typeof x.name === 'string' && x.v).map(x => dlFix({...x, v: reLoad(x.v)}));
+    const ids = new Set(reDeals.map(x => x.id)), add = got.filter(x => !ids.has(x.id));
+    reDeals = [...reDeals, ...add].sort((a, b) => b.up - a.up).slice(0, 100); reSave(); renderDeals();
+    alert(`Imported ${add.length} deal${add.length === 1 ? '' : 's'}${got.length > add.length ? ` (${got.length - add.length} already here)` : ''}.`);
+  } catch (er) { alert("That file isn't an Olympus deals backup."); }
 });
 addEventListener('hashchange', applyRoute);
 
