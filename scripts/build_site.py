@@ -70,6 +70,8 @@ def main() -> None:
     head = head.replace("</head>", f'<meta name="build" content="{version}">\n</head>', 1)
     (SITE / "version.json").write_text(json.dumps({"v": version}))
     (SITE / "index.html").write_text(head + body + "\n</body>\n</html>\n")
+    # same app at a second address: if a CDN edge ever holds on to a stale index.html, this one is still fresh
+    (SITE / "app.html").write_text(head + body + "\n</body>\n</html>\n")
     shutil.copytree(APP / "brand", SITE / "brand")
     shutil.copy(APP / "thumb.jpg", SITE / "thumb.jpg")
     # Netlify headers (read from the published folder whatever the site's base directory is):
