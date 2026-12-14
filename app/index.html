@@ -771,6 +771,7 @@ footer{font-size:12px;line-height:1.5;opacity:.85}
     <div id="keyPane" hidden style="padding:0 0 12px"><div class="re-saverow"><input id="rcKeyIn" type="password" autocomplete="off" placeholder="RentCast API key" aria-label="RentCast API key"><button class="press rp" type="button" id="rcKeySave">Save</button></div><p class="mute small" id="keyMsg" style="margin:6px 0 0">Kept on this device only. <button type="button" class="linkbtn" id="rcKeyDel" hidden>Remove key</button></p>
       <div class="rc-lim"><label>Stop at<input id="rcLimIn" inputmode="numeric" aria-label="Stop after this many lookups"></label><label>Used so far<input id="rcUsedIn" inputmode="numeric" aria-label="Lookups used this period"></label><label>Resets on day<input id="rcDayIn" inputmode="numeric" aria-label="Day of the month the allowance resets"></label><button class="ghost press" type="button" id="rcLimSave">Save</button></div>
       <p class="mute small" style="margin:6px 0 0">The app stops all RentCast lookups at this number. Every lookup counts, even a failed one. Lookups made on another phone or computer aren't counted here, so match "Used so far" to your RentCast dashboard (API → Usage) and keep a small buffer.</p></div>
+    <div class="setrow"><span>App version<small id="verStat">–</small></span><button class="ghost press" type="button" id="verBtn">Check for update</button></div>
     <div class="setrow"><span>Welcome guide</span><button class="ghost press" type="button" id="setTips">Show again</button></div>
     <button type="button" class="press" id="setDone" style="width:100%;margin-top:14px">Done</button>
   </div>
@@ -952,6 +953,20 @@ function applyRoute() {
   window.addEventListener('pageshow', check);
   setInterval(() => { if (document.visibilityState === 'visible') check(); }, 10 * 60000);
 })();
+
+/* version line in Settings, and a one-tap way to load the newest build */
+{
+  const m = document.querySelector('meta[name=build]'), mine = m ? m.content : '';
+  const fmt = v => v ? new Date(Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : 'this copy';
+  const st = document.getElementById('verStat'); if (st) st.textContent = 'Built ' + fmt(mine);
+  const b = document.getElementById('verBtn');
+  if (b) b.addEventListener('click', async () => {
+    b.disabled = true; b.textContent = 'Checking…';
+    let v = ''; try { const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'}); v = r.ok ? (await r.json()).v : ''; } catch (e) {}
+    if (v && v > mine) { b.textContent = 'Updating…'; location.replace(location.pathname + '?v=' + v + '&r=' + Date.now() + location.hash); }
+    else { b.disabled = false; b.textContent = v ? 'Up to date' : 'Offline: try again'; setTimeout(() => { b.textContent = 'Check for update'; }, 3000); }
+  });
+}
 
 /* ---------- the one drop-down menu ---------- */
 function closeMenu() { $('menu').open = false; }
