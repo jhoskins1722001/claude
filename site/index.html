@@ -21,7 +21,7 @@
 <meta name="apple-mobile-web-app-title" content="Olympus">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>html,body{margin:0}:root{padding:env(safe-area-inset-top,0) 0 0}img{max-width:100%}[hidden]{display:none!important}</style>
-<meta name="build" content="20261214165015">
+<meta name="build" content="20261214170124">
 </head>
 <body>
 <title>Olympus Markets</title>
@@ -998,7 +998,7 @@ const RE_DEF = {
   cash: 0, down: 20, rate: 7.21, term: 30, points: 0,
   rent: 0, incOn: 0, u1: 0, u2: 0, u3: 0, u4: 0, oinc: 0, rg: 2,
   tax: 0, taxPer: 'yr', ins: 0, insPer: 'yr', rep: 5, capex: 5, vac: 5, mgmt: 0, elec: 0, gas: 0, water: 0, hoa: 0, garb: 0, oexp: 0, eg: 2, sell: 6,
-  wArv: 0, wArvOwn: 0, wRep: 0, wRule: 70, wFee: 10000, wAsk: 0, compMode: 'close', comps: [], rcEst: 0, rcLow: 0, rcHigh: 0, lsP: 0, lsD: '', lsHist: [], lsFor: '', autoFor: '',
+  wArv: 0, wArvOwn: 0, wRep: 0, wRule: 70, wFee: 10000, wAsk: 0, wFull: 0, wHoldMo: 4, wHoldPm: 0, wBuyPct: 2, wSellPct: 8, wProfPct: 15, compMode: 'close', comps: [], rcEst: 0, rcLow: 0, rcHigh: 0, lsP: 0, lsD: '', lsHist: [], lsFor: '', autoFor: '',
 };
 const RE_TEXT = new Set(['addr', 'notes', 'photo', 'taxPer', 'insPer', 'compMode', 'lsD', 'lsFor', 'autoFor']);
 let reIn = JSON.parse(JSON.stringify(RE_DEF)), reDeals = [], reTab = 'rental';
@@ -1051,7 +1051,7 @@ document.addEventListener('input', e => {
   t.value = nv; let n = 0, q = 0; while (q < nv.length && n < keep) { if (/[\d.]/.test(nv[q])) n++; q++; }
   try { t.setSelectionRange(q, q); } catch (er) {}
 }, true);
-const fx = (k, pre, suf, attrs = '') => `<span class="fx">${pre ? `<i>${pre}</i>` : ''}<input type="text" inputmode="decimal" autocomplete="off" data-n="${NO_COMMA.has(k) ? 'plain' : '1'}" data-k="${k}" value="${esc(showNum(reIn[k], NO_COMMA.has(k)))}" placeholder="0"${attrs}>${suf ? `<i>${suf}</i>` : ''}</span>`;
+const fx = (k, pre, suf, attrs = '') => `<span class="fx">${pre ? `<i>${pre}</i>` : ''}<input type="text" inputmode="decimal" autocomplete="off" data-n="${NO_COMMA.has(k) ? 'plain' : '1'}" data-k="${k}" value="${esc(showNum(reIn[k], NO_COMMA.has(k)))}"${/placeholder=/.test(attrs) ? '' : ' placeholder="0"'}${attrs}>${suf ? `<i>${suf}</i>` : ''}</span>`;
 const F = (k, label, pre = '$', suf = '', attrs = '', full = false) => `<label${full ? ' class="full"' : ''}>${esc(label)}${fx(k, pre, suf, attrs)}</label>`;
 const P = (k, label) => F(k, label, '', '%');
 const M = (k, label) => F(k, label, '$', 'per month');
@@ -1269,8 +1269,10 @@ function whDashHtml(W) {
       ${!own && W.use.length > 1 ? `<small>Likely ${m(Math.round(lo / 1000) * 1000)} – ${m(Math.round(hi / 1000) * 1000)}${W.acc ? ` · tested on ${W.acc.n} nearby sales: typically ±${Math.max(1, Math.round(W.acc.err * 100))}%` : ''}</small>` : ''}
     </div>
     <div class="panel wh-verdict wh-3">
-      <div class="wh-row"><div><span>Max you can offer</span><small>${m(W.arv)} × ${x.wRule}% − ${m(x.wRep || 0)} repairs − ${m(x.wFee || 0)} fee</small></div><b class="${W.offer > 0 ? '' : 'down'}">${m(Math.max(0, W.offer))}</b></div>
-      <div class="wh-row"><div><span>Cash buyer price</span><small>What a cash buyer pays: ARV × ${x.wRule}% − repairs</small></div><b>${m(W.mao)}</b></div>
+      <div class="wh-row"><div><span>Max you can offer</span><small>${W.full ? `Cash buyer price ${m(W.mao)} − ${m(x.wFee || 0)} fee` : `${m(W.arv)} × ${x.wRule}% − ${m(x.wRep || 0)} repairs − ${m(x.wFee || 0)} fee`}</small></div><b class="${W.offer > 0 ? '' : 'down'}">${m(Math.max(0, W.offer))}</b></div>
+      <div class="wh-row"><div><span>Cash buyer price</span><small>${W.full ? 'Most a flipper can pay and still make their profit' : `What a cash buyer pays: ARV × ${x.wRule}% − repairs`}</small></div><b>${m(W.mao)}</b></div>
+      ${W.full ? `<ul class="pp-list re-ledger wh-full">${[['ARV', W.arv], ['− Repairs', x.wRep || 0], [`− Holding (${x.wHoldMo || 0} mo × ${money(W.full.holdPm)})`, W.full.hold], [`− Selling costs (${x.wSellPct || 0}%)`, W.full.sell], [`− Buyer's profit (${x.wProfPct || 0}%)`, W.full.prof], [`− Buying costs (${x.wBuyPct || 0}% of price)`, W.full.buy], ['= Cash buyer price', W.mao]].map(([l, v], i, a) => `<li class="${i === a.length - 1 ? 'tot' : ''}"><span>${esc(l)}</span><b>${m(v)}</b></li>`).join('')}</ul>
+        <p class="mute small" style="margin:6px 0 0">The 70% rule would say ${m(W.arv * .7 - (x.wRep || 0))}.</p>` : ''}
       ${ask === null ? '' : `<p class="wh-note">Seller is asking ${m(x.wAsk)}: ${ask >= 0 ? `${m(ask)} under your max` : `${m(-ask)} above your max`}.</p>`}
       ${!x.wRep ? `<p class="wh-warn">Repairs are $0, so the max offer is the most it could be. <a href="#realestate">Add repairs</a></p>` : ''}</div>`;
 }
@@ -1376,7 +1378,7 @@ function arvAdj(c, t, k) {  // comp c's price if it were house t, sold today
 }
 function arvBlend(list, t, k) {  // weighted average of adjusted prices, nearest and most recent count most
   if (!list.length) return 0;
-  let a = list.map(c => ({v: arvAdj(c, t, k), w: 1 / (.25 + (+c.mi || .5)) / (1 + compAge(c) / 6) / (1 + Math.abs(((c.sf || t.sf) - t.sf) / (t.sf || 1)) * 3)}));
+  let a = list.map(c => ({v: arvAdj(c, t, k), w: 1 / (.25 + (+c.mi || .5)) / (1 + compAge(c) / 6) / (1 + Math.abs(((c.sf || t.sf) - t.sf) / (t.sf || 1)) * 3) * (t.st && streetOf(c.a) === t.st ? 2 : 1)}));
   if (a.length >= 5) { a.sort((p, q) => p.v - q.v); a = a.slice(1, -1); }
   const W = a.reduce((s, e) => s + e.w, 0); return a.reduce((s, e) => s + e.v * e.w, 0) / W;
 }
@@ -1401,7 +1403,9 @@ function wCalc() {
   const sim = (c, ex) => nr(c.bd, x.beds, ex ? 0 : 1) && nr(c.ba, x.baths, ex ? 0 : 1) && (!(x.sqft && c.sf) || Math.abs(c.sf - x.sqft) / x.sqft <= (ex ? .15 : .25));
   const A = 'same beds and baths, size within 15%', B = 'within 1 bed and 1 bath, size within 25%';
   let use = [], months = 0, rule = '', fallback = false, radius = 0;
-  find: for (const m of [12, 24]) for (const R of [COMP_MAX_MI, 2, Infinity]) for (const [ex, lab] of [[true, A], [false, B]]) {
+  // closest and most recent first: half a mile and 6 months, widening step by step to your 1-mile preference and beyond
+  const STEPS = [[6, .5], [12, .5], [6, 1], [12, 1], [24, .5], [24, 1], [6, 2], [12, 2], [24, 2], [12, Infinity], [24, Infinity]];
+  find: for (const [m, R] of STEPS) for (const [ex, lab] of [[true, A], [false, B]]) {
     const k = sold.filter(c => compAge(c) <= m && !(c.mi > R) && sim(c, ex));
     if (k.length >= 3) { use = k; months = m; radius = R; rule = `${lab}, sold in the last ${m} months`; break find; }
   }
@@ -1412,21 +1416,26 @@ function wCalc() {
   const reno = sold.filter(c => c.cond === 'r' && compAge(c) <= 24 && !(c.mi > 2));
   if (reno.length >= 2) { use = reno; fallback = false; months = 24; radius = 2; rule = 'homes you marked Renovated, sold in the last 24 months'; }
   const far = Math.max(0, ...use.map(c => +c.mi || 0));
-  if (rule) rule += radius === COMP_MAX_MI || far <= COMP_MAX_MI ? `, within ${COMP_MAX_MI} mile` : `, up to ${Math.round(far * 10) / 10} miles away (fewer than 3 within ${COMP_MAX_MI} mile)`;
+  if (rule) rule += far <= .5 && radius <= .5 ? ', within half a mile' : far <= COMP_MAX_MI ? `, within ${COMP_MAX_MI} mile` : `, up to ${Math.round(far * 10) / 10} miles away (fewer than 3 within ${COMP_MAX_MI} mile)`;
   const loose = false;
   const oldest = Math.max(0, ...use.map(compAge));
   const ppsf = median(use.filter(c => c.sf > 0).map(c => c.p / c.sf));
   const simple = ppsf && x.sqft ? ppsf * x.sqft : median(use.map(c => c.p));
   const near = sold.filter(c => compAge(c) <= 24 && !(c.mi > 2)), pool = near.length >= 6 ? near : sold;
-  const fit = arvFit(pool), me = {sf: x.sqft, bd: x.beds, ba: x.baths, yr: x.year};
+  const fit = arvFit(pool), me = {sf: x.sqft, bd: x.beds, ba: x.baths, yr: x.year, st: streetOf(x.addr)};
   const est = use.length && x.sqft ? arvBlend(use, me, fit.k) : simple;
   const adj = new Map(use.map(c => [c, arvAdj(c, me, fit.k)]));
   const acc = x.sqft ? arvTest(pool, fit.k) : null;
   const own = x.wArvOwn && x.wArv > 0;
   const arv = own ? x.wArv : est || x.wArv || x.rcEst || 0;
   const src = own ? 'your number' : est ? `${use.length} comp${use.length === 1 ? '' : 's'}` : x.wArv ? 'your number (no matching comps)' : x.rcEst ? 'RentCast estimate (no matching comps)' : '';
-  const mao = arv * x.wRule / 100 - x.wRep, offer = mao - x.wFee;
-  return {use, loose, months, oldest, rule, fallback, far, simple, fit, adj, acc, sold: sold.length, listings: x.comps.filter(c => c.p > 0 && !compSold(c)).length, ppsf, est, arv, src, mao, offer, spread: x.wAsk ? offer - x.wAsk : null};
+  // what a cash buyer (flipper) can pay: the 70% rule, or the full cost breakdown
+  const holdPm = x.wHoldPm > 0 ? x.wHoldPm : Math.round(arv * .008 / 10) * 10;  // auto: ~0.8% of ARV a month (loan interest, taxes, insurance, utilities)
+  const F = x.wFull ? {holdPm, hold: holdPm * (x.wHoldMo || 0), sell: arv * (x.wSellPct || 0) / 100, prof: arv * (x.wProfPct || 0) / 100} : null;
+  const mao = F ? Math.max(0, (arv - x.wRep - F.hold - F.sell - F.prof) / (1 + (x.wBuyPct || 0) / 100)) : arv * x.wRule / 100 - x.wRep;
+  if (F) F.buy = mao * (x.wBuyPct || 0) / 100;
+  const offer = mao - x.wFee;
+  return {use, loose, months, oldest, rule, fallback, far, simple, fit, adj, acc, full: F, sold: sold.length, listings: x.comps.filter(c => c.p > 0 && !compSold(c)).length, ppsf, est, arv, src, mao, offer, spread: x.wAsk ? offer - x.wAsk : null};
 }
 function whArvNote() {
   const W = wCalc();
@@ -1446,7 +1455,12 @@ function wholesaleFormHtml() {
   return SEC('Property', `<label class="full addr">Property address<input type="text" data-k="addr" value="${esc(x.addr)}" placeholder="Start typing an address" maxlength="120" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="addrList"></label>${lastSaleHtml()}` + F('beds', 'Bedrooms', '') + F('baths', 'Bathrooms', '') + F('sqft', 'Square feet', '') + F('wAsk', "Seller's asking price"))
     + SEC('Deal', `<div class="full">${SW('wArvOwn', 'Use my own ARV instead of comps')}</div>`
       + (x.wArvOwn ? F('wArv', 'Your after repair value') : `<p class="full small mute" id="whArvNote" style="margin:0">${whArvNote()}</p>`)
-      + F('wRep', 'Repair estimate') + P('wRule', 'Rule (70–80% of ARV)') + F('wFee', 'Assignment fee'));
+      + F('wRep', 'Repair estimate') + F('wFee', 'Assignment fee')
+      + `<div class="full">${SW('wFull', 'Full analysis (holding, buying and selling costs, buyer profit) instead of the 70% rule')}</div>`
+      + (x.wFull ? F('wHoldMo', 'Months to fix and sell', '', 'months') + F('wHoldPm', 'Holding cost per month', '$', '', ` placeholder="${esc(Math.round(wCalc().full.holdPm).toLocaleString())} (auto)"`)
+          + P('wBuyPct', 'Buying costs (% of price)') + P('wSellPct', 'Selling costs (% of ARV)') + P('wProfPct', "Cash buyer's profit (% of ARV)")
+          + `<p class="full small mute" style="margin:0">Holding cost is loan interest, taxes, insurance and utilities while the flip is underway; leave it blank for an estimate (about 0.8% of ARV a month). Selling costs cover agent and closing fees (about 8%).</p>`
+        : P('wRule', 'Rule (70–80% of ARV)')));
 }
 function compsHtml(W) {
   const x = reIn;
