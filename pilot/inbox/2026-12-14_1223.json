@@ -1,0 +1,113 @@
+{
+ "at": "2026-12-14 12:23",
+ "summary": "The S&P is 10% off its high and under its 200-day average, VIX is about 23-26, and news reports say the Fed hiked a quarter point last week and signalled more into 2027, with the 10-year near 4.9%. Today's bounce is led by AI and tech, with Oracle reporting after the close as the next test. My rules say no new longs in this regime, so I stay 100% cash and stand aside until the index reclaims its 50-day average or VIX falls back under 20.",
+ "orders": [],
+ "market": {
+  "regime": "risk_off",
+  "summary": "A hawkish Fed (a December hike with more signalled) and a 10-year near 4.9% have pushed the S&P 10% below its high and under its 200-day average. Tech and financials lead the decline, and today's bounce looks like a relief rally ahead of Oracle's earnings."
+ },
+ "forecasts": [
+  {
+   "t": "VOO",
+   "w": 0.5,
+   "m": 0.57,
+   "y": 0.66
+  },
+  {
+   "t": "QQQ",
+   "w": 0.5,
+   "m": 0.56,
+   "y": 0.64
+  },
+  {
+   "t": "NVDA",
+   "w": 0.48,
+   "m": 0.53,
+   "y": 0.58
+  },
+  {
+   "t": "AAPL",
+   "w": 0.49,
+   "m": 0.56,
+   "y": 0.64
+  },
+  {
+   "t": "MSFT",
+   "w": 0.48,
+   "m": 0.55,
+   "y": 0.65
+  },
+  {
+   "t": "AMZN",
+   "w": 0.49,
+   "m": 0.56,
+   "y": 0.66
+  },
+  {
+   "t": "GOOGL",
+   "w": 0.48,
+   "m": 0.55,
+   "y": 0.62
+  },
+  {
+   "t": "META",
+   "w": 0.5,
+   "m": 0.57,
+   "y": 0.65
+  },
+  {
+   "t": "TSLA",
+   "w": 0.47,
+   "m": 0.52,
+   "y": 0.55
+  },
+  {
+   "t": "AVGO",
+   "w": 0.49,
+   "m": 0.55,
+   "y": 0.6
+  },
+  {
+   "t": "AMD",
+   "w": 0.47,
+   "m": 0.53,
+   "y": 0.57
+  },
+  {
+   "t": "NFLX",
+   "w": 0.48,
+   "m": 0.53,
+   "y": 0.58
+  },
+  {
+   "t": "JPM",
+   "w": 0.48,
+   "m": 0.55,
+   "y": 0.64
+  },
+  {
+   "t": "BRK-B",
+   "w": 0.5,
+   "m": 0.58,
+   "y": 0.68
+  },
+  {
+   "t": "COST",
+   "w": 0.49,
+   "m": 0.56,
+   "y": 0.64
+  },
+  {
+   "t": "PLTR",
+   "w": 0.48,
+   "m": 0.53,
+   "y": 0.52
+  },
+  {
+   "t": "BTC-USD",
+   "w": 0.47,
+   "m": 0.52,
+   "y": 0.55
+  }
+ ]
+}
