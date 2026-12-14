@@ -21,7 +21,7 @@
 <meta name="apple-mobile-web-app-title" content="Olympus">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>html,body{margin:0}:root{padding:env(safe-area-inset-top,0) 0 0}img{max-width:100%}[hidden]{display:none!important}</style>
-<meta name="build" content="20261214183609">
+<meta name="build" content="20261214183817">
 </head>
 <body>
 <title>Olympus Markets</title>
@@ -403,7 +403,8 @@ b.s3{color:var(--s3)}b.s2{color:var(--s2)}
 .dl-filters button{flex:none;min-height:32px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--mute);font:600 13px/1 inherit;cursor:pointer}
 .dl-filters button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .dl-list{list-style:none;margin:10px 0 0;padding:0}
-.dl-list li{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:start}
+.dl-list li{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}
+.dl-x{min-height:36px;min-width:36px;border:0;background:none;color:var(--mute);font-size:20px;cursor:pointer}
 .dl-list li.cur{box-shadow:inset 3px 0 0 var(--ink);padding-left:10px}
 .dl-open{all:unset;cursor:pointer;display:block;min-width:0}
 .dl-open b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -714,14 +715,10 @@ footer{font-size:12px;line-height:1.5;opacity:.85}
         <div id="whDash"></div>
         <div id="whBot"></div></div></div>
     <div class="panel re-save" style="margin-top:14px" id="dealsPanel">
-      <div class="dl-head"><h2 class="re-h" style="margin:0">Saved deals <span class="mute" id="dlCount"></span></h2><button class="ghost press" type="button" id="dlNew">+ New deal</button></div>
-      <p class="small mute" id="dlCur" style="margin:6px 0 0"></p>
-      <div class="re-saverow" style="margin-top:10px"><input id="reName" maxlength="40" placeholder="Name this deal (defaults to address)" aria-label="Deal name"><button class="press rp" id="reSaveBtn" type="button">Save</button></div>
-      <input id="dlSearch" type="search" placeholder="Search address or name" aria-label="Search saved deals" style="margin-top:10px;width:100%">
-      <div class="dl-filters" id="dlFilters" role="group" aria-label="Filter by status"></div>
+      <h2 class="re-h" style="margin:0 0 10px">Saved houses</h2>
+      <div class="re-saverow"><input id="reName" maxlength="40" placeholder="Name (defaults to address)" aria-label="Name"><button class="press rp" id="reSaveBtn" type="button">Save</button></div>
       <ul class="dl-list" id="reDeals"></ul>
-      <div class="dl-tools"><button class="linkbtn" type="button" id="dlExport">Export backup</button><label class="linkbtn">Import backup<input type="file" id="dlImport" accept="application/json,.json" hidden></label></div>
-      <p class="small mute" style="margin:8px 0 0">Deals are stored on this device only; export a backup before reinstalling the app. Figures are estimates, not investment advice.</p>
+      <p class="small mute" style="margin:8px 0 0">Saved on this device. Figures are estimates, not investment advice.</p>
     </div>
   </div>
 </section>
@@ -1586,7 +1583,9 @@ function dlSnap() {  // the headline numbers, kept with the deal so the list can
 }
 function dlUpsert(name, quiet) {  // save the open inputs: updates the open deal, or the saved deal at the same address, or adds one
   const key = dlAddrKey(reIn.addr);
-  let d = reDeals.find(x => x.id === reCur) || (key ? reDeals.find(x => x.tab === reTab && dlAddrKey(x.v && x.v.addr) === key) : null);
+  // the open house, unless the address now belongs to a different house
+  let d = reDeals.find(x => x.id === reCur && (!key || !dlAddrKey(x.v && x.v.addr) || dlAddrKey(x.v.addr) === key))
+    || (key ? reDeals.find(x => x.tab === reTab && dlAddrKey(x.v && x.v.addr) === key) : null);
   if (!d) { d = dlFix({name: '', v: {}, tab: reTab}); reDeals.unshift(d); }
   if (!name && /^Deal \d+$/.test(d.name) && reIn.addr.trim()) d.name = '';
   d.name = String(name || d.name || reIn.addr.trim() || `Deal ${reDeals.length}`).slice(0, 60);
@@ -1597,7 +1596,8 @@ function dlUpsert(name, quiet) {  // save the open inputs: updates the open deal
 }
 let dlT = 0;
 function dlAutosave() {  // edits to an open saved deal are kept without pressing Save
-  if (!reCur || !reDeals.some(x => x.id === reCur)) return;
+  const o = reDeals.find(x => x.id === reCur); if (!o) return;
+  if (dlAddrKey(o.v && o.v.addr) && dlAddrKey(reIn.addr) && dlAddrKey(o.v.addr) !== dlAddrKey(reIn.addr)) return;  // a new address: saved as its own house on Analyze
   const id = reCur; clearTimeout(dlT);
   dlT = setTimeout(() => { if (reCur === id && reDeals.some(x => x.id === id)) { dlUpsert(null, true); renderDeals(); } }, 800);
 }
@@ -1611,23 +1611,13 @@ function dlLine(d) {
   return [s.price ? 'Price ' + k(s.price) : '', s.rent ? 'Rent $' + Math.round(s.rent).toLocaleString() + '/mo' : '', s.cf || s.cf === 0 ? `<span class="${s.cf >= 0 ? 'up' : 'down'}">Cash flow ${s.cf < 0 ? '−' : ''}$${Math.abs(s.cf).toLocaleString()}/mo</span>` : ''].filter(Boolean).join(' · ');
 }
 function renderDeals() {
-  const q = dlQuery.trim().toLowerCase();
-  const counts = Object.fromEntries(DL_ST.map(([k]) => [k, reDeals.filter(d => d.st === k).length]));
-  $('dlCount').textContent = reDeals.length ? `· ${reDeals.length}` : '';
-  $('dlFilters').innerHTML = [['all', 'All', reDeals.length], ...DL_ST.filter(([k]) => counts[k]).map(([k, l]) => [k, l, counts[k]])]
-    .map(([k, l, n]) => `<button type="button" data-f="${k}" aria-pressed="${dlFilter === k}">${esc(l)} ${n}</button>`).join('');
-  $('dlFilters').hidden = !reDeals.length;
-  $('dlSearch').hidden = reDeals.length < 4;
-  const list = reDeals.filter(d => (dlFilter === 'all' || d.st === dlFilter) && (!q || (d.name + ' ' + (d.v && d.v.addr || '')).toLowerCase().includes(q)));
-  const cur = reDeals.find(d => d.id === reCur);
-  $('dlCur').textContent = cur ? `Open: ${cur.name} · changes save automatically` : 'New deal: tap Analyze or Save to keep it.';
-  $('reDeals').innerHTML = list.map(d => `<li class="${d.id === reCur ? 'cur' : ''}">
-      <button type="button" class="dl-open" data-open="${d.id}"><b>${esc(d.name)}</b>
-        <div class="dl-nums">${dlLine(d) || '<span class="mute">No numbers yet</span>'}</div>
-        <small><span class="dl-st s-${d.st}">${esc(dlStName(d.st))}</span>${d.tab === 'wholesale' ? 'Wholesale' : 'Rental'} · updated ${esc(new Date(d.up).toLocaleDateString([], {month: 'short', day: 'numeric'}))}</small></button>
-      <div class="dl-side"><select data-st="${d.id}" aria-label="Status of ${esc(d.name)}">${DL_ST.map(([k, l]) => `<option value="${k}"${d.st === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
-        <button type="button" class="dl-del" data-del="${d.id}" aria-label="Delete ${esc(d.name)}">Delete</button></div></li>`).join('')
-    || `<li class="mute small" style="display:block">${reDeals.length ? 'No deals match.' : 'No saved deals yet. Tap Analyze on a lead and it is saved here.'}</li>`;
+  const k = n => '$' + Math.round(n).toLocaleString();
+  $('reDeals').innerHTML = reDeals.map(d => {
+    const x = d.s || {};
+    const nums = d.tab === 'wholesale' ? [x.arv ? 'ARV ' + k(x.arv) : '', x.offer ? 'Max offer ' + k(x.offer) : ''] : [x.price ? 'Price ' + k(x.price) : '', x.cf || x.cf === 0 ? 'Cash flow ' + (x.cf < 0 ? '−' : '') + k(Math.abs(x.cf)) + '/mo' : ''];
+    return `<li class="${d.id === reCur ? 'cur' : ''}"><button type="button" class="dl-open" data-open="${d.id}"><b>${esc(d.name)}</b><div class="dl-nums">${esc(nums.filter(Boolean).join(' · ')) || '<span class="mute">Tap to open</span>'}</div></button>
+      <button type="button" class="dl-x" data-del="${d.id}" aria-label="Delete ${esc(d.name)}">×</button></li>`;
+  }).join('') || '<li class="mute small" style="display:block">No saved houses yet. Tap Analyze on a house and it is saved here.</li>';
 }
 function onReInput(e) {
   const t = e.target, k = t.dataset && t.dataset.k; if (!k) return;
@@ -1953,36 +1943,6 @@ $('reDeals').addEventListener('click', e => {
   dlSetCur(d.id); reSave();
   if (location.hash !== '#realestate') location.hash = '#realestate'; else renderRE(true);
   window.scrollTo({top: 0, behavior: 'smooth'});
-});
-$('reDeals').addEventListener('change', e => {
-  const t = e.target; if (!t.dataset.st) return;
-  const d = reDeals.find(x => x.id === t.dataset.st); if (d) { d.st = t.value; d.up = Date.now(); reSave(); renderDeals(); }
-});
-$('dlFilters').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { dlFilter = b.dataset.f; renderDeals(); } });
-$('dlSearch').addEventListener('input', e => { dlQuery = e.target.value; renderDeals(); });
-$('dlNew').addEventListener('click', () => {
-  clearTimeout(dlT);
-  if (reCur && reDeals.some(x => x.id === reCur)) dlUpsert(null, true);
-  const keep = {wRule: reIn.wRule, wFee: reIn.wFee, wFull: reIn.wFull, wHoldMo: reIn.wHoldMo, wBuyPct: reIn.wBuyPct, wSellPct: reIn.wSellPct, wProfPct: reIn.wProfPct};
-  reIn = reLoad(Object.assign(JSON.parse(JSON.stringify(RE_DEF)), keep)); dlSetCur(''); reSave();
-  if (location.hash !== '#realestate') location.hash = '#realestate'; else renderRE(true);
-  window.scrollTo({top: 0, behavior: 'smooth'});
-});
-$('dlExport').addEventListener('click', () => {
-  const blob = new Blob([JSON.stringify({app: 'olympus-deals', at: new Date().toISOString(), deals: reDeals}, null, 1)], {type: 'application/json'});
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `olympus-deals-${new Date().toISOString().slice(0, 10)}.json`;
-  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-});
-$('dlImport').addEventListener('change', async e => {
-  const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
-  try {
-    const j = JSON.parse(await f.text()), list = Array.isArray(j) ? j : j.deals;
-    if (!Array.isArray(list)) throw 0;
-    const got = list.filter(x => x && typeof x.name === 'string' && x.v).map(x => dlFix({...x, v: reLoad(x.v)}));
-    const ids = new Set(reDeals.map(x => x.id)), add = got.filter(x => !ids.has(x.id));
-    reDeals = [...reDeals, ...add].sort((a, b) => b.up - a.up).slice(0, 100); reSave(); renderDeals();
-    alert(`Imported ${add.length} deal${add.length === 1 ? '' : 's'}${got.length > add.length ? ` (${got.length - add.length} already here)` : ''}.`);
-  } catch (er) { alert("That file isn't an Olympus deals backup."); }
 });
 addEventListener('hashchange', applyRoute);
 
