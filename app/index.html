@@ -1620,7 +1620,8 @@ function rcSoldSlim(sp, recs) {  // keep the 60 nearest recorded sales with a re
       latitude: Math.round(+r.latitude * 1e5) / 1e5, longitude: Math.round(+r.longitude * 1e5) / 1e5,
       price: +r.lastSalePrice, removedDate: String(r.lastSaleDate).slice(0, 10), status: 'Sold', distance: rcMiles(+sp.latitude, +sp.longitude, +r.latitude, +r.longitude)}))
     .sort((a, b) => a.distance - b.distance).slice(0, 60);
-  return {sold: 1, subjectProperty: pick(sp, ['formattedAddress', 'addressLine1', 'bedrooms', 'bathrooms', 'squareFootage', 'yearBuilt', 'lastSalePrice', 'lastSaleDate']), comparables: comps};
+  const priced = recs.filter(r => r && +r.lastSalePrice > 0).length;
+  return {sold: 1, raw: recs.length, priced, subjectProperty: pick(sp, ['formattedAddress', 'addressLine1', 'bedrooms', 'bathrooms', 'squareFootage', 'yearBuilt', 'lastSalePrice', 'lastSaleDate']), comparables: comps};
 }
 function rcApply(d, addr) {
   const x = reIn, sp = d.subjectProperty || {}, same = rcFoundSame(sp, addr), got = [];
@@ -1635,10 +1636,11 @@ function rcApply(d, addr) {
   x.comps = [...found, ...x.comps.filter(c => c.src !== 'rc')].slice(0, 40);
   if (same && (sp.lastSalePrice != null || sp.lastSaleDate != null)) { x.lsP = +sp.lastSalePrice || 0; x.lsD = String(sp.lastSaleDate || '').slice(0, 10); x.lsHist = []; x.lsFor = x.addr.trim(); }
   x.autoFor = rcKeyOf(addr);
-  return {n: found.length, same, got, sa: sp.formattedAddress || sp.addressLine1 || ''};
+  return {n: found.length, same, got, sa: sp.formattedAddress || sp.addressLine1 || '', raw: d.raw, priced: d.priced};
 }
 function rcResultMsg(R, addr, cached) {
   if (!R.same) return `RentCast couldn't find "${addr.split(',')[0]}"${R.sa ? ` (closest record: ${R.sa.split(',')[0]})` : ''}. Check the street spelling and house number, picking the address from the suggestions as you type. Its comps may be from the wrong area, so its value is hidden and your beds, baths and size were left as they are.`;
+  if (!R.n && R.raw != null) return `No recorded sales came back. RentCast sent ${R.raw} nearby propert${R.raw === 1 ? 'y' : 'ies'}, ${R.priced} with a sale price on record in the last 2 years. Send this message to support so the search can be adjusted.`;
   return `${cached ? 'Loaded from your earlier lookup (no new request). ' : ''}Found ${R.n} recorded sales nearby (the closest similar ones count toward ARV).${R.got.length ? ` From the public record: ${R.got.join(' · ')}; tap any box to change them.` : ' No beds, baths or size on record; enter them yourself.'}`;
 }
 async function rcLookup(raw, force) {
