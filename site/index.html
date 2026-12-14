@@ -21,7 +21,7 @@
 <meta name="apple-mobile-web-app-title" content="Olympus">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>html,body{margin:0}:root{padding:env(safe-area-inset-top,0) 0 0}img{max-width:100%}[hidden]{display:none!important}</style>
-<meta name="build" content="20261214171621">
+<meta name="build" content="20261214171803">
 </head>
 <body>
 <title>Olympus Markets</title>
@@ -1665,7 +1665,7 @@ function rcApply(d, addr) {
 }
 function rcResultMsg(R, addr, cached) {
   if (!R.same) return `RentCast couldn't find "${addr.split(',')[0]}"${R.sa ? ` (closest record: ${R.sa.split(',')[0]})` : ''}. Check the street spelling and house number, picking the address from the suggestions as you type. Its comps may be from the wrong area, so its value is hidden and your beds, baths and size were left as they are.`;
-  if (!R.n && R.raw != null) return `No recorded sales came back. RentCast sent ${R.raw} nearby propert${R.raw === 1 ? 'y' : 'ies'}, ${R.priced} with a sale price on record in the last 2 years. Send this message to support so the search can be adjusted.`;
+  if (!R.n && R.raw != null) return `No recorded sales came back. RentCast sent ${R.raw} nearby propert${R.raw === 1 ? 'y' : 'ies'}, ${R.priced} with a sale price on record in the last 2 years. Screenshot this so the search can be adjusted.`;
   return `${cached ? 'Loaded from your earlier lookup (no new request). ' : ''}Found ${R.n} recorded sales nearby (the closest similar ones count toward ARV).${R.got.length ? ` From the public record: ${R.got.join(' · ')}; tap any box to change them.` : ' No beds, baths or size on record; enter them yourself.'}`;
 }
 async function rcLookup(raw, force) {
