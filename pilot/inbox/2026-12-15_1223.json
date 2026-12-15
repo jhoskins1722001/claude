@@ -1,0 +1,113 @@
+{
+ "at": "2026-12-15 12:23",
+ "summary": "Oracle beat on earnings and the 10-year eased to about 4.86%, but the open's relief faded: VOO is -0.6%, the S&P is 11% off its high and below its 200-day average, and VIX is 24.8 and rising. My rules keep me out of new longs, so I stay 100% cash. The 1-week calibration through 48 calls confirms that sub-50% odds are right in this regime.",
+ "orders": [],
+ "market": {
+  "regime": "risk_off",
+  "summary": "Oracle's beat briefly eased AI-spending worries and yields dipped, but chip stocks and banks keep sliding. The S&P sits 11% below its high with VIX rising toward 25 amid a hawkish Fed."
+ },
+ "forecasts": [
+  {
+   "t": "VOO",
+   "w": 0.49,
+   "m": 0.56,
+   "y": 0.66
+  },
+  {
+   "t": "QQQ",
+   "w": 0.49,
+   "m": 0.55,
+   "y": 0.64
+  },
+  {
+   "t": "NVDA",
+   "w": 0.47,
+   "m": 0.52,
+   "y": 0.58
+  },
+  {
+   "t": "AAPL",
+   "w": 0.48,
+   "m": 0.55,
+   "y": 0.64
+  },
+  {
+   "t": "MSFT",
+   "w": 0.48,
+   "m": 0.55,
+   "y": 0.65
+  },
+  {
+   "t": "AMZN",
+   "w": 0.49,
+   "m": 0.56,
+   "y": 0.66
+  },
+  {
+   "t": "GOOGL",
+   "w": 0.48,
+   "m": 0.54,
+   "y": 0.62
+  },
+  {
+   "t": "META",
+   "w": 0.49,
+   "m": 0.56,
+   "y": 0.65
+  },
+  {
+   "t": "TSLA",
+   "w": 0.47,
+   "m": 0.52,
+   "y": 0.55
+  },
+  {
+   "t": "AVGO",
+   "w": 0.49,
+   "m": 0.55,
+   "y": 0.61
+  },
+  {
+   "t": "AMD",
+   "w": 0.47,
+   "m": 0.52,
+   "y": 0.57
+  },
+  {
+   "t": "NFLX",
+   "w": 0.47,
+   "m": 0.52,
+   "y": 0.57
+  },
+  {
+   "t": "JPM",
+   "w": 0.48,
+   "m": 0.54,
+   "y": 0.63
+  },
+  {
+   "t": "BRK-B",
+   "w": 0.5,
+   "m": 0.58,
+   "y": 0.68
+  },
+  {
+   "t": "COST",
+   "w": 0.49,
+   "m": 0.56,
+   "y": 0.64
+  },
+  {
+   "t": "PLTR",
+   "w": 0.48,
+   "m": 0.53,
+   "y": 0.52
+  },
+  {
+   "t": "BTC-USD",
+   "w": 0.46,
+   "m": 0.51,
+   "y": 0.55
+  }
+ ]
+}
