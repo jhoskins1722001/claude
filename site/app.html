@@ -21,7 +21,7 @@
 <meta name="apple-mobile-web-app-title" content="Olympus">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>html,body{margin:0}:root{padding:env(safe-area-inset-top,0) 0 0}img{max-width:100%}[hidden]{display:none!important}</style>
-<meta name="build" content="20261215223034">
+<meta name="build" content="20261215223208">
 </head>
 <body>
 <title>Olympus Markets</title>
@@ -1032,9 +1032,9 @@ const RE_DEF = {
   cash: 0, down: 20, rate: 7.21, term: 30, points: 0,
   rent: 0, incOn: 0, u1: 0, u2: 0, u3: 0, u4: 0, oinc: 0, rg: 2,
   tax: 0, taxPer: 'yr', ins: 0, insPer: 'yr', rep: 5, capex: 5, vac: 5, mgmt: 0, elec: 0, gas: 0, water: 0, hoa: 0, garb: 0, oexp: 0, eg: 2, sell: 6,
-  wArv: 0, wArvOwn: 0, wRep: 0, wRule: 70, wFee: 10000, wAsk: 0, wFull: 0, wHoldMo: 4, wHoldPm: 0, wBuyPct: 2, wSellPct: 8, wProfPct: 15, compMode: 'close', comps: [], rcEst: 0, rcLow: 0, rcHigh: 0, lsP: 0, lsD: '', lsHist: [], lsFor: '', autoFor: '',
+  wArv: 0, wArvOwn: 0, wRep: 0, wRule: 70, wFee: 10000, wAsk: 0, wFull: 0, wHoldMo: 4, wHoldPm: 0, wBuyPct: 2, wSellPct: 8, wProfPct: 15, compMode: 'close', comps: [], rcEst: 0, rcLow: 0, rcHigh: 0, lsP: 0, lsD: '', lsHist: [], lsFor: '', autoFor: '', compsFor: '',
 };
-const RE_TEXT = new Set(['addr', 'notes', 'photo', 'taxPer', 'insPer', 'compMode', 'lsD', 'lsFor', 'autoFor']);
+const RE_TEXT = new Set(['addr', 'compsFor', 'notes', 'photo', 'taxPer', 'insPer', 'compMode', 'lsD', 'lsFor', 'autoFor']);
 let reIn = JSON.parse(JSON.stringify(RE_DEF)), reDeals = [], reTab = 'rental';
 // Units, other income and growth rates aren't on the form; projections use standard assumptions.
 const ruleClamp = v => Math.min(80, Math.max(70, Math.round(+v) || 70));
@@ -1625,6 +1625,7 @@ function onReInput(e) {
   else if (t.type === 'checkbox') { reIn[k] = t.checked ? 1 : 0; reSave(); renderRE(true); return; }
   else if (RE_TEXT.has(k)) reIn[k] = t.value;
   else reIn[k] = numVal(t.value);
+  if (k === 'addr') reNewHouse();
   if (k === 'wRule') reIn.wRule = ruleClamp(reIn.wRule);
   if (k === 'price' || k === 'down') syncDown();
   reSave(); reUpdate();
@@ -1705,6 +1706,18 @@ async function rcGet(path, params, signal) {
 /* Two RentCast requests per lead: the property record (beds, baths, size, location), then every recorded sale
    within 1.5 miles over 2 years, with real sale prices. It runs once when a full address is entered, is saved on this
    device, and is never repeated for the same address unless you ask. */
+/* The comps, value and beds/baths/size belong to one house. When the address turns into a different house
+   (another house number or street), they are cleared at once, so a new lead never borrows the last lead's comps. */
+const houseOf = a => { const s = String(a || '').trim(); const n = (s.match(/^\d+[A-Za-z]?/) || [''])[0]; const st = streetOf(s); return n && st ? n + ' ' + st : ''; };
+function reNewHouse() {
+  const x = reIn, was = houseOf(x.compsFor || x.autoFor), now = houseOf(x.addr);
+  if (!was || !now || was === now) return;
+  x.comps = []; x.rcEst = x.rcLow = x.rcHigh = 0; x.autoFor = ''; x.compsFor = '';
+  x.beds = x.baths = x.sqft = 0; x.year = 0; x.lsP = 0; x.lsD = ''; x.lsHist = []; x.lsFor = '';
+  if (typeof reCur !== 'undefined' && reCur) { try { localStorage.setItem('reCur', ''); } catch (e) {} reCur = ''; }  // a different house is a new saved entry
+  const f = $('whForm'); if (f) ['beds', 'baths', 'sqft'].forEach(k => { const e = f.querySelector(`[data-k="${k}"]`); if (e) e.value = ''; });
+  rcMsg = '';
+}
 function rcKeyOf(a) { return String(a || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
 const rcComplete = a => /\b\d{5}(-\d{4})?\s*$/.test(a) || (a.match(/,/g) || []).length >= 2;
 function rcCacheGet(a) { try { return (JSON.parse(localStorage.getItem('rcCache') || '{}') || {})[rcKeyOf(a)] || null; } catch (e) { return null; } }
@@ -1749,7 +1762,7 @@ function rcApply(d, addr) {
     d: String(c.removedDate || c.lastSeenDate || c.listedDate || '').slice(0, 10), mi: Math.round((+c.distance || 0) * 100) / 100, st: String(c.status || '').slice(0, 12), pt: String(c.propertyType || '').slice(0, 24), src: 'rc',
     yr: +c.yearBuilt || 0, la: +c.latitude || 0, lo: +c.longitude || 0}));
   const keepCond = new Map(x.comps.filter(c => c.cond).map(c => [c.a, c.cond])); found.forEach(c => { if (keepCond.has(c.a)) c.cond = keepCond.get(c.a); });
-  x.comps = [...found, ...x.comps.filter(c => c.src !== 'rc')].slice(0, 40);
+  x.comps = [...found, ...x.comps.filter(c => c.src !== 'rc')].slice(0, 40); x.compsFor = addr;
   if (same && (sp.lastSalePrice != null || sp.lastSaleDate != null)) { x.lsP = +sp.lastSalePrice || 0; x.lsD = String(sp.lastSaleDate || '').slice(0, 10); x.lsHist = []; x.lsFor = x.addr.trim(); }
   x.autoFor = rcKeyOf(addr);
   return {n: found.length, same, got, sa: sp.formattedAddress || sp.addressLine1 || '', raw: d.raw, priced: d.priced};
