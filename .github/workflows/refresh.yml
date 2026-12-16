@@ -46,6 +46,11 @@ jobs:
 
       - name: Run the bot and rebuild the site
         if: steps.gate.outputs.run == 'true'
+        env:
+          # Cloud saves for the deal analyzer: the Supabase project URL and its public anon key
+          # (published in the page by design; row level security keeps each user's rows private).
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || vars.SUPABASE_ANON_KEY }}
         run: |
           pip install -q -r requirements.txt
           mkdir -p data/snapshot
