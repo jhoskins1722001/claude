@@ -1,0 +1,113 @@
+{
+ "at": "2026-12-16 12:23",
+ "summary": "This is a relief bounce, not a regime change. The S&P closed Tuesday at its lowest since April and is up about 0.5% today on tech, while VIX is 24.5 and rising and a hot PPI print supports another Fed hike in January. My rules say no new longs while the S&P is below its 200-day average with VIX above 20, so I stay 100% cash. The 1-week scorecard (n=70) confirms that sub-50% odds are the calibrated call in this regime.",
+ "orders": [],
+ "market": {
+  "regime": "risk_off",
+  "summary": "A hawkish Fed with January hike odds rising after a hot PPI, a 10-year near 4.9% and AI-spending doubts have the S&P 11% off its high at April lows. Today's tech-led bounce hasn't changed the downtrend."
+ },
+ "forecasts": [
+  {
+   "t": "VOO",
+   "w": 0.49,
+   "m": 0.56,
+   "y": 0.66
+  },
+  {
+   "t": "QQQ",
+   "w": 0.49,
+   "m": 0.55,
+   "y": 0.64
+  },
+  {
+   "t": "NVDA",
+   "w": 0.47,
+   "m": 0.52,
+   "y": 0.58
+  },
+  {
+   "t": "AAPL",
+   "w": 0.48,
+   "m": 0.55,
+   "y": 0.64
+  },
+  {
+   "t": "MSFT",
+   "w": 0.48,
+   "m": 0.55,
+   "y": 0.65
+  },
+  {
+   "t": "AMZN",
+   "w": 0.48,
+   "m": 0.55,
+   "y": 0.66
+  },
+  {
+   "t": "GOOGL",
+   "w": 0.48,
+   "m": 0.54,
+   "y": 0.62
+  },
+  {
+   "t": "META",
+   "w": 0.49,
+   "m": 0.56,
+   "y": 0.65
+  },
+  {
+   "t": "TSLA",
+   "w": 0.47,
+   "m": 0.52,
+   "y": 0.55
+  },
+  {
+   "t": "AVGO",
+   "w": 0.49,
+   "m": 0.55,
+   "y": 0.61
+  },
+  {
+   "t": "AMD",
+   "w": 0.47,
+   "m": 0.52,
+   "y": 0.57
+  },
+  {
+   "t": "NFLX",
+   "w": 0.47,
+   "m": 0.52,
+   "y": 0.57
+  },
+  {
+   "t": "JPM",
+   "w": 0.48,
+   "m": 0.54,
+   "y": 0.63
+  },
+  {
+   "t": "BRK-B",
+   "w": 0.49,
+   "m": 0.57,
+   "y": 0.68
+  },
+  {
+   "t": "COST",
+   "w": 0.48,
+   "m": 0.55,
+   "y": 0.64
+  },
+  {
+   "t": "PLTR",
+   "w": 0.48,
+   "m": 0.53,
+   "y": 0.52
+  },
+  {
+   "t": "BTC-USD",
+   "w": 0.46,
+   "m": 0.51,
+   "y": 0.54
+  }
+ ]
+}

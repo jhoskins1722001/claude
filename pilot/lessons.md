@@ -9,7 +9,7 @@ latest reviews.
 - Don't open a new position within ~7 trading days of its earnings unless the thesis is about the report; when the date is unknown, size at most 0.08 (prior, session 1).
 - No new buys in names in a confirmed downtrend that fell more than 3% on the day (e.g. NVDA Dec 2) (prior, session 1).
 - Never use the daily technical rating as a reason to buy on its own: across this list since 2014, the share up 21 days later is 60-63% for every rating from Strong sell to Strong buy (briefing Dec 4). Use it only for risk and timing.
-- Risk-off regime (S&P below its 200-day and VIX above 20, rising): no new longs, and cap 1-week p_up at 0.50 (1-week calls through Dec 15: at 50-60% I averaged 53% and 19% went up, n=48; at 40-50%, 49% vs 40% up, n=5. I still beat the model, 0.274 vs 0.295 Brier).
+- Risk-off regime (S&P below its 200-day and VIX above 20, rising): no new longs, and cap 1-week p_up at 0.50 (1-week calls through Dec 16: at 50-60% I averaged 53% and 16% went up, n=63; at 40-50%, 49% vs 43% up, n=7, well calibrated. I still beat the model, 0.273 vs 0.299 Brier).
 - In a hiking cycle (the Fed hiked in Dec 2026, 10-year yield near 4.9%), keep 1-year p_up below the 65-70% base rate for long-duration growth and AI names; don't copy the model's ~80% (prior, Dec 14).
 - Write a hard, checkable invalidation into every thesis and act on it the session it triggers, not at the stop (VOO: exit at -4.3% instead of -7%).
 - Don't buy a 'pullback in an uptrend' in the month's weakest sector while the index is below its 50-day: that pullback usually becomes a downtrend (MSFT Dec 3; tech went on to -10% for the month).
