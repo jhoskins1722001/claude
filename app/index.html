@@ -1270,7 +1270,7 @@ function whDashHtml(W) {
   const err = W.acc ? W.acc.err : av.length > 1 ? (av[av.length - 1] - av[0]) / 2 / W.est : .2;
   const band = W.acc ? Math.max(W.acc.p80, .03) : err, lo = W.est * (1 - band), hi = W.est * (1 + band);  // covers about 8 in 10 of the area's tested sales
   const far = W.use.some(c => c.mi > COMP_MAX_MI), old = W.oldest > 12;
-  const grade = own ? '' : W.use.length >= 3 && !W.fallback && !far && !old && err <= .07 ? ['Strong', 'up']
+  const grade = own ? '' : W.use.length >= 3 && !W.fallback && !far && !old && err <= .07 && band <= .12 ? ['Strong', 'up']
     : W.use.length >= 3 && !W.fallback && err <= .12 ? ['Fair', 'warn'] : ['Weak', 'down'];
   const why = own ? 'Your own number' : [
     `${W.use.length} sold comp${W.use.length === 1 ? '' : 's'}, adjusted to this house`,
@@ -1458,7 +1458,7 @@ function whArvNote() {
   const csf = median(W.use.filter(c => c.sf > 0).map(c => c.sf)), sf = reIn.sqft;
   const sizeWarn = W.est && csf && sf && (sf < csf * .75 || sf > csf * 1.33)
     ? `<br><span class="down">Your ${sf.toLocaleString()} sq ft is much ${sf < csf ? 'smaller' : 'larger'} than the comps (about ${Math.round(csf).toLocaleString()}). Check the size: at ${Math.round(csf).toLocaleString()} sq ft the ARV would be ${esc(money(W.ppsf * csf))}.</span>` : '';
-  return W.est ? `ARV from sold comps: <b>${esc(money(W.est))}</b> (${W.use.length} comp${W.use.length === 1 ? '' : 's'}, each adjusted to this house)${W.acc ? `<br><span class="mute">Tested on ${W.acc.n} nearby sales: typically within ±${Math.round(W.acc.err * 100)}% (plain $/sq ft: ±${Math.round(W.acc.base * 100)}%).</span>` : ''}<br><span class="${W.months === 12 && !W.fallback && W.far <= COMP_MAX_MI ? 'mute' : 'down'}">Comps: ${esc(W.rule)}.</span>${sizeWarn}${!W.months && W.oldest > 24 ? `<br><span class="down">Fewer than 3 sales in the last 2 years, so older sales are included (oldest ${Math.round(W.oldest / 12 * 10) / 10} years). Prices may have moved since; add recent sold comps if you can.</span>` : ''}`
+  return W.est ? `ARV from sold comps: <b>${esc(money(W.est))}</b> (${W.use.length} comp${W.use.length === 1 ? '' : 's'}, each adjusted to this house)${W.acc ? `<br><span class="mute">Tested on ${W.acc.n} nearby sales: typically within ±${Math.round(W.acc.err * 100)}% (plain $/sq ft: ±${Math.round(W.acc.base * 100)}%).</span>` : ''}<br><span class="${W.months && W.months <= 12 && !W.fallback && W.far <= COMP_MAX_MI ? 'mute' : 'down'}">Comps: ${esc(W.rule)}.</span>${sizeWarn}${!W.months && W.oldest > 24 ? `<br><span class="down">Fewer than 3 sales in the last 2 years, so older sales are included (oldest ${Math.round(W.oldest / 12 * 10) / 10} years). Prices may have moved since; add recent sold comps if you can.</span>` : ''}`
     : W.arv ? `No matching comps, so ARV uses ${esc(W.src)}: <b>${esc(money(W.arv))}</b>`
     : found && !W.sold ? `Only active listings so far (${W.listings}); ARV uses sold comps only. Add sold comps from Zillow or Redfin ("Sold" filter) under Comps → Add a sold comp, or turn on "Use my own ARV".`
     : found ? 'Sold comps were found, but none are similar in beds and baths. Check the beds and baths, add similar sold comps, or turn on "Use my own ARV".'
