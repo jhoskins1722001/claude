@@ -1,0 +1,30 @@
+# Checks the app and the bot whenever their code changes on this branch (market-data commits don't trigger it).
+name: App tests
+
+on:
+  push:
+    branches: [claude/serene-mccarthy-yvn0aa]
+    paths: ["app/**", "scripts/build_site.py", "stockbot/**", "tests/**", ".github/workflows/app-tests.yml"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Bot tests
+        run: |
+          pip install -q -r requirements.txt pytest
+          python -m pytest -q tests
+      - name: Deal analyzer tests (fake RentCast and Supabase, no keys used)
+        run: |
+          npm install --no-save --no-package-lock playwright@1.49.1
+          npx playwright install --with-deps chromium
+          node --test tests/app/wholesale.test.js

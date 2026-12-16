@@ -4,3 +4,4 @@ __pycache__/
 # Your personal trade ledger and cached price data stay off git
 /data/
 downloads/
+node_modules/

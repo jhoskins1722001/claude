@@ -9,13 +9,15 @@ absolute link, which iMessage and most chat apps require.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-APP, SNAP, SITE = ROOT / "app", ROOT / "data" / "snapshot", ROOT / "site"
+APP, SNAP = ROOT / "app", ROOT / "data" / "snapshot"
+SITE = Path(os.environ["SITE_DIR"]).resolve() if os.environ.get("SITE_DIR") else ROOT / "site"  # tests build elsewhere
 TITLE = "Olympus Acquisitions · Stockbot"
 KEEP = ("lab_broad.json", "lab_broad.md")
 DESC = "The Olympus Acquisitions stock bot: plain-English trend reads for VOO and a watchlist, charts, and a private trade tracker."
@@ -53,31 +55,36 @@ def main() -> None:
 <body>
 """
     body = body.replace("<title>Olympus Stockbot</title>", f"<title>{TITLE}</title>", 1)
-    # A visible build stamp so anyone can tell whether they are seeing the latest version.
     from datetime import datetime
     from zoneinfo import ZoneInfo
-    stamp = datetime.now(ZoneInfo("America/New_York")).strftime("%b %-d, %-I:%M %p ET")
-    body = body.replace("<footer>Not financial advice · no brokerage access", f"<footer>Site updated {stamp} · Not financial advice · no brokerage access", 1)
     # results written by other workflows (the broad-list backtest) survive the rebuild
     keep = {n: (SITE / "data" / n).read_bytes() for n in KEEP if (SITE / "data" / n).exists()}
+    try:
+        prev = json.loads((SITE / "version.json").read_text())
+    except (OSError, ValueError):
+        prev = {}
     if SITE.exists():
         shutil.rmtree(SITE)
     (SITE / "data").mkdir(parents=True)
     for n, b in keep.items():
         (SITE / "data" / n).write_bytes(b)
-    # the app compares this with version.json when it comes back to the screen, and reloads when a newer build is out
-    version = datetime.now(ZoneInfo("UTC")).strftime("%Y%m%d%H%M%S")
-    head = head.replace("</head>", f'<meta name="build" content="{version}">\n</head>', 1)
     # cloud saves: Supabase project address and public (anon) key from GitHub secrets; safe to publish,
     # the deals table only lets each signed-in user reach their own rows
     sb_url, sb_key = os.environ.get("SUPABASE_URL", "").strip(), os.environ.get("SUPABASE_ANON_KEY", "").strip()
     if sb_url.startswith("https://") and sb_key and "service_role" not in sb_key and not sb_key.startswith("sb_secret_"):
         esc = lambda v: v.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
         head = head.replace("</head>", f'<meta name="sb-url" content="{esc(sb_url.rstrip("/"))}">\n<meta name="sb-key" content="{esc(sb_key)}">\n</head>', 1)
-    (SITE / "version.json").write_text(json.dumps({"v": version}))
-    (SITE / "index.html").write_text(head + body + "\n</body>\n</html>\n")
+    # The app's version changes only when the app itself changes, not on every data refresh: the page is
+    # byte-for-byte the same between market-data updates, so phones don't reload and caches stay consistent.
+    # The app compares this with version.json when it comes back to the screen and reloads for a newer one.
+    page = head + body + "\n</body>\n</html>\n"
+    digest = hashlib.sha256((page + "".join(p.name + str(p.stat().st_size) for p in sorted((APP / "brand").iterdir()))).encode()).hexdigest()[:16]
+    version = prev.get("v") if prev.get("h") == digest and prev.get("v") else datetime.now(ZoneInfo("UTC")).strftime("%Y%m%d%H%M%S")
+    page = page.replace("</head>", f'<meta name="build" content="{version}">\n</head>', 1)
+    (SITE / "version.json").write_text(json.dumps({"v": version, "h": digest}))
+    (SITE / "index.html").write_text(page)
     # same app at a second address: if a CDN edge ever holds on to a stale index.html, this one is still fresh
-    (SITE / "app.html").write_text(head + body + "\n</body>\n</html>\n")
+    (SITE / "app.html").write_text(page)
     shutil.copytree(APP / "brand", SITE / "brand")
     shutil.copy(APP / "thumb.jpg", SITE / "thumb.jpg")
     # Netlify headers (read from the published folder whatever the site's base directory is):
