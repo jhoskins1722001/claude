@@ -21,7 +21,7 @@
 <meta name="apple-mobile-web-app-title" content="Olympus">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>html,body{margin:0}:root{padding:env(safe-area-inset-top,0) 0 0}img{max-width:100%}[hidden]{display:none!important}</style>
-<meta name="build" content="20261216141536">
+<meta name="build" content="20261216143205">
 </head>
 <body>
 <title>Olympus Markets</title>
@@ -398,6 +398,9 @@ b.s3{color:var(--s3)}b.s2{color:var(--s2)}
 .lab-list i{margin:5px 0 0}.lab-list b{font-weight:700}.lab-list em{font-style:normal;font-size:12px;font-weight:700;margin-left:8px}.lab-list small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}.lab-list .lab-desc{color:var(--ink);margin-top:6px}.lab-list strong{font-variant-numeric:tabular-nums}.lab-list li.sel{background:var(--panel)}
 .re-saverow{display:flex;gap:8px}.re-saverow button{padding:0 18px;border:0;background:var(--slab);color:var(--slabInk);font-weight:800}
 .re-deal{display:inline-flex;align-items:center;gap:6px}.re-deal button{min-height:0;padding:0 4px;border:0;background:none;color:var(--mute);font-size:16px}
+.cl-box{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:13.5px}
+.cl-box .cl-row{display:flex;gap:8px;margin-top:8px}.cl-box input{flex:1;min-width:0}
+.cl-box button{white-space:nowrap}.cl-box .ok{color:var(--up)}.cl-box .bad{color:var(--down)}
 .dl-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .dl-filters{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:2px;scrollbar-width:none}
 .dl-filters button{flex:none;min-height:32px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--mute);font:600 13px/1 inherit;cursor:pointer}
@@ -716,9 +719,10 @@ footer{font-size:12px;line-height:1.5;opacity:.85}
         <div id="whBot"></div></div></div>
     <div class="panel re-save" style="margin-top:14px" id="dealsPanel">
       <h2 class="re-h" style="margin:0 0 10px">Saved houses</h2>
+      <div id="cloudBox" class="cl-box" hidden></div>
       <div class="re-saverow"><input id="reName" maxlength="40" placeholder="Name (defaults to address)" aria-label="Name"><button class="press rp" id="reSaveBtn" type="button">Save</button></div>
       <ul class="dl-list" id="reDeals"></ul>
-      <p class="small mute" style="margin:8px 0 0">Saved on this device. Figures are estimates, not investment advice.</p>
+      <p class="small mute" id="dlFoot" style="margin:8px 0 0">Saved on this device. Figures are estimates, not investment advice.</p>
     </div>
   </div>
 </section>
@@ -1050,7 +1054,7 @@ function reLoad(v) {
   return reStd(o);
 }
 try { reIn = reLoad(JSON.parse(localStorage.getItem('reInputs2') || 'null')); } catch (e) {}
-try { const d = JSON.parse(localStorage.getItem('reDeals') || '[]'); if (Array.isArray(d)) reDeals = d.filter(x => x && typeof x.name === 'string' && x.v).slice(0, 100); } catch (e) {}
+try { const d = JSON.parse(localStorage.getItem('reDeals') || '[]'); if (Array.isArray(d)) reDeals = d.filter(x => x && typeof x.name === 'string' && x.v).slice(0, 500); } catch (e) {}
 try { if (localStorage.getItem('reTab') === 'wholesale') reTab = 'wholesale'; } catch (e) {}
 const reSave = () => { try { localStorage.setItem('reInputs2', JSON.stringify(reIn)); localStorage.setItem('reDeals', JSON.stringify(reDeals)); } catch (e) {} };
 // A lead link (#lead/<base64 JSON>) loads a ready-made deal, comps included, into the analyzer and the saved deals,
@@ -1590,10 +1594,107 @@ function dlUpsert(name, quiet) {  // save the open inputs: updates the open deal
   if (!name && /^Deal \d+$/.test(d.name) && reIn.addr.trim()) d.name = '';
   d.name = String(name || d.name || reIn.addr.trim() || `Deal ${reDeals.length}`).slice(0, 60);
   d.v = JSON.parse(JSON.stringify(reIn)); d.tab = reTab; d.s = dlSnap(); d.up = Date.now();
-  reDeals = [d, ...reDeals.filter(x => x !== d)].slice(0, 100);
+  reDeals = [d, ...reDeals.filter(x => x !== d)].slice(0, 500);
   dlSetCur(d.id); reSave(); if (!quiet) renderDeals();
+  clPush(d);
   return d;
 }
+/* ---------- cloud saves (Supabase): every saved house is kept in your account, on any device ----------
+   The project address and public key are put into the page when the site is built (GitHub secrets
+   SUPABASE_URL and SUPABASE_ANON_KEY). Each signed-in person can only read and change their own rows
+   (row level security on the deals table). The RentCast key never leaves this device. */
+const CL = {url: (document.querySelector('meta[name=sb-url]') || {}).content || '', key: (document.querySelector('meta[name=sb-key]') || {}).content || ''};
+let sb = null, clUser = null, clState = '', clMsg = '', clEmail = '', clBusy = false;
+let clDel = []; try { clDel = JSON.parse(localStorage.getItem('clDel') || '[]') || []; } catch (e) {}
+const clSaveDel = () => { try { localStorage.setItem('clDel', JSON.stringify(clDel.slice(-200))); } catch (e) {} };
+function clLoad() {
+  if (!CL.url || !CL.key) return Promise.resolve(null);
+  if (sb) return Promise.resolve(sb);
+  return new Promise(res => {
+    const go = () => { try { sb = window.supabase.createClient(CL.url, CL.key, {auth: {persistSession: true, autoRefreshToken: true, storageKey: 'olympus-auth'}}); } catch (e) { sb = null; } res(sb); };
+    if (window.supabase && window.supabase.createClient) return go();
+    const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
+    sc.onload = go; sc.onerror = () => res(null); document.head.appendChild(sc);
+  });
+}
+const clRow = d => ({id: d.id, name: d.name, tab: d.tab, address: (d.v && d.v.addr) || null, data: d.v, summary: Object.assign({}, d.s || {}, {st: d.st || 'new'}), created_at: new Date(d.at || Date.now()).toISOString(), updated_at: new Date(d.up || Date.now()).toISOString()});
+const clDeal = r => dlFix({sy: 1, id: r.id, name: r.name, tab: r.tab, v: reLoad(r.data || {}), s: r.summary || {}, st: (r.summary || {}).st || 'new', at: Date.parse(r.created_at) || Date.now(), up: Date.parse(r.updated_at) || Date.now()});
+async function clPush(d) {
+  if (!sb || !clUser || !d) return;
+  const {error} = await sb.from('deals').upsert(clRow(d), {onConflict: 'owner,id'});
+  if (error) { d.dirty = 1; clState = 'err'; clMsg = 'Saved on this phone; will sync when back online.'; } else { delete d.dirty; d.sy = 1; clState = 'ok'; }
+  reSave(); clRender();
+}
+async function clRemove(id) {
+  if (!sb || !clUser) { clDel.push(id); clSaveDel(); return; }
+  const {error} = await sb.from('deals').delete().eq('id', id);
+  if (error) { clDel.push(id); clSaveDel(); }
+}
+async function clSync() {  // two-way: newest copy of each house wins; houses only on this phone are uploaded
+  if (!sb || !clUser || clBusy) return; clBusy = true; clState = 'sync'; clRender();
+  try {
+    for (const id of clDel.splice(0)) { const {error} = await sb.from('deals').delete().eq('id', id); if (error) clDel.push(id); }
+    clSaveDel();
+    const {data, error} = await sb.from('deals').select('*').order('updated_at', {ascending: false}).limit(500);
+    if (error) throw error;
+    const cloud = new Map((data || []).map(r => [r.id, r])), up = [];
+    // a house that was in your account before but is gone now was deleted on another device
+    reDeals = reDeals.filter(d => !(d.sy && !d.dirty && !cloud.has(d.id)));
+    if (reCur && !reDeals.some(d => d.id === reCur)) dlSetCur('');
+    for (const d of reDeals) { const r = cloud.get(d.id); if (!r || (d.up || 0) > (Date.parse(r.updated_at) || 0) || d.dirty) up.push(d); }
+    for (const r of cloud.values()) { const d = reDeals.find(x => x.id === r.id); if (!d) reDeals.push(clDeal(r)); else if ((Date.parse(r.updated_at) || 0) > (d.up || 0) && !d.dirty) Object.assign(d, clDeal(r)); }
+    reDeals.sort((a, b) => (b.up || 0) - (a.up || 0)); reDeals = reDeals.slice(0, 500);
+    if (up.length) { const {error: e2} = await sb.from('deals').upsert(up.map(clRow), {onConflict: 'owner,id'}); if (e2) throw e2; up.forEach(d => { delete d.dirty; d.sy = 1; }); }
+    clState = 'ok'; clMsg = '';
+  } catch (e) { clState = 'err'; clMsg = "Couldn't reach your account right now; houses are kept on this phone and will sync later."; }
+  clBusy = false; reSave(); renderDeals(); clRender();
+}
+function clRender() {
+  const box = $('cloudBox'); if (!box) return;
+  if (!CL.url || !CL.key) { box.hidden = true; return; }
+  box.hidden = false;
+  const foot = $('dlFoot');
+  if (clUser) {
+    if (foot) foot.textContent = 'Saved to your account and this device. Figures are estimates, not investment advice.';
+    box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b class="${clState === 'err' ? 'bad' : 'ok'}">${clState === 'sync' ? 'Syncing…' : clState === 'err' ? 'Not synced' : 'Synced ✓'}</b> <span class="mute">${esc(clUser.email || '')}</span></span><button class="linkbtn" type="button" id="clOut">Sign out</button></div>${clMsg ? `<p class="small ${clState === 'err' ? 'bad' : 'mute'}" style="margin:6px 0 0">${esc(clMsg)}</p>` : ''}`;
+    return;
+  }
+  if (foot) foot.textContent = 'Saved on this device only. Figures are estimates, not investment advice.';
+  box.innerHTML = clEmail
+    ? `<b>Enter the 6-digit code</b> <span class="mute">sent to ${esc(clEmail)}</span>
+       <div class="cl-row"><input id="clCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456" aria-label="Sign-in code"><button class="press rp" type="button" id="clVerify">Sign in</button></div>
+       <p class="small mute" style="margin:6px 0 0"><button class="linkbtn" type="button" id="clBack">Use a different email</button></p>${clMsg ? `<p class="small bad" style="margin:6px 0 0">${esc(clMsg)}</p>` : ''}`
+    : `<b>Save to your account</b> <span class="mute">so your houses are on every device and survive reinstalls.</span>
+       <div class="cl-row"><input id="clMail" type="email" inputmode="email" autocomplete="email" placeholder="you@email.com" aria-label="Email"><button class="press rp" type="button" id="clSend">Send code</button></div>${clMsg ? `<p class="small bad" style="margin:6px 0 0">${esc(clMsg)}</p>` : ''}`;
+}
+$('dealsPanel').addEventListener('click', async e => {
+  const t = e.target; if (!t.id || !/^cl/.test(t.id)) return;
+  if (t.id === 'clSend') {
+    const em = ($('clMail').value || '').trim(); if (!/^\S+@\S+\.\S+$/.test(em)) { clMsg = 'Enter your email address.'; clRender(); return; }
+    t.disabled = true; t.textContent = 'Sending…'; await clLoad();
+    if (!sb) { clMsg = "Couldn't load the sign-in. Check your connection."; clRender(); return; }
+    const {error} = await sb.auth.signInWithOtp({email: em, options: {shouldCreateUser: true}});
+    clMsg = error ? (error.message || 'Could not send the code.') : ''; if (!error) clEmail = em; clRender();
+  } else if (t.id === 'clVerify') {
+    const code = ($('clCode').value || '').replace(/\D/g, ''); if (code.length < 6) { clMsg = 'Enter the code from the email.'; clRender(); return; }
+    t.disabled = true; t.textContent = 'Signing in…';
+    const {data, error} = await sb.auth.verifyOtp({email: clEmail, token: code, type: 'email'});
+    if (error || !data || !data.user) { clMsg = 'That code didn’t work. Check it, or send a new one.'; clRender(); return; }
+    clUser = data.user; clEmail = ''; clMsg = ''; clRender(); clSync();
+  } else if (t.id === 'clBack') { clEmail = ''; clMsg = ''; clRender(); }
+  else if (t.id === 'clOut') { if (sb) await sb.auth.signOut(); clUser = null; clState = ''; clRender(); }
+});
+async function clStart() {
+  if (!CL.url || !CL.key) return;
+  clRender();
+  let has = false; try { has = Object.keys(localStorage).some(k => /olympus-auth/.test(k)); } catch (e) {}
+  if (!has) return;  // never signed in on this device: don't load anything until asked
+  await clLoad(); if (!sb) return;
+  const {data} = await sb.auth.getSession(); clUser = data && data.session ? data.session.user : null;
+  clRender(); if (clUser) clSync();
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && clUser) clSync(); });
+
 let dlT = 0;
 function dlAutosave() {  // edits to an open saved deal are kept without pressing Save
   const o = reDeals.find(x => x.id === reCur); if (!o) return;
@@ -1947,7 +2048,7 @@ $('reDeals').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.del) {
     const d = reDeals.find(x => x.id === b.dataset.del); if (!d || !confirm(`Delete "${d.name}"?`)) return;
-    reDeals = reDeals.filter(x => x !== d); if (reCur === d.id) dlSetCur(''); reSave(); renderDeals(); return;
+    reDeals = reDeals.filter(x => x !== d); if (reCur === d.id) dlSetCur(''); reSave(); renderDeals(); clRemove(d.id); return;
   }
   const d = reDeals.find(x => x.id === b.dataset.open); if (!d) return;
   clearTimeout(dlT);
@@ -1958,6 +2059,7 @@ $('reDeals').addEventListener('click', e => {
   window.scrollTo({top: 0, behavior: 'smooth'});
 });
 addEventListener('hashchange', applyRoute);
+clStart();
 
 /* ---------- charts ---------- */
 // Sparkline: scales with CSS, no JS on resize.
