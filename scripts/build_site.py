@@ -68,6 +68,12 @@ def main() -> None:
     # the app compares this with version.json when it comes back to the screen, and reloads when a newer build is out
     version = datetime.now(ZoneInfo("UTC")).strftime("%Y%m%d%H%M%S")
     head = head.replace("</head>", f'<meta name="build" content="{version}">\n</head>', 1)
+    # cloud saves: Supabase project address and public (anon) key from GitHub secrets; safe to publish,
+    # the deals table only lets each signed-in user reach their own rows
+    sb_url, sb_key = os.environ.get("SUPABASE_URL", "").strip(), os.environ.get("SUPABASE_ANON_KEY", "").strip()
+    if sb_url.startswith("https://") and sb_key and "service_role" not in sb_key and not sb_key.startswith("sb_secret_"):
+        esc = lambda v: v.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
+        head = head.replace("</head>", f'<meta name="sb-url" content="{esc(sb_url.rstrip("/"))}">\n<meta name="sb-key" content="{esc(sb_key)}">\n</head>', 1)
     (SITE / "version.json").write_text(json.dumps({"v": version}))
     (SITE / "index.html").write_text(head + body + "\n</body>\n</html>\n")
     # same app at a second address: if a CDN edge ever holds on to a stale index.html, this one is still fresh
