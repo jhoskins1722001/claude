@@ -23,7 +23,7 @@
 <style>html,body{margin:0}:root{padding:env(safe-area-inset-top,0) 0 0}img{max-width:100%}[hidden]{display:none!important}</style>
 <meta name="sb-url" content="https://akjwyoxadvxrhhhuqofc.supabase.co">
 <meta name="sb-key" content="sb_publishable_-efpTSWGaUW3RrwmvaK1dA_4pCbWcEM">
-<meta name="build" content="20261217160914">
+<meta name="build" content="20261217210558">
 </head>
 <body>
 <title>Olympus Markets</title>
@@ -1299,6 +1299,12 @@ function whHeadHtml(W) {
       ${x.addr ? `<p style="margin:8px 0 0"><a class="wh-view" href="${esc('https://www.zillow.com/homes/' + encodeURIComponent(x.addr.replace(/[#,]/g, ' ').trim().replace(/\s+/g, '-')) + '_rb/')}" target="_blank" rel="noopener">View on Zillow</a></p>` : ''}</div>`;
 }
 /* The call on the deal: offer, negotiate or pass, with the numbers behind it. */
+function whNeedPick() {  // the missing beds / baths / size, answered with one tap right on the report
+  const x = reIn, row = (k, lab, vals) => `<div style="margin-top:12px"><b>${lab}?</b><div class="wh-maptabs" role="group" aria-label="${lab}">${vals.map(v => `<button type="button" data-setk="${k}" data-v="${v}" aria-pressed="false">${v}</button>`).join('')}</div></div>`;
+  return `<div class="panel wh-verdict"><p class="wh-say warn" style="margin:0">${esc(whNeedMsg().replace('type it in on the inputs page', 'tap it below').replace('type them in on the inputs page', 'tap them below'))}</p>
+    ${!x.beds ? row('beds', 'Bedrooms', [1, 2, 3, 4, 5, 6]) : ''}${!x.baths ? row('baths', 'Bathrooms', [1, 1.5, 2, 2.5, 3, 3.5]) : ''}
+    ${!x.sqft ? `<div style="margin-top:12px"><b>Square feet?</b><div class="cl-row" style="display:flex;gap:8px;margin-top:6px"><input id="whSfIn" type="text" inputmode="numeric" placeholder="e.g. 1,650" style="flex:1"><button class="press rp" type="button" data-setk="sqft" data-v="">Set</button></div></div>` : ''}</div>`;
+}
 function whNeedMsg() {  // which of the details the comps must match is missing (the public record sometimes lacks one)
   const x = reIn, miss = [!x.beds && 'bedrooms', !x.baths && 'bathrooms', !x.sqft && 'square feet'].filter(Boolean);
   const list = miss.length > 1 ? miss.slice(0, -1).join(', ') + ' and ' + miss[miss.length - 1] : miss[0];
@@ -1306,28 +1312,32 @@ function whNeedMsg() {  // which of the details the comps must match is missing 
 }
 function whVerdict(W) {
   const x = reIn, m = n => money(Math.round(n / 100) * 100), own = x.wArvOwn && x.wArv > 0, max = Math.max(0, W.offer);
-  if (!W.arv) return ['down', "Don't offer yet", 'There is no reliable ARV for this house, so there is no safe maximum. Get 3 strict comps or put in your own ARV.'];
-  if (!own && !W.confirmed) return ['warn', 'Check condition first', `Tap Renovated or Dated on the comps below. If the ARV holds, your max is ${m(max)}.`];
-  if (!x.wRep) return ['warn', 'Estimate repairs first', `Your max of ${m(max)} assumes $0 in repairs. Every $1 of repairs comes straight off it.`];
+  if (!W.arv) return ['down', "Don't offer yet", W.need ? 'One detail is missing: tap it below and you get your number.' : 'No sold comps to price it from yet. Look up the address, add sold comps you trust, or put in your own ARV.'];
+  const care = [];  // what to firm up before signing, shown under the call
+  if (!own && !W.confirmed) care.push('Condition not checked: tap Renovated or Dated on 2 comps below to confirm the ARV.');
+  if (!own && W.tier && W.tier.n > 1) care.push(`Not enough close sales, so this used a ${W.tier.lab}. Leave extra room.`);
+  if (!x.wRep) care.push('Repairs are $0, so this is the most it could be: every $1 of repairs comes off it.');
+  const tail = care.length ? ' ' + care.join(' ') : '', soft = c => care.length && c === 'up' ? 'warn' : c;
   if (max <= 0) return ['down', 'Pass', `After repairs and your ${m(x.wFee || 0)} fee there is nothing left to offer at this ARV.`];
   const open = Math.round(max * .9 / 1000) * 1000;
-  if (!x.wAsk) return ['up', `Offer up to ${m(max)}`, `Open around ${m(open)} and don't go above ${m(max)}. At ${m(max)} you assign it to a cash buyer for ${m(W.mao)} and keep ${m(x.wFee || 0)}.`];
+  if (!x.wAsk) return [soft('up'), `Offer up to ${m(max)}`, `Open around ${m(open)} and don't go above ${m(max)}. At ${m(max)} you assign it to a cash buyer for ${m(W.mao)} and keep ${m(x.wFee || 0)}.` + tail];
   const gap = x.wAsk - max;
-  if (gap <= 0) return ['up', 'Make the offer', `The seller's ${m(x.wAsk)} is ${m(-gap)} under your max. Lock it up at ${m(x.wAsk)} or less; at that price you keep about ${m((x.wFee || 0) - gap)} when you assign it at ${m(W.mao)}.`];
-  if (gap <= x.wAsk * .1) return ['warn', 'Negotiate', `You need ${m(gap)} off the seller's ${m(x.wAsk)} (${Math.round(gap / x.wAsk * 100)}%). Offer ${m(max)} and walk away above it.`];
-  return ['down', 'Pass', `The seller wants ${m(gap)} more than the deal supports (${Math.round(gap / x.wAsk * 100)}% over your ${m(max)} max). Pass unless the price comes down.`];
+  if (gap <= 0) return [soft('up'), 'Make the offer', `The seller's ${m(x.wAsk)} is ${m(-gap)} under your max of ${m(max)}. Lock it up at ${m(x.wAsk)} or less; you keep about ${m((x.wFee || 0) - gap)} when you assign it at ${m(W.mao)}.` + tail];
+  if (gap <= x.wAsk * .1) return ['warn', 'Negotiate', `You need ${m(gap)} off the seller's ${m(x.wAsk)} (${Math.round(gap / x.wAsk * 100)}%). Offer ${m(max)} and walk away above it.` + tail];
+  return ['down', 'Pass', `The seller wants ${m(gap)} more than the deal supports (${Math.round(gap / x.wAsk * 100)}% over your ${m(max)} max). Pass unless the price comes down.` + tail];
 }
 function whDashHtml(W) {
   const x = reIn, m = n => esc(money(n));
   const V = whVerdict(W), vHtml = `<div class="panel wh-verdict wh-call ${V[0]}"><span class="wh-lab">The call</span><b class="wh-say ${V[0]}">${esc(V[1])}</b><p style="margin:6px 0 0">${esc(V[2])}</p></div>`;
-  if (!W.arv) return vHtml + `<div class="panel wh-verdict"><p class="wh-say down" style="margin:0">${W.need ? 'No ARV yet. ' + whNeedMsg() : !W.sold ? 'No ARV yet: look up the address or add sold comps.' : `No reliable ARV: only ${W.pass} sale${W.pass === 1 ? '' : 's'} nearby ${W.pass === 1 ? 'passes' : 'pass'} the strict comp rules (3 needed, or 2 you mark Renovated).`}</p>${W.sold && !W.need ? `<p class="mute small" style="margin:6px 0 0">Rules: ${esc(STRICT)}. Add sold comps you trust on the inputs page, or turn on "Use my own ARV".</p>` : ''}</div>`;
+  if (!W.arv && W.need) return vHtml + whNeedPick();
+  if (!W.arv) return vHtml + `<div class="panel wh-verdict"><p class="wh-say down" style="margin:0">${W.need ? 'No ARV yet. ' + whNeedMsg() : !W.sold ? 'No ARV yet: look up the address or add sold comps.' : `No ARV: fewer than 3 sales nearby are close enough to this house, even searching 2 years and 3 miles out.`}</p>${W.sold && !W.need ? `<p class="mute small" style="margin:6px 0 0">Add sold comps you trust on the inputs page, look up again, or turn on "Use my own ARV".</p>` : ''}</div>`;
   const own = x.wArvOwn && x.wArv > 0;
   // how solid the ARV is: the model's tested error on this area's own sales, else how close the adjusted comps agree
   const av = [...W.adj.values()].sort((a, b) => a - b), lo = av[0], hi = av[av.length - 1];  // the comps' own adjusted prices
     const grade = own || !W.grade ? '' : W.confirmed ? [`Confirmed · comps ${W.grade}`, gradeCls(W.grade)] : ['Not confirmed', 'warn'];
   const why = own ? 'Your own number' : [
     `${W.use.length} sold comp${W.use.length === 1 ? '' : 's'}, adjusted to this house`,
-    W.confirmed ? 'all marked Renovated' : 'condition not checked', `comp grade ${W.grade} (${W.score}/100)`].filter(Boolean).join(' · ');
+    W.confirmed ? 'all marked Renovated' : 'condition not checked', W.tier && W.tier.n > 1 ? 'widened search' : '', `comp grade ${W.grade} (${W.score}/100)`].filter(Boolean).join(' · ');
   return vHtml + `<div class="panel wh-verdict wh-arv">
       <span class="wh-lab">ARV${grade ? ` <em class="wh-grade ${grade[1]}">${grade[0]}</em>` : ''}</span>
       <b class="wh-big">${m(W.arv)}</b>
@@ -1345,7 +1355,7 @@ function whDashHtml(W) {
 function whBotHtml(W) {
   const x = reIn;
   return `<div class="panel" style="margin-top:14px"><h2 class="re-h">Sold comps</h2>
-      <p class="mute small" style="margin:0">Strict rules: ${esc(STRICT)}. ${W.use.length ? `Using ${esc(W.rule)}.` : 'Not enough sales pass them yet.'}</p>
+      <p class="mute small" style="margin:0">${W.tier && W.tier.n > 1 ? `<b class="warn">Widened search.</b> Too few sales met the strict rules (${esc(STRICT)}), so these come from a ${esc(W.tier.lab)}.` : `Strict rules: ${esc(STRICT)}.`} ${W.use.length ? `Using ${esc(W.rule)}.` : 'Not enough sales found yet.'}</p>
       ${W.use.length && !W.confirmed ? '<p class="small" style="margin:6px 0 0"><b>Check condition:</b> tap View, then Renovated or Dated. Dated comps are dropped; 2 Renovated confirm the ARV.</p>' : ''}
       <ul class="re-comps cp-list">${W.use.map(c => compCard(c, true, true)).join('')}</ul>
       ${(() => { const more = W.passList.filter(c => !W.use.includes(c)); return more.length ? `<h4 class="cp-h">Also pass the rules · not used</h4><ul class="re-comps cp-list">${more.map(c => compCard(c, false, true)).join('')}</ul>` : ''; })()}
@@ -1377,7 +1387,8 @@ async function whGeocode(addr) {  // older saves have no pin for the house: find
   } catch (e) { return null; }
 }
 function whTop3(W) {  // the 3 best-graded comps behind the ARV (or, with no ARV yet, the best that pass the rules)
-  return (W.use.length ? W.use : W.passList).slice().sort((p, q) => compScore(q).t - compScore(p).t).slice(0, 3);
+  const pool = W.use.length ? W.use : W.passList.length ? W.passList : reIn.comps.filter(c => c.p > 0 && compSold(c) && compHome(c) && c.cond !== 'd');
+  return pool.slice().sort((p, q) => compScore(q).t - compScore(p).t).slice(0, 3);
 }
 function whMapTabs(name) { document.querySelectorAll('#whMapBox [data-ml]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ml === name))); }
 $('whMapBox').addEventListener('click', e => {  // Map / Satellite / Terrain
@@ -1393,7 +1404,7 @@ async function whMapRender(W) {
   const key = JSON.stringify([x.la, x.lo, top.map(c => [c.a, compScore(c).t, c.p])]);
   if (key === whMapKey && (!whMap || box.contains(whMap.getContainer())) && box.querySelector('#whMapEl')) { if (!whMap) return; setTimeout(() => whMap && whMap.invalidateSize(), 150); return; }
   whMapKey = key; if (whMap) { whMap.remove(); whMap = null; }
-  box.innerHTML = `<div class="panel" style="margin-top:14px"><h2 class="re-h">Map · lead and top ${top.length} comp${top.length === 1 ? '' : 's'}</h2>
+  box.innerHTML = `<div class="panel" style="margin-top:14px"><h2 class="re-h">${top.length ? `Map · this house and ${W.use.length ? 'its top ' + top.length + ' comp' + (top.length === 1 ? '' : 's') : 'the ' + top.length + ' closest-matching sale' + (top.length === 1 ? '' : 's')}` : 'Map · this house'}</h2>
     <div class="wh-maptabs" role="group" aria-label="Map view">${['Map', 'Satellite', 'Terrain'].map(n => `<button type="button" data-ml="${n}" aria-pressed="false">${n}</button>`).join('')}</div>
     <div id="whMapEl" class="wh-map" role="region" aria-label="Map of the lead and its top comps"></div>
     <p class="wh-leg"><span><i style="background:#f5c542"></i>This house ★</span><span><i style="background:#3ecf8e"></i>Comp graded A or B</span><span><i style="background:#f5c542"></i>C</span><span><i style="background:#ef6461"></i>D</span><span>Tap a pin for details · pinch to zoom</span></p></div>`;
@@ -1424,10 +1435,16 @@ async function whMapRender(W) {
       .bindPopup(`<b>${i + 1}. ${esc(String(c.a).split(',')[0])}</b> · grade <b>${S.g}</b> (${S.t}/100)<br>Sold <b>${m(c.p)}</b>${c.d ? ' · ' + esc(shortDate(c.d)) : ''}<br>${esc([facts(c), c.mi ? c.mi + ' mi away' : ''].filter(Boolean).join(' · '))}${aj ? `<br>Adjusted to this house: <b>${m(aj)}</b>` : ''}${c.cond === 'r' ? '<br>Marked Renovated' : ''}`).addTo(whMap);
     pts.push([c.la, c.lo]);
   });
-  if (pts.length > 1) whMap.fitBounds(pts, {padding: [40, 40], maxZoom: 17}); else whMap.setView(pts[0], 16);
+  if (pts.length > 1) whMap.fitBounds(pts, {padding: [40, 40], maxZoom: 17}); else whMap.setView(pts[0], 15);
   setTimeout(() => whMap && whMap.invalidateSize(), 200);
 }
 $('whReport').addEventListener('input', onSlide);
+$('whDash').addEventListener('click', e => {  // one-tap beds / baths / size from the report
+  const b = e.target.closest && e.target.closest('[data-setk]'); if (!b) return;
+  const k = b.dataset.setk, v = k === 'sqft' ? numVal(($('whSfIn') || {}).value || '') : +b.dataset.v; if (!(v > 0)) return;
+  reIn[k] = v; reSave(); const f = $('whForm') && $('whForm').querySelector(`[data-k="${k}"]`); if (f) f.value = k === 'sqft' ? v.toLocaleString() : v;
+  whRenderReport(); dlAutosave(); if (reIn.addr.trim()) dlUpsert(null, true);
+});
 $('whBot').addEventListener('click', e => {  // Renovated / Dated on the report
   const b = e.target.closest && e.target.closest('[data-ccond]'); if (!b) return;
   const c = reIn.comps[+b.dataset.ccond]; if (!c) return;
@@ -1570,17 +1587,24 @@ const STRICT = 'same beds, baths within ½, size within 15%, within 1 mile, sold
 // median $/sq ft of the nearby sales; a sale far below or above it (a family transfer, a lot or builder deal, a bundle) isn't a market comp
 let ppsfMemo = [null, 0];
 function areaPpsf() { const cs = reIn.comps; if (ppsfMemo[0] !== cs || ppsfMemo[2] !== cs.length) ppsfMemo = [cs, median(cs.filter(c => c.p > 0 && c.sf > 0 && compSold(c)).map(c => c.p / c.sf)), cs.length]; return ppsfMemo[1]; }
-function compStrict(c, k) {
-  const x = reIn;
+/* Comp searches, tightest first. The ARV comes from the first one that finds 3 sales (or 2 you marked Renovated);
+   a wider search is labelled and its grade capped, so you always get a number and always know how solid it is. */
+const TIERS = [
+  {n: 1, bd: 0, ba: .5, sf: .15, mi: 1, mo: 12, adj: .15, cap: 'A', lab: 'strict comps'},
+  {n: 2, bd: 0, ba: 1, sf: .2, mi: 1.5, mo: 18, adj: .2, cap: 'B', lab: 'widened search: up to 18 months, 1.5 miles, size within 20%'},
+  {n: 3, bd: 1, ba: 1, sf: .25, mi: 3, mo: 24, adj: .25, cap: 'C', lab: 'wide search: up to 2 years, 3 miles, 1 bed different'},
+];
+function compStrict(c, k, T = TIERS[0]) {
+  const x = reIn, half = v => v === .5 ? '½' : v;
   if (c.cond === 'd') return 'Dated';
-  if (!c.bd || c.bd !== x.beds) return c.bd ? `${c.bd} bd (needs ${x.beds})` : 'Beds unknown';
-  if (!c.ba || Math.abs(c.ba - x.baths) > .5) return c.ba ? `${c.ba} ba (needs ${x.baths}±½)` : 'Baths unknown';
-  if (!c.sf || Math.abs(c.sf - x.sqft) / x.sqft > .15) return c.sf ? `${Math.round((c.sf - x.sqft) / x.sqft * 100)}% size (max ±15%)` : 'Size unknown';
-  if (c.src === 'rc' || (c.mi !== '' && c.mi != null)) { if (!(+c.mi <= 1)) return c.mi == null || c.mi === '' ? 'Distance unknown' : `${c.mi} mi (max 1)`; }
+  if (!c.bd || Math.abs(c.bd - x.beds) > T.bd) return c.bd ? `${c.bd} bd (needs ${x.beds}${T.bd ? '±' + T.bd : ''})` : 'Beds unknown';
+  if (!c.ba || Math.abs(c.ba - x.baths) > T.ba) return c.ba ? `${c.ba} ba (needs ${x.baths}±${half(T.ba)})` : 'Baths unknown';
+  if (!c.sf || Math.abs(c.sf - x.sqft) / x.sqft > T.sf) return c.sf ? `${Math.round((c.sf - x.sqft) / x.sqft * 100)}% size (max ±${T.sf * 100}%)` : 'Size unknown';
+  if (c.src === 'rc' || (c.mi !== '' && c.mi != null)) { if (!(+c.mi <= T.mi)) return c.mi == null || c.mi === '' ? 'Distance unknown' : `${c.mi} mi (max ${T.mi})`; }
   const mp = areaPpsf(); if (mp && c.sf && (c.p / c.sf < mp * .6 || c.p / c.sf > mp * 1.6)) return `Not a market price: $${Math.round(c.p / c.sf)}/sq ft vs about $${Math.round(mp)} nearby`;
   if (!c.d) return 'Sale date unknown';
-  if (compAge(c) > 12) return `Sold ${Math.round(compAge(c))} mo ago (max 12)`;
-  if (k) { const a = Math.abs(arvAdj(c, {sf: x.sqft, bd: x.beds, ba: x.baths, yr: x.year}, k) - c.p) / c.p; if (a > .15) return `Needs ${Math.round(a * 100)}% adjustment (max 15%)`; }
+  if (compAge(c) > T.mo) return `Sold ${Math.round(compAge(c))} mo ago (max ${T.mo})`;
+  if (k) { const a = Math.abs(arvAdj(c, {sf: x.sqft, bd: x.beds, ba: x.baths, yr: x.year}, k) - c.p) / c.p; if (a > T.adj) return `Needs ${Math.round(a * 100)}% adjustment (max ${T.adj * 100}%)`; }
   return '';
 }
 const compLetter = t => t >= 85 ? 'A' : t >= 70 ? 'B' : t >= 55 ? 'C' : 'D';
@@ -1594,13 +1618,17 @@ function wCalc() {
   const near = sold.filter(c => compAge(c) <= 24 && !(c.mi > 2)), pool = near.length >= 6 ? near : sold;
   const fit = arvFit(pool), me = {sf: x.sqft, bd: x.beds, ba: x.baths, yr: x.year, st: streetOf(x.addr)};
   const need = !x.beds || !x.baths || !x.sqft;
-  const pass = need ? [] : sold.filter(c => !compStrict(c, fit.k)), rank = list => list.slice().sort((p, q) => compScore(q).t - compScore(p).t);
-  const reno = pass.filter(c => c.cond === 'r');
-  let use = [], rule = '', confirmed = false;
-  if (reno.length >= 2) { use = rank(reno).slice(0, 6); confirmed = true; rule = `${use.length} renovated sales that pass every strict rule`; }
-  else if (pass.length >= 3) { use = rank(pass).slice(0, 6); rule = `${use.length} sales that pass every strict rule; condition not checked yet`; }
+  const rank = list => list.slice().sort((p, q) => compScore(q).t - compScore(p).t);
+  let use = [], rule = '', confirmed = false, tier = null, pass = [], reno = [];
+  if (!need) for (const T of TIERS) {
+    const ps = sold.filter(c => !compStrict(c, fit.k, T)), rn = ps.filter(c => c.cond === 'r');
+    if (T.n === 1) { pass = ps; reno = rn; }
+    if (rn.length >= 2) { use = rank(rn).slice(0, 6); confirmed = true; tier = T; pass = ps; reno = rn; rule = `${use.length} renovated sales (${T.lab})`; break; }
+    if (ps.length >= 3) { use = rank(ps).slice(0, 6); tier = T; pass = ps; reno = rn; rule = `${use.length} sales (${T.lab}); condition not checked yet`; break; }
+  }
   const scores = use.map(c => compScore(c).t), score = scores.length ? Math.round(scores.reduce((p, q) => p + q, 0) / scores.length) : 0;
-  const grade = use.length ? compLetter(score) : '';
+  const capG = (g, cap) => 'ABCD'.indexOf(g) < 'ABCD'.indexOf(cap) ? cap : g;  // a wider search can't grade better than its cap
+  const grade = use.length ? capG(compLetter(score), tier.cap) : '';
   const fallback = false, loose = false;
   const far = Math.max(0, ...use.map(c => +c.mi || 0)), months = Math.ceil(Math.max(0, ...use.map(compAge)));
   const oldest = Math.max(0, ...use.map(compAge));
@@ -1618,7 +1646,7 @@ function wCalc() {
   const mao = F ? Math.max(0, (arv - x.wRep - F.hold - F.sell - F.prof) / (1 + (x.wBuyPct || 0) / 100)) : arv * x.wRule / 100 - x.wRep;
   if (F) F.buy = mao * (x.wBuyPct || 0) / 100;
   const offer = mao - x.wFee;
-  return {use, loose, months, oldest, score, grade, confirmed, passList: rank(pass), pass: pass.length, need, reno: reno.length, rule, fallback, far, simple, fit, adj, acc, full: F, sold: sold.length, listings: x.comps.filter(c => c.p > 0 && !compSold(c)).length, ppsf, est, arv, src, mao, offer, spread: x.wAsk ? offer - x.wAsk : null};
+  return {use, loose, months, oldest, score, grade, confirmed, tier, passList: rank(pass), pass: pass.length, need, reno: reno.length, rule, fallback, far, simple, fit, adj, acc, full: F, sold: sold.length, listings: x.comps.filter(c => c.p > 0 && !compSold(c)).length, ppsf, est, arv, src, mao, offer, spread: x.wAsk ? offer - x.wAsk : null};
 }
 function whArvNote() {
   const W = wCalc();
@@ -1627,9 +1655,9 @@ function whArvNote() {
   const csf = median(W.use.filter(c => c.sf > 0).map(c => c.sf)), sf = reIn.sqft;
   const sizeWarn = W.est && csf && sf && (sf < csf * .75 || sf > csf * 1.33)
     ? `<br><span class="down">Your ${sf.toLocaleString()} sq ft is much ${sf < csf ? 'smaller' : 'larger'} than the comps (about ${Math.round(csf).toLocaleString()}). Check the size: at ${Math.round(csf).toLocaleString()} sq ft the ARV would be ${esc(money(W.ppsf * csf))}.</span>` : '';
-  return W.est ? `ARV from strict comps: <b>${esc(money(W.est))}</b> (${W.use.length} comp${W.use.length === 1 ? '' : 's'}, each adjusted to this house) · <b class="${W.confirmed ? 'up' : 'warn'}">${W.confirmed ? 'Confirmed' : 'Not confirmed: tap Renovated or Dated on the comps'}</b><br><span class="mute">Comps grade ${esc(W.grade)} (${W.score}/100): ${esc(W.rule)}.</span>${sizeWarn}`
+  return W.est ? `ARV from ${W.tier && W.tier.n > 1 ? 'a widened comp search' : 'strict comps'}: <b>${esc(money(W.est))}</b> (${W.use.length} comp${W.use.length === 1 ? '' : 's'}, each adjusted to this house) · <b class="${W.confirmed ? 'up' : 'warn'}">${W.confirmed ? 'Confirmed' : 'Not confirmed: tap Renovated or Dated on the comps'}</b><br><span class="mute">Comps grade ${esc(W.grade)} (${W.score}/100): ${esc(W.rule)}.</span>${sizeWarn}`
     : W.need ? whNeedMsg()
-    : W.sold ? `No reliable ARV: only ${W.pass} sale${W.pass === 1 ? '' : 's'} pass${W.pass === 1 ? 'es' : ''} the strict rules (${esc(STRICT)}). 3 are needed, or 2 you mark Renovated. Add sold comps you trust, or turn on "Use my own ARV".`
+    : W.sold ? `No ARV: fewer than 3 sales nearby are close enough to this house, even searching 2 years and 3 miles out. Add sold comps you trust, look up again, or turn on "Use my own ARV".`
     : W.arv ? `No matching comps, so ARV uses ${esc(W.src)}: <b>${esc(money(W.arv))}</b>`
     : found && !W.sold ? `Only active listings so far (${W.listings}); ARV uses sold comps only. Add sold comps from Zillow or Redfin ("Sold" filter) under Comps → Add a sold comp, or turn on "Use my own ARV".`
     : found ? 'Sold comps were found, but none are similar in beds and baths. Check the beds and baths, add similar sold comps, or turn on "Use my own ARV".'
@@ -1672,7 +1700,7 @@ function compCard(c, used, noDel) {
   if (S) {
     chips.unshift([`${S.g} · ${S.t}`, gradeCls(S.g)]);
     for (const k of ['bb', 'loc', 'sf', 'rec']) if (k !== 'rec') { const [pt, lab] = S.f[k]; chips.push([lab, pt >= 20 ? 'ok' : pt >= 12 ? '' : 'warn']); }
-    if (!used) { const why = !compHome(c) ? 'Lot / no details' : compStrict(c, wCalc().fit.k); chips.push([why || 'Not needed: better comps used', why ? 'warn' : '']); }
+    if (!used) { const W0 = wCalc(), why = !compHome(c) ? 'Lot / no details' : compStrict(c, W0.fit.k, W0.tier || TIERS[0]); chips.push([why || 'Not needed: better comps used', why ? 'warn' : '']); }
   } else if (c.mi) chips.push([c.mi + ' mi', '']);
   const aj = used && wCalc().adj.get(c);
   const z = 'https://www.zillow.com/homes/' + encodeURIComponent(String(c.a || '').replace(/[#,]/g, ' ').trim().replace(/\s+/g, '-')) + '_rb/';
@@ -1759,7 +1787,9 @@ function dlUpsert(name, quiet) {  // save the open inputs: updates the open deal
    stays until Sign out. The RentCast key rides along in the account (user metadata, private to that
    user), so a new device only needs the sign-in. */
 const CL = {url: (document.querySelector('meta[name=sb-url]') || {}).content || '', key: (document.querySelector('meta[name=sb-key]') || {}).content || ''};
-let sb = null, clUser = null, clState = '', clMsg = '', clBusy = false;
+let sb = null, clUser = null, clState = '', clMsg = '', clBusy = false, clSetup = false;
+// the one-time Supabase setup (same as supabase/setup.sql): shown with a Copy button when the project has no tables yet
+const CL_SQL = "-- Olympus app: one-time Supabase setup. Paste all of this into the SQL Editor and press Run.\n-- Safe to run again: it skips anything that already exists.\n\n-- 1. Saved houses (each signed-in person can only see and change their own rows)\ncreate table if not exists public.deals (\n  owner uuid not null default auth.uid() references auth.users on delete cascade,\n  id text not null,\n  name text not null,\n  tab text not null default 'wholesale',\n  address text,\n  data jsonb not null,\n  summary jsonb,\n  created_at timestamptz not null default now(),\n  updated_at timestamptz not null default now(),\n  primary key (owner, id)\n);\nalter table public.deals enable row level security;\ndrop policy if exists \"Users manage their own deals\" on public.deals;\ncreate policy \"Users manage their own deals\" on public.deals\n  for all using (owner = auth.uid()) with check (owner = auth.uid());\n\n-- 2. Tickers added in the app's watchlist, so the next refresh scans them (ticker symbols only, nothing personal)\ncreate table if not exists public.watch_requests (\n  ticker text primary key check (ticker ~ '^[A-Z0-9][A-Z0-9.\\-^=]{0,11}$'),\n  at timestamptz not null default now()\n);\nalter table public.watch_requests enable row level security;\ndrop policy if exists \"Anyone can request a ticker\" on public.watch_requests;\ncreate policy \"Anyone can request a ticker\" on public.watch_requests for insert with check (true);\ndrop policy if exists \"Anyone can read requested tickers\" on public.watch_requests;\ncreate policy \"Anyone can read requested tickers\" on public.watch_requests for select using (true);\n";
 let clDel = []; try { clDel = JSON.parse(localStorage.getItem('clDel') || '[]') || []; } catch (e) {}
 const clSaveDel = () => { try { localStorage.setItem('clDel', JSON.stringify(clDel.slice(-200))); } catch (e) {} };
 function clLoad() {
@@ -1800,8 +1830,9 @@ async function clSync() {  // two-way: newest copy of each house wins; houses on
     for (const r of cloud.values()) { const d = reDeals.find(x => x.id === r.id); if (!d) reDeals.push(clDeal(r)); else if ((Date.parse(r.updated_at) || 0) > (d.up || 0) && !d.dirty) Object.assign(d, clDeal(r)); }
     reDeals.sort((a, b) => (b.up || 0) - (a.up || 0)); reDeals = reDeals.slice(0, 500);
     if (up.length) { const {error: e2} = await sb.from('deals').upsert(up.map(clRow), {onConflict: 'owner,id'}); if (e2) throw e2; up.forEach(d => { delete d.dirty; d.sy = 1; }); }
-    clState = 'ok'; clMsg = '';
-  } catch (e) { clState = 'err'; clMsg = e && (e.code === 'PGRST205' || e.code === '42P01' || /schema cache|does not exist/i.test(e.message || '')) ? "You're signed in, but cloud storage isn't set up in Supabase yet (run supabase/setup.sql once). Houses are kept on this phone until then." : "Couldn't reach your account right now; houses are kept on this phone and will sync later."; }
+    clState = 'ok'; clMsg = ''; clSetup = false;
+  } catch (e) { clState = 'err'; clSetup = !!(e && (e.code === 'PGRST205' || e.code === '42P01' || /schema cache|does not exist/i.test(e.message || '')));
+    clMsg = clSetup ? "You're signed in, but your Supabase project has no storage yet. Houses are kept on this phone until it's set up:" : "Couldn't reach your account right now; houses are kept on this phone and will sync later."; }
   clBusy = false; dlResnap(); reSave(); renderDeals(); clRender();
 }
 function clRender() {
@@ -1811,7 +1842,7 @@ function clRender() {
   const foot = $('dlFoot');
   if (clUser) {
     if (foot) foot.textContent = 'Saved to your account and this device.';
-    box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b class="${clState === 'err' ? 'bad' : 'ok'}">${clState === 'sync' ? 'Syncing…' : clState === 'err' ? 'Not synced' : 'Synced ✓'}</b> <span class="mute">${esc(clUser.email || '')}</span></span><button class="linkbtn" type="button" id="clOut">Sign out</button></div>${clMsg ? `<p class="small ${clState === 'err' ? 'bad' : 'mute'}" style="margin:6px 0 0">${esc(clMsg)}</p>` : ''}`;
+    box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b class="${clState === 'err' ? 'bad' : 'ok'}">${clState === 'sync' ? 'Syncing…' : clState === 'err' ? 'Not synced' : 'Synced ✓'}</b> <span class="mute">${esc(clUser.email || '')}</span></span><button class="linkbtn" type="button" id="clOut">Sign out</button></div>${clMsg ? `<p class="small ${clState === 'err' ? 'bad' : 'mute'}" style="margin:6px 0 0">${esc(clMsg)}</p>` : ''}${clSetup ? `<ol class="small" style="margin:6px 0 0;padding-left:20px;line-height:1.6"><li><button class="linkbtn" type="button" id="clCopySql">Copy setup code</button></li><li><a href="https://supabase.com/dashboard/project/${esc((CL.url.match(/https:\/\/([a-z0-9]+)\./) || [])[1] || '')}/sql/new" target="_blank" rel="noopener">Open your Supabase SQL editor</a>, paste, and press Run</li><li>Come back here: it syncs on its own</li></ol>` : ''}`;
     return;
   }
   if (foot) foot.textContent = 'Saved on this device only.';
@@ -1833,6 +1864,7 @@ $('dealsPanel').addEventListener('click', async e => {
     if (!data || !data.session) { clState = 'info'; clMsg = 'Account made. Open the confirmation email once, then come back and tap Sign in.'; clRender(); return; }
     clUser = data.session.user; clState = ''; clMsg = ''; clRender(); clSync(); clKeySync();
   }
+  else if (t.id === 'clCopySql') { try { await navigator.clipboard.writeText(CL_SQL); t.textContent = 'Copied ✓'; } catch (er) { prompt('Copy this setup code:', CL_SQL); } }
   else if (t.id === 'clOut') { if (sb) await sb.auth.signOut(); clUser = null; clState = ''; clRender(); }
 });
 async function clStart() {
