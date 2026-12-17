@@ -66,6 +66,30 @@ test("a new address never keeps the last house's comps or size", async () => {
   await p.context().close();
 });
 
+test('strict comps: no ARV from loose or off-market sales; 2 renovated comps confirm it', async () => {
+  const area = [
+    sale('1 Match Ct', 3, 2, 1700, 320000, 90, 0.002), sale('2 Match Ct', 3, 2, 1750, 330000, 150, 0.003),
+    sale('3 Four Bed Rd', 4, 2, 1720, 360000, 60, 0.002),        // wrong bed count
+    sale('4 Big Rd', 3, 2, 2300, 400000, 60, 0.002),             // 35% bigger
+    sale('5 Old Rd', 3, 2, 1700, 300000, 500, 0.002),            // sold 16 months ago
+    sale('6 Builder Ln', 3, 2, 1700, 55000, 40, 0.002),          // $32/sq ft: not a market price
+  ];
+  const p = await phone(browser, url, {store: {rcKey: 'k'}, rentcast: {houses: {lakebow: LAKEBOW}, sales: () => area}});
+  await lookUp(p, '433 Lakebow Ct, Lexington, KY 40515');
+  await p.click('#whFinish'); await p.waitForTimeout(500);
+  assert.equal(await p.$('#whDash .wh-big'), null, 'only 2 sales pass, so no ARV at all');
+  assert.match(await p.textContent('#whDash'), /No reliable ARV: only 2 sales/);
+  const comps = await p.textContent('#whComps');
+  for (const why of [/4 bd \(needs 3\)/, /size \(max ±15%\)/, /Sold 16 mo ago \(max 12\)/, /Not a market price/]) assert.match(comps, why);
+  // the report lists the sales that pass, with Renovated / Dated right there
+  for (const n of [1, 2]) { await p.click(`#whBot li:has-text("${n} Match Ct") [data-v="r"]`); await p.waitForTimeout(300); }
+  assert.match(await p.textContent('#whDash'), /Confirmed/);
+  const arv = Number((await p.textContent('#whDash .wh-big')).replace(/\D/g, ''));
+  assert.ok(arv > 310000 && arv < 345000, `ARV ${arv} comes from the two renovated matches`);
+  assert.deepEqual(p.errors, []);
+  await p.context().close();
+});
+
 test('the ARV beats plain $/sq ft on neighbourhoods where the true value is known', async () => {
   // truth: $40k + $110/sq ft + $4k a bed + $9k a bath, -0.4% a month back in time, ±5% noise
   const truth = (sf, bd, ba, age) => (40000 + 110 * sf + 4000 * bd + 9000 * ba) * (1 - .004 * age / 30.4);
@@ -73,7 +97,7 @@ test('the ARV beats plain $/sq ft on neighbourhoods where the true value is know
   for (const seed0 of [11, 37, 53, 79]) {
     let seed = seed0; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const recs = [];
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 400; i++) {  // a busy neighbourhood: enough sales for 3+ to pass the strict comp rules
       const bd = 2 + Math.floor(rnd() * 3), ba = 1 + Math.floor(rnd() * 3), sf = Math.round(900 + bd * 250 + ba * 150 + rnd() * 700), age = Math.floor(rnd() * 700);
       recs.push({...sale(`${100 + i} Test St`, bd, ba, sf, Math.round(truth(sf, bd, ba, age) * (1 + (rnd() - .5) * .1)), age, (rnd() - .5) * .03), longitude: S.longitude + (rnd() - .5) * .03});
     }
@@ -82,6 +106,7 @@ test('the ARV beats plain $/sq ft on neighbourhoods where the true value is know
     const p = await phone(browser, url, {store: {rcKey: 'k'}, rentcast: {houses: {lakebow: subj}, sales: () => recs}});
     await lookUp(p, '433 Lakebow Ct, Lexington, KY 40515');
     await p.click('#whFinish'); await p.waitForTimeout(500);
+    assert.ok(await p.$('#whDash .wh-big'), 'enough strict comps for an ARV: ' + (await p.textContent('#whDash')).slice(0, 160));
     const arv = Number((await p.textContent('#whDash .wh-big')).replace(/\D/g, ''));
     const x = await saved(p), used = x.comps.filter(c => c.sf);   // plain method: median $/sq ft of the same comps
     const pp = used.map(c => c.p / c.sf).sort((a, b) => a - b), med = pp[pp.length >> 1];
