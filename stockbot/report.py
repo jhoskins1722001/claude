@@ -207,11 +207,13 @@ def build(snap: dict, watch: dict, daily: dict, minutes: dict, history: list, na
     ups = sum(1 for t in tickers if trend_word(items.get(t, {}).get("trend_score")) == "Rising")
     downs = sum(1 for t in tickers if trend_word(items.get(t, {}).get("trend_score")) == "Falling")
     tone = "up" if ups > downs + 2 else "down" if downs > ups + 2 else "mid"
-    mood = {"up": "Broadly positive", "down": "Broadly negative", "mid": "Mixed"}[tone]
-    bits = [f"{mood} market. {ups} stocks trending up, {downs} trending down"]
+    # trends (weeks to months) and today's move are different things: say which is which, and "but" when they disagree
+    mood = {"up": "Trends mostly up", "down": "Trends mostly down", "mid": "Mixed trends"}[tone]
+    headline = f"{mood}: {ups} stocks rising, {downs} falling"
     if voo:
-        bits.append(f"VOO {_signed(voo['chg'])} {'today' if live else 'in the latest session'}")
-    headline = "; ".join(bits) + "."
+        against = (tone == "down" and voo["chg"] > 0) or (tone == "up" and voo["chg"] < 0)
+        headline += f"{', but' if against else ';'} VOO {_signed(voo['chg'])} {'today' if live else 'in the latest session'}"
+    headline += "."
 
     return {
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),

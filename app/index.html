@@ -620,7 +620,7 @@ body.re-site>footer{display:none}  /* the markets disclaimer and data date don't
   <h1 class="vtitle">Watchlist</h1>
   <div class="toolbar">
     <form id="addForm" autocomplete="off"><input id="addInput" maxlength="10" placeholder="Add a ticker, e.g. SHOP" aria-label="Ticker symbol to add" autocapitalize="characters" spellcheck="false"><button class="press rp" type="submit">Add</button></form>
-    <div class="chips" role="group" aria-label="Sort"><button class="chip press" data-sort="list" aria-pressed="true">All</button><button class="chip press" data-sort="gain" aria-pressed="false">Gainers</button><button class="chip press" data-sort="loss" aria-pressed="false">Losers</button><button class="chip press" id="editBtn" aria-pressed="false">Edit</button></div>
+    <div class="chips" role="group" aria-label="Show"><button class="chip press" data-sort="list" aria-pressed="true">All</button><button class="chip press" data-sort="gain" aria-pressed="false">Gainers</button><button class="chip press" data-sort="loss" aria-pressed="false">Losers</button><button class="chip press" id="editBtn" aria-pressed="false">Edit</button></div>
   </div>
   <p id="addMsg" class="small mute" style="min-height:20px"></p>
   <ul class="list two" id="wl"></ul>
@@ -1272,6 +1272,11 @@ function whHeadHtml(W) {
       ${x.addr ? `<p style="margin:8px 0 0"><a class="wh-view" href="${esc('https://www.zillow.com/homes/' + encodeURIComponent(x.addr.replace(/[#,]/g, ' ').trim().replace(/\s+/g, '-')) + '_rb/')}" target="_blank" rel="noopener">View on Zillow</a></p>` : ''}</div>`;
 }
 /* The call on the deal: offer, negotiate or pass, with the numbers behind it. */
+function whNeedMsg() {  // which of the details the comps must match is missing (the public record sometimes lacks one)
+  const x = reIn, miss = [!x.beds && 'bedrooms', !x.baths && 'bathrooms', !x.sqft && 'square feet'].filter(Boolean);
+  const list = miss.length > 1 ? miss.slice(0, -1).join(', ') + ' and ' + miss[miss.length - 1] : miss[0];
+  return `${x.compsFor || x.autoFor ? 'The public record has no ' + list + ' for this house' : 'Missing ' + list}: type ${miss.length > 1 ? 'them' : 'it'} in on the inputs page, since comps must match ${miss.length > 1 ? 'them' : 'it'}.`;
+}
 function whVerdict(W) {
   const x = reIn, m = n => money(Math.round(n / 100) * 100), own = x.wArvOwn && x.wArv > 0, max = Math.max(0, W.offer);
   if (!W.arv) return ['down', "Don't offer yet", 'There is no reliable ARV for this house, so there is no safe maximum. Get 3 strict comps or put in your own ARV.'];
@@ -1288,7 +1293,7 @@ function whVerdict(W) {
 function whDashHtml(W) {
   const x = reIn, m = n => esc(money(n));
   const V = whVerdict(W), vHtml = `<div class="panel wh-verdict wh-call ${V[0]}"><span class="wh-lab">The call</span><b class="wh-say ${V[0]}">${esc(V[1])}</b><p style="margin:6px 0 0">${esc(V[2])}</p></div>`;
-  if (!W.arv) return vHtml + `<div class="panel wh-verdict"><p class="wh-say down" style="margin:0">${W.need ? "No ARV yet: add this home's beds, baths and square feet." : !W.sold ? 'No ARV yet: look up the address or add sold comps.' : `No reliable ARV: only ${W.pass} sale${W.pass === 1 ? '' : 's'} nearby ${W.pass === 1 ? 'passes' : 'pass'} the strict comp rules (3 needed, or 2 you mark Renovated).`}</p>${W.sold && !W.need ? `<p class="mute small" style="margin:6px 0 0">Rules: ${esc(STRICT)}. Add sold comps you trust on the inputs page, or turn on "Use my own ARV".</p>` : ''}</div>`;
+  if (!W.arv) return vHtml + `<div class="panel wh-verdict"><p class="wh-say down" style="margin:0">${W.need ? 'No ARV yet. ' + whNeedMsg() : !W.sold ? 'No ARV yet: look up the address or add sold comps.' : `No reliable ARV: only ${W.pass} sale${W.pass === 1 ? '' : 's'} nearby ${W.pass === 1 ? 'passes' : 'pass'} the strict comp rules (3 needed, or 2 you mark Renovated).`}</p>${W.sold && !W.need ? `<p class="mute small" style="margin:6px 0 0">Rules: ${esc(STRICT)}. Add sold comps you trust on the inputs page, or turn on "Use my own ARV".</p>` : ''}</div>`;
   const own = x.wArvOwn && x.wArv > 0;
   // how solid the ARV is: the model's tested error on this area's own sales, else how close the adjusted comps agree
   const av = [...W.adj.values()].sort((a, b) => a - b), lo = av[0], hi = av[av.length - 1];  // the comps' own adjusted prices
@@ -1596,7 +1601,7 @@ function whArvNote() {
   const sizeWarn = W.est && csf && sf && (sf < csf * .75 || sf > csf * 1.33)
     ? `<br><span class="down">Your ${sf.toLocaleString()} sq ft is much ${sf < csf ? 'smaller' : 'larger'} than the comps (about ${Math.round(csf).toLocaleString()}). Check the size: at ${Math.round(csf).toLocaleString()} sq ft the ARV would be ${esc(money(W.ppsf * csf))}.</span>` : '';
   return W.est ? `ARV from strict comps: <b>${esc(money(W.est))}</b> (${W.use.length} comp${W.use.length === 1 ? '' : 's'}, each adjusted to this house) · <b class="${W.confirmed ? 'up' : 'warn'}">${W.confirmed ? 'Confirmed' : 'Not confirmed: tap Renovated or Dated on the comps'}</b><br><span class="mute">Comps grade ${esc(W.grade)} (${W.score}/100): ${esc(W.rule)}.</span>${sizeWarn}`
-    : W.need ? "Add this home's beds, baths and square feet: comps must match them."
+    : W.need ? whNeedMsg()
     : W.sold ? `No reliable ARV: only ${W.pass} sale${W.pass === 1 ? '' : 's'} pass${W.pass === 1 ? 'es' : ''} the strict rules (${esc(STRICT)}). 3 are needed, or 2 you mark Renovated. Add sold comps you trust, or turn on "Use my own ARV".`
     : W.arv ? `No matching comps, so ARV uses ${esc(W.src)}: <b>${esc(money(W.arv))}</b>`
     : found && !W.sold ? `Only active listings so far (${W.listings}); ARV uses sold comps only. Add sold comps from Zillow or Redfin ("Sold" filter) under Comps → Add a sold comp, or turn on "Use my own ARV".`
@@ -1769,7 +1774,7 @@ async function clSync() {  // two-way: newest copy of each house wins; houses on
     reDeals.sort((a, b) => (b.up || 0) - (a.up || 0)); reDeals = reDeals.slice(0, 500);
     if (up.length) { const {error: e2} = await sb.from('deals').upsert(up.map(clRow), {onConflict: 'owner,id'}); if (e2) throw e2; up.forEach(d => { delete d.dirty; d.sy = 1; }); }
     clState = 'ok'; clMsg = '';
-  } catch (e) { clState = 'err'; clMsg = "Couldn't reach your account right now; houses are kept on this phone and will sync later."; }
+  } catch (e) { clState = 'err'; clMsg = e && (e.code === 'PGRST205' || e.code === '42P01' || /schema cache|does not exist/i.test(e.message || '')) ? "You're signed in, but cloud storage isn't set up in Supabase yet (run supabase/setup.sql once). Houses are kept on this phone until then." : "Couldn't reach your account right now; houses are kept on this phone and will sync later."; }
   clBusy = false; dlResnap(); reSave(); renderDeals(); clRender();
 }
 function clRender() {
@@ -2465,7 +2470,7 @@ function portfolio() {
 
 /* ---------- plain-language layer: words, dial and dots instead of jargon ---------- */
 function mood(sc) {
-  if (num(sc) === null) return {w: 'Not scanned yet', c: 'mid', a: '·', short: 'New'};
+  if (num(sc) === null) return {w: 'Not scanned yet', c: 'mid', a: '·', short: 'New'};  // (a symbol that doesn't exist is labelled in the row)
   if (sc >= 3) return {w: 'Strong uptrend', c: 'up', a: '↗', short: 'Rising'};
   if (sc >= 2) return {w: 'Trending up', c: 'up', a: '↗', short: 'Rising'};
   if (sc <= -3) return {w: 'Strong downtrend', c: 'down', a: '↘', short: 'Falling'};
@@ -2547,7 +2552,7 @@ function renderCurrent() {
   else if (view === 'lab') renderLab();
 }
 function rowHtml(i, right, sub) {
-  return `<li><a class="press" href="#s/${encodeURIComponent(i.t)}"><span><span class="t">${esc(i.t)}</span><div class="nm">${sub ? '' : trendChip(i)}${esc(sub ?? (i.name || (i.it ? '' : 'Scans after next close')))}</div></span>
+  return `<li><a class="press" href="#s/${encodeURIComponent(i.t)}"><span><span class="t">${esc(i.t)}</span><div class="nm">${sub ? '' : trendChip(i)}${esc(sub ?? (i.name || (i.it ? '' : notFound(i.t) ? 'Not found: check the symbol' : 'Arrives with the next update')))}</div></span>
     <span class="mini">${sparkSVG(i.series ? i.series.slice(-60).map(r => r.c) : [], i.t)}</span>
     <span class="pr" data-t="${esc(i.t)}" data-v="${i.price ?? ''}">${right}</span></a></li>`;
 }
@@ -2598,8 +2603,9 @@ function renderStocks() {
   }
   $('restore').hidden = true;
   let rows = myList().map(info);
-  if (sortMode !== 'list') rows = rows.filter(i => num(i.chg) !== null).sort((a, b) => sortMode === 'gain' ? b.chg - a.chg : a.chg - b.chg);
-  $('wl').innerHTML = rows.length ? rows.map(i => rowHtml(i, priceRight(i))).join('') : `<li class="mute small" style="padding:12px">${sortMode === 'list' ? 'Your list is empty. Add a ticker above.' : 'No price moves yet.'}</li>`;
+  // Gainers = only the ones up today, biggest first; Losers = only the ones down, worst first
+  if (sortMode !== 'list') rows = rows.filter(i => num(i.chg) !== null && (sortMode === 'gain' ? i.chg > 0 : i.chg < 0)).sort((a, b) => sortMode === 'gain' ? b.chg - a.chg : a.chg - b.chg);
+  $('wl').innerHTML = rows.length ? rows.map(i => rowHtml(i, priceRight(i))).join('') : `<li class="mute small" style="padding:12px">${sortMode === 'list' ? 'Your list is empty. Add a ticker above.' : sortMode === 'gain' ? 'Nothing on your list is up today.' : 'Nothing on your list is down today.'}</li>`;
   flashRows($('wl'));
   const t = watchDoc && new Date(watchDoc.generated_at);
   $('stocksFoot').textContent = (t && !isNaN(t) ? `Last scanned ${t.toLocaleString(undefined, {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})}. ` : 'Each symbol is scanned after every market close. ') + 'Select a symbol for its chart and signals. Your watchlist is private to you.';
@@ -2834,7 +2840,11 @@ function ppSeries(P) {
   const c0 = +P.cash0 || 100000, today = P.day && P.day.date, oldest = P.trades.length ? P.trades[P.trades.length - 1].at : '';
   const pts = [{t: oldest && oldest.slice(0, 10) === P.start ? oldest : P.start, e: c0, b: c0}];
   P.equity.forEach(r => { if (r.d !== today) pts.push({t: r.d, e: r.e, b: r.b}); });
-  (P.intraday || []).forEach(r => pts.push({t: today + ' ' + r[0], e: r[1], b: r[2]}));
+  // today: market-hours readings only, thinned to a few points, so today takes about one day's width
+  // (the overnight readings used to fill most of the chart with a flat line and squash the real history)
+  const iv = (P.intraday || []).filter(r => r[0] >= '09:30'), step = Math.max(1, Math.ceil(iv.length / 4));
+  iv.forEach((r, k) => { if (k % step === 0 || k === iv.length - 1) pts.push({t: today + ' ' + r[0], e: r[1], b: r[2]}); });
+  if (!iv.length) { const r = P.equity.find(x => x.d === today); if (r) pts.push({t: r.d, e: r.e, b: r.b}); }
   return pts;
 }
 let ppPts = [], ppSells = {}, ppBuys = {};
@@ -3065,7 +3075,7 @@ function renderStock() {
   const i = info(t), it = i.it || (snap && snap.stock && snap.stock.ticker === t ? {trend: snap.stock.trend, trend_score: snap.stock.trend_score, reasons: snap.stock.reasons, rsi: snap.stock.rsi, as_of: snap.stock.quote.as_of} : null);
   // header + quote
   $('sTitle').textContent = t; $('sAvatar').textContent = t[0];
-  $('sHead').textContent = t; $('sName').textContent = (i.name || (it ? '' : 'Not scanned yet')) ;
+  $('sHead').textContent = t; $('sName').textContent = (i.name || (it ? '' : notFound(t) ? "Couldn't find this symbol. Check the spelling, then remove it." : 'Arrives with the next update')) ;
   const onList = myList().includes(t);
   $('sStar').classList.toggle('on', onList); $('sStar').setAttribute('aria-label', onList ? `Remove ${t} from my list` : `Add ${t} to my list`);
   $('sStar').innerHTML = onList ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>';
@@ -3089,11 +3099,20 @@ function renderStock() {
     // detailed quote
     const ii = i.it, n = ii && Array.isArray(ii.c) ? ii.c.length : 0;
     if (n) {
-      const last = n - 1, yrLo = Math.min(...(ii.l || ii.c).slice(-252)), yrHi = Math.max(...(ii.h || ii.c).slice(-252));
-      const vols = (ii.v || []).slice(-63).filter(v => v > 0), avgV = vols.length ? vols.reduce((a, b) => a + b, 0) / vols.length : null;
-      $('sQuote').innerHTML = rangeHtml('Day range', ii.l ? ii.l[last] : null, ii.h ? ii.h[last] : null, ii.c[last]) + rangeHtml('52-week range', yrLo, yrHi, i.price ?? ii.c[last])
+      const last = n - 1, vols = (ii.v || []).slice(-63).filter(v => v > 0), avgV = vols.length ? vols.reduce((a, b) => a + b, 0) / vols.length : null;
+      // while the market is open, the quote is TODAY's: today's bars give the day range, open and volume, and yesterday's close is the previous close
+      const tb = i.live ? (minuteBars(t) || []).filter(b => b.d.slice(0, 10) > ii.as_of && num(b.c) !== null) : [], today = tb.length > 0 && num(i.price) !== null;
+      const px = num(i.price) ?? ii.c[last];
+      const q = today ? {lo: Math.min(px, ...tb.map(b => num(b.l) ?? b.c)), hi: Math.max(px, ...tb.map(b => num(b.h) ?? b.c)), o: num(tb[0].o) ?? tb[0].c, prev: ii.c[last], v: tb.reduce((a, b) => a + (b.v || 0), 0) || null, when: 'Today, live'}
+        : i.live && num(i.price) !== null ? {lo: Math.min(px, ii.c[last]), hi: Math.max(px, ii.c[last]), o: null, prev: ii.c[last], v: null, when: 'Today, live'}
+        : {lo: ii.l ? ii.l[last] : null, hi: ii.h ? ii.h[last] : null, o: ii.o ? ii.o[last] : null, prev: n > 1 ? ii.c[last - 1] : null, v: ii.v ? ii.v[last] : null, when: new Date(ii.as_of + 'T12:00:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric'}) + ' close'};
+      const hiL = (ii.h || ii.c).slice(-252), loL = (ii.l || ii.c).slice(-252), yrLo = Math.min(px, ...loL), yrHi = Math.max(px, ...hiL);
+      // the same 3-month change the chart header shows: today's price against the first price 3 months ago
+      const cut = new Date(); cut.setMonth(cut.getMonth() - 3); const k3 = Array.isArray(ii.d) ? ii.d.findIndex(d => d >= cut.toISOString().slice(0, 10)) : -1;
+      const r3 = k3 >= 0 ? px / (num(ii.o && ii.o[k3]) ?? ii.c[k3]) - 1 : num(ii.ret_3m);
+      $('sQuote').innerHTML = rangeHtml('Day range', q.lo, q.hi, px) + rangeHtml('52-week range', yrLo, yrHi, px)
         + retRow(t)
-        + `<div class="qgrid">${[['Open', usd(ii.o ? ii.o[last] : null)], ['Previous close', usd(n > 1 ? ii.c[last - 1] : null)], ['Volume', fmtVol(ii.v ? ii.v[last] : null)], ['Avg. volume (3 mo)', fmtVol(avgV)], ['Past 3 months', pct(ii.ret_3m, true)], ['Below 1-year high', num(ii.from_high) === null ? '–' : pct(Math.abs(ii.from_high))], ['As of', new Date(ii.as_of + 'T12:00:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric'}) + ' close']].map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>`;
+        + `<div class="qgrid">${[['Open', usd(q.o)], ['Previous close', usd(q.prev)], ['Volume', fmtVol(q.v)], ['Avg. volume (3 mo)', fmtVol(avgV)], ['Past 3 months', pct(r3, true)], ['Below 1-year high', pct(Math.max(0, 1 - px / yrHi))], ['As of', q.when]].map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>`;
     } else $('sQuote').innerHTML = `<p class="mute small" style="margin:6px 0">${i.price !== null ? `Last price ${esc(usd(i.price))}. ` : ''}Full quote details will appear after the next scan.</p>`;
     // your position in this stock
     const p = holdingsMap()[t];
@@ -3326,7 +3345,13 @@ async function savePrefs() {
   if (!db || !uid) return true;
   try { await db.doc(`data/users/${uid}/watchlist`).set({added: prefs.added, removed: prefs.removed}); return true; } catch (e) { return false; }
 }
-async function requestScan(t) { if (db && !watchMap()[t]) { try { await db.doc('requests/' + t).set({t, at: Date.now()}); } catch (e) {} } }
+async function requestScan(t) {
+  if (watchMap()[t]) return;
+  if (db) { try { await db.doc('requests/' + t).set({t, at: Date.now()}); } catch (e) {} }
+  // the GitHub-hosted site: the refresh job reads this list from Supabase and scans these tickers too
+  if (typeof CL !== 'undefined' && CL.url && CL.key) { try { await fetch(CL.url + '/rest/v1/watch_requests', {method: 'POST', headers: {apikey: CL.key, Authorization: 'Bearer ' + CL.key, 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates,return=minimal'}, body: JSON.stringify({ticker: t})}); } catch (e) {} }
+}
+const notFound = t => !!(watchDoc && Array.isArray(watchDoc.failed) && watchDoc.failed.includes(t) && !watchMap()[t]);
 async function addToList(t) {
   prefs.removed = prefs.removed.filter(x => x !== t);
   if (!DEFAULT_WATCH[t]) prefs.added = [...prefs.added.filter(x => x !== t), t];
@@ -3343,7 +3368,7 @@ $('addForm').addEventListener('submit', async ev => {
     const q = await fetchQuote(t, false);
     if (q && q.missing) { msg.className = 'small down'; msg.textContent = `Couldn't find ${t}. Check the ticker symbol.`; return; }
     if (!q || !q.price) note = ' It will be confirmed at the next scan.';
-  } else note = ' It will be scanned after the next close.';
+  } else note = typeof CL !== 'undefined' && CL.url ? ' Its prices and signals arrive with the next update (about 15 minutes while the market is open).' : ' It will be scanned after the next close.';
   const ok = await addToList(t);
   $('addInput').value = '';
   msg.className = 'small up'; msg.textContent = `Added ${t}.` + note + (ok ? '' : ' Saved on this device only.');
@@ -3387,7 +3412,12 @@ function openSheet(open, ticker) {
   if (open) setTimeout(() => { try { $(ticker ? 'tShares' : 'tTicker').focus({preventScroll: true}); } catch (e) {} }, 320);
 }
 function preview() {
-  const t = normTick($('tTicker').value), sh = +$('tShares').value, pr = +$('tPrice').value, fee = +$('tFees').value || 0, i = TICK_RE.test(t) ? info(t) : null;
+  const t = normTick($('tTicker').value), i0 = TICK_RE.test(t) ? info(t) : null, P = $('tPrice');
+  // a trade dated today starts at the last price (until you type your own)
+  const d = new Date(), today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  if (i0 && num(i0.price) !== null && $('tDate').value === today && (P.value === '' || P.value === P.dataset.auto)) { P.value = i0.price.toFixed(2); P.dataset.auto = P.value; }
+  else if ((!i0 || $('tDate').value !== today) && P.value && P.value === P.dataset.auto) { P.value = ''; P.dataset.auto = ''; }  // an older trade needs that day's price
+  const sh = +$('tShares').value, pr = +P.value, fee = +$('tFees').value || 0, i = i0;
   $('tHint').innerHTML = i && num(i.price) !== null ? `Last price ${esc(usd(i.price))} · <button type="button" class="link" id="usePx">use it</button>` : '';
   $('tPreview').textContent = sh > 0 && pr > 0 ? `${side === 'BUY' ? 'Total cost' : 'Proceeds'}: ${usd(side === 'BUY' ? sh * pr + fee : sh * pr - fee)}` : '';
 }
@@ -3399,7 +3429,7 @@ $('closeSheet').addEventListener('click', () => openSheet(false));
 $('sheetScrim').addEventListener('click', () => openSheet(false));
 addEventListener('keydown', e => { if (e.key === 'Escape') openSheet(false); });
 document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { side = b.dataset.side; document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); preview(); }));
-['tTicker', 'tShares', 'tPrice', 'tFees'].forEach(id => $(id).addEventListener('input', preview));
+['tTicker', 'tShares', 'tPrice', 'tFees', 'tDate'].forEach(id => $(id).addEventListener('input', preview));
 $('tradeForm').addEventListener('submit', async ev => {
   ev.preventDefault();
   const msg = $('sMsg');
@@ -3544,7 +3574,7 @@ function renderLive() {
     : !any ? 'Loading prices…'
     : tier === 'eod' ? `Your Alpha Vantage plan is the free one, which gives one closing price per day (latest: ${L0 ? L0.day : ''}). Prices will not move during the day. An Alpha Vantage plan with real-time US data makes prices and the 1D chart move live; the app switches over by itself.`
     : `Prices are ${tierLabel()} and refresh while the app is open. Last update ${when}.` + (open ? '' : ' The market is closed, so this is the last trade.'));
-  $('fresh').textContent = snap ? ` · Data as of ${snap.etf.quote.as_of} close` : '';
+  $('fresh').textContent = reportDoc && reportDoc.live && reportDoc.as_of ? ` · Prices live, as of ${reportDoc.as_of} ET` : snap ? ` · Data as of ${snap.etf.quote.as_of} close` : '';
 }
 $('liveRefresh').addEventListener('click', async () => { liveMsg = ''; livePaused = false; await pollOnce(true); schedule(); });
 $('liveEvery').addEventListener('change', ev => { try { localStorage.setItem('liveEvery2', ev.target.value); } catch (e) {} schedule(); });
