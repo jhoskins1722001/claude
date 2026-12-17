@@ -96,6 +96,30 @@ test('the ARV beats plain $/sq ft on neighbourhoods where the true value is know
   assert.ok(mean(errs) <= mean(plain) + 0.005, 'adjusted ARV should be at least as good as plain $/sq ft');
 });
 
+test('opening a different property always shows its own comps', async () => {
+  const lake = {addr: '433 Lakebow Ct, Lexington, KY 40515', beds: 3, baths: 2, sqft: 1704, compsFor: '433 Lakebow Ct, Lexington, KY 40515', autoFor: '433 lakebow ct, lexington, ky 40515',
+    comps: [{a: '333 Squires Rd, Lexington, KY', p: 329000, bd: 3, ba: 2, sf: 1757, d: '2026-07-01', st: 'Sold', src: 'rc', mi: .08}]};
+  // saved before the fixes: Lakebow's old listing comps stuck on Landing Dr
+  const landing = {addr: '4620 Landing Dr, Lexington, KY 40515', beds: 3, baths: 2, sqft: 1704, autoFor: '4620 landing dr, lexington, ky 40515',
+    comps: [{a: '333 Squires Rd, Lexington, KY', p: 335000, bd: 3, ba: 2, sf: 1757, d: '2026-07-01', st: 'Inactive', src: 'rc', mi: .08}]};
+  const p = await phone(browser, url, {store: {rcKey: 'k', reInputs2: lake, reDeals: [{id: 'a', name: 'Lakebow', tab: 'wholesale', v: lake}, {id: 'b', name: 'Landing', tab: 'wholesale', v: landing}]},
+    rentcast: {houses: {landing: {...LAKEBOW, formattedAddress: '4620 Landing Dr, Lexington, KY 40515', squareFootage: 1728, bathrooms: 2.5}}, sales: () => [sale('4600 Landing Dr', 3, 2.5, 1750, 360000, 120, 0.001), sale('1141 Ashford Ln', 3, 2.5, 1374, 288000, 240, 0.002), sale('4529 Cranbrook Ct', 3, 2, 1572, 325000, 240, 0.004)]}});
+  assert.equal(p.calls.length, 0, 'Lakebow already has its own recorded sales: nothing to look up');
+  await p.click('#reDeals li:nth-child(2) .dl-open'); await p.waitForTimeout(1200);
+  let x = await saved(p);
+  assert.equal(p.calls.length, 2, 'Landing Dr gets its own lookup');
+  assert.equal(x.sqft, 1728);
+  assert.deepEqual(x.comps.map(c => c.a.split(',')[0]).sort(), ['1141 Ashford Ln', '4529 Cranbrook Ct', '4600 Landing Dr']);
+  await p.click('#reDeals li:nth-child(2) .dl-open'); await p.waitForTimeout(800);   // back to Lakebow (list is newest first)
+  x = await saved(p);
+  assert.match(x.addr, /Lakebow/); assert.deepEqual(x.comps.map(c => c.a.split(',')[0]), ['333 Squires Rd']);
+  await p.click('#reDeals li:nth-child(2) .dl-open'); await p.waitForTimeout(800);   // and Landing again: saved, no new lookup
+  assert.equal(p.calls.length, 2);
+  assert.ok((await saved(p)).comps.some(c => /4600 Landing/.test(c.a)));
+  assert.deepEqual(p.errors, []);
+  await p.context().close();
+});
+
 test('analyze saves the house; it can be reopened and deleted', async () => {
   const p = await phone(browser, url, {store: {rcKey: 'k'}, rentcast: {houses: {lakebow: LAKEBOW, main: {...LAKEBOW, formattedAddress: '100 Main St, Lexington, KY 40515'}}, sales: () => AREA()}});
   await lookUp(p, '433 Lakebow Ct, Lexington, KY 40515');

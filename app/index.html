@@ -1795,6 +1795,24 @@ function reNewHouse() {
   const f = $('whForm'); if (f) ['beds', 'baths', 'sqft'].forEach(k => { const e = f.querySelector(`[data-k="${k}"]`); if (e) e.value = ''; });
   rcMsg = '';
 }
+/* A house's comps must be its own recorded sales. Houses saved before the fixes can hold another house's comps
+   or old listing comps: those are cleared and, with a RentCast key, looked up again for this house (once; the
+   result is saved with the house and cached, so going back to it costs nothing). */
+function compsOwn(x) {
+  const me = houseOf(x.addr); if (!me) return true;
+  const rc = (x.comps || []).filter(c => c.src === 'rc');
+  if (!rc.length) return true;
+  if (x.compsFor && houseOf(x.compsFor) !== me) return false;             // looked up for a different house
+  if (!x.compsFor) return false;                                          // saved before comps were tagged to their house
+  return rc.every(c => /sold/i.test(c.st || ''));                         // old listing ("Off market") comps
+}
+function compsCheck() {
+  const x = reIn;
+  if (compsOwn(x)) return;
+  x.comps = (x.comps || []).filter(c => c.src !== 'rc'); x.rcEst = x.rcLow = x.rcHigh = 0; x.autoFor = ''; x.compsFor = '';
+  if (reTab === 'wholesale' && rcKey && rcComplete(x.addr)) setTimeout(() => rcLookup(x.addr, false), 50);
+  else rcMsg = rcKey ? '' : '';
+}
 function rcKeyOf(a) { return String(a || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
 const rcComplete = a => /\b\d{5}(-\d{4})?\s*$/.test(a) || (a.match(/,/g) || []).length >= 2;
 function rcCacheGet(a) { try { return (JSON.parse(localStorage.getItem('rcCache') || '{}') || {})[rcKeyOf(a)] || null; } catch (e) { return null; } }
@@ -1854,7 +1872,7 @@ async function rcLookup(raw, force) {
   if (!rcKey || !addr || rcBusy) return;
   if (!force && x.autoFor === rcKeyOf(addr)) return;          // this lead already has its lookup
   if (!rcComplete(addr)) { if (force) { rcMsg = 'Enter the full address: Street, City, State, Zip.'; renderRE(true); } return; }
-  const cached = !force && rcCacheGet(addr);
+  let cached = !force && rcCacheGet(addr); if (cached && !(cached.d && cached.d.sold)) cached = null;
   if (cached) { rcMsg = rcResultMsg(rcApply(cached.d, addr), addr, true); reSave(); renderRE(true); return; }
   if (rcLeft() < 2) { rcMsg = RC_STOP(); renderRE(true); return; }
   if (!rcAllow(2)) return;
@@ -2037,12 +2055,13 @@ $('reDeals').addEventListener('click', e => {
   clearTimeout(dlT);
   if (reCur && reCur !== d.id && reDeals.some(x => x.id === reCur)) dlUpsert(null, true);  // keep the deal you are leaving
   reIn = reLoad(d.v); reTab = d.tab; try { localStorage.setItem('reTab', reTab); } catch (e) {}
-  dlSetCur(d.id); reSave();
+  dlSetCur(d.id); compsCheck(); reSave();
   if (location.hash !== '#realestate') location.hash = '#realestate'; else renderRE(true);
   window.scrollTo({top: 0, behavior: 'smooth'});
 });
 addEventListener('hashchange', applyRoute);
 clStart();
+if (!compsOwn(reIn)) { compsCheck(); reSave(); renderRE(true); }  // the open house's comps on launch
 
 /* ---------- charts ---------- */
 // Sparkline: scales with CSS, no JS on resize.
