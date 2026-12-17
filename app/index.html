@@ -516,6 +516,8 @@ footer{font-size:12px;line-height:1.5;opacity:.85}
 .wh-arv .wh-lab{display:block;font-weight:700;color:var(--mute);font-size:13px}
 .wh-arv .wh-big{display:block;font-size:40px;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:2px 0 4px}
 .wh-arv small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+body.re-site>footer{display:none}  /* the markets disclaimer and data date don't apply to deals */
+.wh-call{border-left:4px solid var(--line);text-align:center}.wh-call.up{border-left-color:var(--up)}.wh-call.warn{border-left-color:var(--gold)}.wh-call.down{border-left-color:var(--down)}.wh-call .wh-say{display:block;font-size:22px;margin-top:4px}
 .wh-grade{font-style:normal;font-size:11.5px;padding:2px 8px;border-radius:99px;margin-left:4px;background:rgb(127 127 127 / .15)}
 .wh-grade.up{color:var(--up)}.wh-grade.warn{color:var(--gold)}.wh-grade.down{color:var(--down)}
 .wh-note{margin:10px 0 0;text-align:center;font-size:14px}
@@ -529,7 +531,7 @@ footer{font-size:12px;line-height:1.5;opacity:.85}
 .wh-nums span{display:block;font-size:12.5px;color:var(--mute);font-weight:600}
 .wh-nums b{display:block;font-size:26px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .wh-say{margin:12px 0 0;text-align:center;font-weight:700;font-size:15px}
-.wh-say.up{color:var(--up)}.wh-say.down{color:var(--down)}
+.wh-say.up{color:var(--up)}.wh-say.down{color:var(--down)}.wh-say.warn{color:var(--gold)}
 .wh-warn{margin:10px 0 0;text-align:center;font-size:13px;color:var(--gold)}
 .wh-warn a,.wh-view{color:var(--ink);font-weight:700}
 </style>
@@ -697,7 +699,7 @@ footer{font-size:12px;line-height:1.5;opacity:.85}
       <div id="cloudBox" class="cl-box" hidden></div>
       <div class="re-saverow"><input id="reName" maxlength="40" placeholder="Name (defaults to address)" aria-label="Name"><button class="press rp" id="reSaveBtn" type="button">Save</button></div>
       <ul class="dl-list" id="reDeals"></ul>
-      <p class="small mute" id="dlFoot" style="margin:8px 0 0">Saved on this device. Figures are estimates, not investment advice.</p>
+      <p class="small mute" id="dlFoot" style="margin:8px 0 0">Saved on this device.</p>
     </div>
   </div>
 </section>
@@ -1261,9 +1263,24 @@ function whHeadHtml(W) {
       ${feat ? `<p class="mute small" style="margin:2px 0 0">${esc(feat)}${x.lsFor === x.addr.trim() && x.lsP ? ` · last sold ${esc(money(x.lsP))} ${esc(shortDate(x.lsD))}` : ''}</p>` : ''}
       ${x.addr ? `<p style="margin:8px 0 0"><a class="wh-view" href="${esc('https://www.zillow.com/homes/' + encodeURIComponent(x.addr.replace(/[#,]/g, ' ').trim().replace(/\s+/g, '-')) + '_rb/')}" target="_blank" rel="noopener">View on Zillow</a></p>` : ''}</div>`;
 }
+/* The call on the deal: offer, negotiate or pass, with the numbers behind it. */
+function whVerdict(W) {
+  const x = reIn, m = n => money(Math.round(n / 100) * 100), own = x.wArvOwn && x.wArv > 0, max = Math.max(0, W.offer);
+  if (!W.arv) return ['down', "Don't offer yet", 'There is no reliable ARV for this house, so there is no safe maximum. Get 3 strict comps or put in your own ARV.'];
+  if (!own && !W.confirmed) return ['warn', 'Check condition first', `Tap Renovated or Dated on the comps below. If the ARV holds, your max is ${m(max)}.`];
+  if (!x.wRep) return ['warn', 'Estimate repairs first', `Your max of ${m(max)} assumes $0 in repairs. Every $1 of repairs comes straight off it.`];
+  if (max <= 0) return ['down', 'Pass', `After repairs and your ${m(x.wFee || 0)} fee there is nothing left to offer at this ARV.`];
+  const open = Math.round(max * .9 / 1000) * 1000;
+  if (!x.wAsk) return ['up', `Offer up to ${m(max)}`, `Open around ${m(open)} and don't go above ${m(max)}. At ${m(max)} you assign it to a cash buyer for ${m(W.mao)} and keep ${m(x.wFee || 0)}.`];
+  const gap = x.wAsk - max;
+  if (gap <= 0) return ['up', 'Make the offer', `The seller's ${m(x.wAsk)} is ${m(-gap)} under your max. Lock it up at ${m(x.wAsk)} or less; at that price you keep about ${m((x.wFee || 0) - gap)} when you assign it at ${m(W.mao)}.`];
+  if (gap <= x.wAsk * .1) return ['warn', 'Negotiate', `You need ${m(gap)} off the seller's ${m(x.wAsk)} (${Math.round(gap / x.wAsk * 100)}%). Offer ${m(max)} and walk away above it.`];
+  return ['down', 'Pass', `The seller wants ${m(gap)} more than the deal supports (${Math.round(gap / x.wAsk * 100)}% over your ${m(max)} max). Pass unless the price comes down.`];
+}
 function whDashHtml(W) {
   const x = reIn, m = n => esc(money(n));
-  if (!W.arv) return `<div class="panel wh-verdict"><p class="wh-say down" style="margin:0">${W.need ? "No ARV yet: add this home's beds, baths and square feet." : !W.sold ? 'No ARV yet: look up the address or add sold comps.' : `No reliable ARV: only ${W.pass} sale${W.pass === 1 ? '' : 's'} nearby ${W.pass === 1 ? 'passes' : 'pass'} the strict comp rules (3 needed, or 2 you mark Renovated).`}</p>${W.sold && !W.need ? `<p class="mute small" style="margin:6px 0 0">Rules: ${esc(STRICT)}. Add sold comps you trust on the inputs page, or turn on "Use my own ARV".</p>` : ''}</div>`;
+  const V = whVerdict(W), vHtml = `<div class="panel wh-verdict wh-call ${V[0]}"><span class="wh-lab">The call</span><b class="wh-say ${V[0]}">${esc(V[1])}</b><p style="margin:6px 0 0">${esc(V[2])}</p></div>`;
+  if (!W.arv) return vHtml + `<div class="panel wh-verdict"><p class="wh-say down" style="margin:0">${W.need ? "No ARV yet: add this home's beds, baths and square feet." : !W.sold ? 'No ARV yet: look up the address or add sold comps.' : `No reliable ARV: only ${W.pass} sale${W.pass === 1 ? '' : 's'} nearby ${W.pass === 1 ? 'passes' : 'pass'} the strict comp rules (3 needed, or 2 you mark Renovated).`}</p>${W.sold && !W.need ? `<p class="mute small" style="margin:6px 0 0">Rules: ${esc(STRICT)}. Add sold comps you trust on the inputs page, or turn on "Use my own ARV".</p>` : ''}</div>`;
   const own = x.wArvOwn && x.wArv > 0;
   // how solid the ARV is: the model's tested error on this area's own sales, else how close the adjusted comps agree
   const av = [...W.adj.values()].sort((a, b) => a - b), lo = av[0], hi = av[av.length - 1];  // the comps' own adjusted prices
@@ -1271,8 +1288,7 @@ function whDashHtml(W) {
   const why = own ? 'Your own number' : [
     `${W.use.length} sold comp${W.use.length === 1 ? '' : 's'}, adjusted to this house`,
     W.confirmed ? 'all marked Renovated' : 'condition not checked', `comp grade ${W.grade} (${W.score}/100)`].filter(Boolean).join(' · ');
-  const ask = x.wAsk ? W.offer - x.wAsk : null;
-  return `<div class="panel wh-verdict wh-arv">
+  return vHtml + `<div class="panel wh-verdict wh-arv">
       <span class="wh-lab">ARV${grade ? ` <em class="wh-grade ${grade[1]}">${grade[0]}</em>` : ''}</span>
       <b class="wh-big">${m(W.arv)}</b>
       <small>${esc(why)}</small>
@@ -1284,7 +1300,6 @@ function whDashHtml(W) {
       <div class="wh-row"><div><span>Cash buyer price</span><small>${W.full ? 'Most a flipper can pay and still make their profit' : `What a cash buyer pays: ARV × ${x.wRule}% − repairs`}</small></div><b>${m(W.mao)}</b></div>
       ${W.full ? `<ul class="pp-list re-ledger wh-full">${[['ARV', W.arv], ['− Repairs', x.wRep || 0], [`− Holding (${x.wHoldMo || 0} mo × ${money(W.full.holdPm)})`, W.full.hold], [`− Selling costs (${x.wSellPct || 0}%)`, W.full.sell], [`− Buyer's profit (${x.wProfPct || 0}%)`, W.full.prof], [`− Buying costs (${x.wBuyPct || 0}% of price)`, W.full.buy], ['= Cash buyer price', W.mao]].map(([l, v], i, a) => `<li class="${i === a.length - 1 ? 'tot' : ''}"><span>${esc(l)}</span><b>${m(v)}</b></li>`).join('')}</ul>
         <p class="mute small" style="margin:6px 0 0">The 70% rule would say ${m(W.arv * .7 - (x.wRep || 0))}.</p>` : ''}
-      ${ask === null ? '' : `<p class="wh-note">Seller is asking ${m(x.wAsk)}: ${ask >= 0 ? `${m(ask)} under your max` : `${m(-ask)} above your max`}.</p>`}
       ${!x.wRep ? `<p class="wh-warn">Repairs are $0, so the max offer is the most it could be. <a href="#realestate">Add repairs</a></p>` : ''}</div>`;
 }
 function whBotHtml(W) {
@@ -1602,6 +1617,11 @@ function dlFix(d) {  // older saves were just {name, v}
 reDeals.forEach(dlFix);
 let reCur = ''; try { reCur = localStorage.getItem('reCur') || ''; } catch (e) {}
 const dlSetCur = id => { reCur = id || ''; try { localStorage.setItem('reCur', reCur); } catch (e) {} };
+function dlResnap() {  // recompute each saved wholesale house's list numbers with the current comp rules
+  const keepIn = reIn, keepTab = reTab;
+  try { for (const d of reDeals) { if (d.tab !== 'wholesale' || !d.v) continue; reIn = reLoad(JSON.parse(JSON.stringify(d.v))); reTab = 'wholesale'; d.s = Object.assign({}, d.s || {}, dlSnap()); } }
+  catch (e) {} finally { reIn = keepIn; reTab = keepTab; }
+}
 function dlSnap() {  // the headline numbers, kept with the deal so the list can show them
   if (reTab === 'wholesale') { const W = wCalc(); return {arv: Math.round(W.arv || 0), offer: Math.round(W.offer || 0), ask: reIn.wAsk || 0, comps: W.use.length}; }
   const R = reCalc(reIn); return {price: reIn.price || 0, cf: Math.round(R.cf || 0), rent: reIn.rent || 0};
@@ -1670,7 +1690,7 @@ async function clSync() {  // two-way: newest copy of each house wins; houses on
     if (up.length) { const {error: e2} = await sb.from('deals').upsert(up.map(clRow), {onConflict: 'owner,id'}); if (e2) throw e2; up.forEach(d => { delete d.dirty; d.sy = 1; }); }
     clState = 'ok'; clMsg = '';
   } catch (e) { clState = 'err'; clMsg = "Couldn't reach your account right now; houses are kept on this phone and will sync later."; }
-  clBusy = false; reSave(); renderDeals(); clRender();
+  clBusy = false; dlResnap(); reSave(); renderDeals(); clRender();
 }
 function clRender() {
   const box = $('cloudBox'); if (!box) return;
@@ -1678,11 +1698,11 @@ function clRender() {
   box.hidden = false;
   const foot = $('dlFoot');
   if (clUser) {
-    if (foot) foot.textContent = 'Saved to your account and this device. Figures are estimates, not investment advice.';
+    if (foot) foot.textContent = 'Saved to your account and this device.';
     box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b class="${clState === 'err' ? 'bad' : 'ok'}">${clState === 'sync' ? 'Syncing…' : clState === 'err' ? 'Not synced' : 'Synced ✓'}</b> <span class="mute">${esc(clUser.email || '')}</span></span><button class="linkbtn" type="button" id="clOut">Sign out</button></div>${clMsg ? `<p class="small ${clState === 'err' ? 'bad' : 'mute'}" style="margin:6px 0 0">${esc(clMsg)}</p>` : ''}`;
     return;
   }
-  if (foot) foot.textContent = 'Saved on this device only. Figures are estimates, not investment advice.';
+  if (foot) foot.textContent = 'Saved on this device only.';
   box.innerHTML = `<b>Sign in once</b> <span class="mute">and your houses and RentCast key are on every device. You stay signed in.</span>
        <div class="cl-row"><input id="clMail" type="email" inputmode="email" autocomplete="username" placeholder="you@email.com" aria-label="Email"></div>
        <div class="cl-row"><input id="clPass" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password"><button class="press rp" type="button" id="clIn">Sign in</button></div>
@@ -1844,6 +1864,7 @@ function reNewHouse() {
   if (!was || !now || was === now) return;
   x.comps = []; x.rcEst = x.rcLow = x.rcHigh = 0; x.autoFor = ''; x.compsFor = '';
   x.beds = x.baths = x.sqft = 0; x.year = 0; x.lsP = 0; x.lsD = ''; x.lsHist = []; x.lsFor = '';
+  x.wArv = 0; x.wArvOwn = 0; x.wAsk = 0; x.wRep = 0;  // these belong to the last house, never this one
   if (typeof reCur !== 'undefined' && reCur) { try { localStorage.setItem('reCur', ''); } catch (e) {} reCur = ''; }  // a different house is a new saved entry
   const f = $('whForm'); if (f) ['beds', 'baths', 'sqft'].forEach(k => { const e = f.querySelector(`[data-k="${k}"]`); if (e) e.value = ''; });
   rcMsg = '';
@@ -2121,6 +2142,7 @@ $('reDeals').addEventListener('click', e => {
   window.scrollTo({top: 0, behavior: 'smooth'});
 });
 addEventListener('hashchange', applyRoute);
+dlResnap(); renderDeals();
 clStart();
 if (!compsOwn(reIn)) { compsCheck(); reSave(); renderRE(true); }  // the open house's comps on launch
 

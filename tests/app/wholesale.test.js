@@ -84,8 +84,24 @@ test('strict comps: no ARV from loose or off-market sales; 2 renovated comps con
   // the report lists the sales that pass, with Renovated / Dated right there
   for (const n of [1, 2]) { await p.click(`#whBot li:has-text("${n} Match Ct") [data-v="r"]`); await p.waitForTimeout(300); }
   assert.match(await p.textContent('#whDash'), /Confirmed/);
+  assert.match(await p.textContent('#whDash .wh-call'), /The call/, 'every report ends in a call: offer, negotiate or pass');
   const arv = Number((await p.textContent('#whDash .wh-big')).replace(/\D/g, ''));
   assert.ok(arv > 310000 && arv < 345000, `ARV ${arv} comes from the two renovated matches`);
+  assert.deepEqual(p.errors, []);
+  await p.context().close();
+});
+
+test('the saved list never shows a leftover ARV; a new address starts clean', async () => {
+  // an older save whose list said $193,000 although it had no comps of its own (a number left over from another house)
+  const stale = {id: 'a1', name: '4620 Landing Dr', tab: 'wholesale', s: {arv: 193000, offer: 105100}, v: {addr: '4620 Landing Dr, Lexington, KY 40515', wArv: 193000, wArvOwn: 0, beds: 3, baths: 2.5, sqft: 1728}};
+  const p = await phone(browser, url, {store: {rcKey: 'k', reDeals: [stale]}, rentcast: {houses: {lakebow: LAKEBOW}, sales: () => AREA()}});
+  assert.doesNotMatch(await p.textContent('#reDeals'), /193,000/, 'list numbers are recomputed with the current comp rules');
+  await p.fill('#whForm [data-k="wArv"]', '1').catch(() => {});  // not shown unless "own ARV" is on
+  await p.evaluate(() => { const el = document.querySelector('#whForm [data-k="wAsk"]'); if (el) { el.value = '250000'; el.dispatchEvent(new Event('input', {bubbles: true})); } });
+  await lookUp(p, '433 Lakebow Ct, Lexington, KY 40515');
+  await p.fill(ADDR, '9 Other St, Lexington, KY 40515'); await p.waitForTimeout(300);
+  const x = await saved(p);
+  assert.deepEqual([x.wArv, x.wArvOwn, x.wAsk], [0, 0, 0], 'asking price and ARV belong to the last house, not the new one');
   assert.deepEqual(p.errors, []);
   await p.context().close();
 });
