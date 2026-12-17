@@ -66,7 +66,7 @@ test("a new address never keeps the last house's comps or size", async () => {
   await p.context().close();
 });
 
-test('strict comps: no ARV from loose or off-market sales; 2 renovated comps confirm it', async () => {
+test('comps: strict first, widened (and labelled) when too few, never off-market; 2 renovated confirm it', async () => {
   const area = [
     sale('1 Match Ct', 3, 2, 1700, 320000, 90, 0.002), sale('2 Match Ct', 3, 2, 1750, 330000, 150, 0.003),
     sale('3 Four Bed Rd', 4, 2, 1720, 360000, 60, 0.002),        // wrong bed count
@@ -77,10 +77,14 @@ test('strict comps: no ARV from loose or off-market sales; 2 renovated comps con
   const p = await phone(browser, url, {store: {rcKey: 'k'}, rentcast: {houses: {lakebow: LAKEBOW}, sales: () => area}});
   await lookUp(p, '433 Lakebow Ct, Lexington, KY 40515');
   await p.click('#whFinish'); await p.waitForTimeout(500);
-  assert.equal(await p.$('#whDash .wh-big'), null, 'only 2 sales pass, so no ARV at all');
-  assert.match(await p.textContent('#whDash'), /No reliable ARV: only 2 sales/);
+  // only 2 strict comps, so the search widens (to 18 months here) and says so, instead of refusing
+  assert.ok(await p.$('#whDash .wh-big'), 'always a number');
+  assert.match(await p.textContent('#whBot'), /Widened search/);
+  assert.match(await p.textContent('#whDash .wh-call'), /Offer up to|Make the offer|Negotiate|Pass/, 'always an offer-or-pass call');
+  assert.match(await p.textContent('#whDash .wh-call'), /widened search/, 'with the widening named in the call');
   const comps = await p.textContent('#whComps');
-  for (const why of [/4 bd \(needs 3\)/, /size \(max ±15%\)/, /Sold 16 mo ago \(max 12\)/, /Not a market price/]) assert.match(comps, why);
+  for (const why of [/4 bd \(needs 3\)/, /size \(max ±20%\)/, /Not a market price/]) assert.match(comps, why);
+  assert.doesNotMatch(await p.textContent('#whBot'), /Builder Ln|Four Bed|Big Rd/, 'wrong beds, far off size and non-market prices are never used');
   // the report lists the sales that pass, with Renovated / Dated right there
   for (const n of [1, 2]) { await p.click(`#whBot li:has-text("${n} Match Ct") [data-v="r"]`); await p.waitForTimeout(300); }
   assert.match(await p.textContent('#whDash'), /Confirmed/);
@@ -110,7 +114,7 @@ test('the report maps the lead and its top 3 graded comps, with Map, Satellite a
   const p = await phone(browser, url, {store: {rcKey: 'k'}, rentcast: {houses: {lakebow: LAKEBOW}, sales: () => AREA()}});
   await lookUp(p, '433 Lakebow Ct, Lexington, KY 40515');
   await p.click('#whFinish'); await p.waitForTimeout(1200);
-  assert.match(await p.textContent('#whMapBox'), /lead and top 3 comps/);
+  assert.match(await p.textContent('#whMapBox'), /this house and its top 3 comps/);
   assert.equal(await p.$$eval('#whMapEl .mk-lead', l => l.length), 1, 'a pin for the house');
   assert.deepEqual(await p.$$eval('#whMapEl .mk:not(.mk-lead) b', l => l.map(b => b.textContent)), ['1', '2', '3'], 'three numbered comp pins');
   assert.deepEqual(await p.$$eval('#whMapBox [data-ml]', l => l.map(x => x.textContent.trim())), ['Map', 'Satellite', 'Terrain']);
