@@ -23,7 +23,7 @@
 <style>html,body{margin:0}:root{padding:env(safe-area-inset-top,0) 0 0}img{max-width:100%}[hidden]{display:none!important}</style>
 <meta name="sb-url" content="https://akjwyoxadvxrhhhuqofc.supabase.co">
 <meta name="sb-key" content="sb_publishable_-efpTSWGaUW3RrwmvaK1dA_4pCbWcEM">
-<meta name="build" content="20261217153315">
+<meta name="build" content="20261217154628">
 </head>
 <body>
 <title>Olympus Markets</title>
@@ -996,11 +996,13 @@ function applyRoute() {
   if (!mine) return;  // the Claude-hosted copy has no build stamp
   let last = 0;
   const check = async () => {
-    if (Date.now() - last < 60000) return; last = Date.now();
+    if (Date.now() - last < 30000) return; last = Date.now();
     try {
       const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'});
       const v = r.ok ? (await r.json()).v : '';
+      const a = document.activeElement, typing = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
       if (!v || v <= mine || document.querySelector('.sheet.open')) return;
+      if (typing) { last = 0; return; }  // never reload under your fingers: try again on the next tick
       let tried = ''; try { tried = sessionStorage.getItem('reloadedFor') || ''; } catch (e) {}
       if (tried === v) return;  // already reloaded once for this build: never loop
       try { sessionStorage.setItem('reloadedFor', v); } catch (e) {}
@@ -1009,7 +1011,7 @@ function applyRoute() {
   };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
   window.addEventListener('pageshow', check);
-  setInterval(() => { if (document.visibilityState === 'visible') check(); }, 10 * 60000);
+  setInterval(() => { if (document.visibilityState === 'visible') check(); }, 2 * 60000);
 })();
 
 /* version line in Settings, and a one-tap way to load the newest build */
@@ -1354,11 +1356,14 @@ let whMap = null, whMapKey = '', whMapGen = 0, leafletP = null;
 function leafletLoad() {
   if (window.L && window.L.map) return Promise.resolve(window.L);
   if (leafletP) return leafletP;
-  return leafletP = new Promise(res => {
-    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(css);
-    const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
-    sc.onload = () => res(window.L && window.L.map ? window.L : null); sc.onerror = () => { leafletP = null; res(null); }; document.head.appendChild(sc);
+  // Leaflet's own published files (leaflet.js / leaflet.css), from unpkg first and cdnjs if that fails
+  const SRC = ['https://unpkg.com/leaflet@1.9.4/dist/', 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/'];
+  const one = base => new Promise(ok => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = base + 'leaflet.css'; document.head.appendChild(css);
+    const sc = document.createElement('script'); sc.src = base + 'leaflet.js';
+    sc.onload = () => ok(window.L && window.L.map ? window.L : null); sc.onerror = () => { css.remove(); sc.remove(); ok(null); }; document.head.appendChild(sc);
   });
+  return leafletP = (async () => { for (const b of SRC) { const L = await one(b); if (L) return L; } leafletP = null; return null; })();
 }
 async function whGeocode(addr) {  // older saves have no pin for the house: find it once from the address
   try {
