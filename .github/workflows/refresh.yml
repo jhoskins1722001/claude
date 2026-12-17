@@ -56,7 +56,14 @@ jobs:
           mkdir -p data/snapshot
           cp site/data/runs.json data/snapshot/runs.json 2>/dev/null || true
           cp site/data/reports.json data/snapshot/reports.json 2>/dev/null || true
-          python -m stockbot snapshot
+          # tickers people added in the app (Supabase watch_requests): scanned with the default list
+          EXTRA=$(curl -s -m 10 "$SUPABASE_URL/rest/v1/watch_requests?select=ticker&order=at.desc&limit=30" -H "apikey: $SUPABASE_ANON_KEY" | python3 -c 'import json,re,sys
+          try: rows = json.load(sys.stdin)
+          except Exception: rows = []
+          ok = [r["ticker"] for r in rows if isinstance(rows, list) and isinstance(r, dict) and re.fullmatch(r"[A-Z0-9][A-Z0-9.^=-]{0,11}", str(r.get("ticker", "")))]
+          print(",".join(ok))' || true)
+          echo "extra tickers: ${EXTRA:-none}"
+          python -m stockbot snapshot --extra "$EXTRA"
           SITE_URL=https://jhoskins1722001.github.io/claude python scripts/build_site.py
 
       # Real-money mirror (stockbot/broker.py): copies the Claude account into Alpaca. Does nothing unless
