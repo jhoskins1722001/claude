@@ -49,8 +49,8 @@ jobs:
         env:
           # Cloud saves for the deal analyzer: the Supabase project URL and its public anon key
           # (published in the page by design; row level security keeps each user's rows private).
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL || vars.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || vars.SUPABASE_ANON_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || vars.SUPABASE_URL || 'https://akjwyoxadvxrhhhuqofc.supabase.co' }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || vars.SUPABASE_ANON_KEY || 'sb_publishable_-efpTSWGaUW3RrwmvaK1dA_4pCbWcEM' }}
         run: |
           pip install -q -r requirements.txt
           mkdir -p data/snapshot
