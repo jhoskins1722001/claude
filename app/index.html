@@ -1589,7 +1589,7 @@ function clLoad() {
   return new Promise(res => {
     const go = () => { try { sb = window.supabase.createClient(CL.url, CL.key, {auth: {persistSession: true, autoRefreshToken: true, storageKey: 'olympus-auth'}}); } catch (e) { sb = null; } res(sb); };
     if (window.supabase && window.supabase.createClient) return go();
-    const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
+    const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js';
     sc.onload = go; sc.onerror = () => res(null); document.head.appendChild(sc);
   });
 }
