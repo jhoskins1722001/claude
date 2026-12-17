@@ -21,7 +21,9 @@
 <meta name="apple-mobile-web-app-title" content="Olympus">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>html,body{margin:0}:root{padding:env(safe-area-inset-top,0) 0 0}img{max-width:100%}[hidden]{display:none!important}</style>
-<meta name="build" content="20261217141322">
+<meta name="sb-url" content="https://akjwyoxadvxrhhhuqofc.supabase.co">
+<meta name="sb-key" content="sb_publishable_-efpTSWGaUW3RrwmvaK1dA_4pCbWcEM">
+<meta name="build" content="20261217142709">
 </head>
 <body>
 <title>Olympus Markets</title>
@@ -1614,7 +1616,7 @@ function clLoad() {
   return new Promise(res => {
     const go = () => { try { sb = window.supabase.createClient(CL.url, CL.key, {auth: {persistSession: true, autoRefreshToken: true, storageKey: 'olympus-auth'}}); } catch (e) { sb = null; } res(sb); };
     if (window.supabase && window.supabase.createClient) return go();
-    const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
+    const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js';
     sc.onload = go; sc.onerror = () => res(null); document.head.appendChild(sc);
   });
 }
