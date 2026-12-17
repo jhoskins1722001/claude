@@ -106,6 +106,29 @@ test('the saved list never shows a leftover ARV; a new address starts clean', as
   await p.context().close();
 });
 
+test('the report maps the lead and its top 3 graded comps, with Map, Satellite and Terrain', async () => {
+  const p = await phone(browser, url, {store: {rcKey: 'k'}, rentcast: {houses: {lakebow: LAKEBOW}, sales: () => AREA()}});
+  await lookUp(p, '433 Lakebow Ct, Lexington, KY 40515');
+  await p.click('#whFinish'); await p.waitForTimeout(1200);
+  assert.match(await p.textContent('#whMapBox'), /lead and top 3 comps/);
+  assert.equal(await p.$$eval('#whMapEl .mk-lead', l => l.length), 1, 'a pin for the house');
+  assert.deepEqual(await p.$$eval('#whMapEl .mk:not(.mk-lead) b', l => l.map(b => b.textContent)), ['1', '2', '3'], 'three numbered comp pins');
+  assert.deepEqual(await p.$$eval('#whMapBox [data-ml]', l => l.map(x => x.textContent.trim())), ['Map', 'Satellite', 'Terrain']);
+  assert.ok(await p.$('#whMapEl .leaflet-control-zoom-in'), 'zoom buttons (and pinch to zoom)');
+  await p.click('#whMapBox [data-ml="Satellite"]'); await p.waitForTimeout(200);
+  assert.equal(await p.getAttribute('#whMapBox [data-ml="Satellite"]', 'aria-pressed'), 'true');
+  assert.equal(await p.evaluate(() => localStorage.getItem('mapLayer')), 'Satellite', 'the chosen view is remembered');
+  await p.click('#whMapEl .mk:not(.mk-lead)'); await p.waitForTimeout(300);
+  assert.match(await p.textContent('#whMapEl .leaflet-popup-content'), /grade [ABCD] \(\d+\/100\)[\s\S]*Sold \$/);
+  // a Renovated tag survives a reload
+  await p.click('#whBot li:nth-child(1) [data-v="r"]'); await p.waitForTimeout(300);
+  await p.reload(); await p.waitForTimeout(1200);
+  await p.evaluate(() => { location.hash = '#realestate/wholesale'; }); await p.waitForTimeout(800);
+  assert.equal(await p.$$eval('#whBot [data-v="r"][aria-pressed="true"]', l => l.length), 1, 'the Renovated tag is still there after a reload');
+  assert.deepEqual(p.errors, []);
+  await p.context().close();
+});
+
 test('the ARV beats plain $/sq ft on neighbourhoods where the true value is known', async () => {
   // truth: $40k + $110/sq ft + $4k a bed + $9k a bath, -0.4% a month back in time, ±5% noise
   const truth = (sf, bd, ba, age) => (40000 + 110 * sf + 4000 * bd + 9000 * ba) * (1 - .004 * age / 30.4);

@@ -25,6 +25,6 @@ jobs:
           python -m pytest -q tests
       - name: Deal analyzer tests (fake RentCast and Supabase, no keys used)
         run: |
-          npm install --no-save --no-package-lock playwright@1.49.1
+          npm install --no-save --no-package-lock playwright@1.49.1 leaflet@1.9.4
           npx playwright install --with-deps chromium
           node --test tests/app/wholesale.test.js

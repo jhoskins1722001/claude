@@ -518,6 +518,12 @@ footer{font-size:12px;line-height:1.5;opacity:.85}
 .wh-arv small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
 body.re-site>footer{display:none}  /* the markets disclaimer and data date don't apply to deals */
 .wh-call{border-left:4px solid var(--line);text-align:center}.wh-call.up{border-left-color:var(--up)}.wh-call.warn{border-left-color:var(--gold)}.wh-call.down{border-left-color:var(--down)}.wh-call .wh-say{display:block;font-size:22px;margin-top:4px}
+.wh-maptabs{display:flex;gap:6px;margin-top:10px}.wh-maptabs button{flex:1;min-height:36px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:600}.wh-maptabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.wh-map{height:340px;border-radius:12px;overflow:hidden;margin-top:10px;background:#1b1f27}
+.wh-map .leaflet-control-layers{font-size:13px;line-height:1.6}.wh-map .leaflet-popup-content{font-size:13px;line-height:1.45;margin:10px 12px}
+.mk{display:grid;place-items:center;width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 1px 4px rgb(0 0 0 / .5);font:800 12px/1 system-ui,sans-serif;color:#111}
+.mk b{transform:rotate(45deg)}.mk-lead{background:#f5c542;width:36px;height:36px}.mk-A,.mk-B{background:#3ecf8e}.mk-C{background:#f5c542}.mk-D{background:#ef6461;color:#fff}
+.wh-leg{display:flex;flex-wrap:wrap;gap:4px 12px;margin:8px 0 0;font-size:12.5px;color:var(--mute)}.wh-leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .wh-grade{font-style:normal;font-size:11.5px;padding:2px 8px;border-radius:99px;margin-left:4px;background:rgb(127 127 127 / .15)}
 .wh-grade.up{color:var(--up)}.wh-grade.warn{color:var(--gold)}.wh-grade.down{color:var(--down)}
 .wh-note{margin:10px 0 0;text-align:center;font-size:14px}
@@ -693,7 +699,7 @@ body.re-site>footer{display:none}  /* the markets disclaimer and data date don't
       <div id="whReport" class="re-report" hidden><div class="row re-nav"><a class="re-back" href="#realestate">‹ Edit inputs</a></div>
         <div id="whHead"></div>
         <div id="whDash"></div>
-        <div id="whBot"></div></div></div>
+        <div id="whMapBox"></div><div id="whBot"></div></div></div>
     <div class="panel re-save" style="margin-top:14px" id="dealsPanel">
       <h2 class="re-h" style="margin:0 0 10px">Saved houses</h2>
       <div id="cloudBox" class="cl-box" hidden></div>
@@ -1013,7 +1019,7 @@ const RE_DEF = {
   cash: 0, down: 20, rate: 7.21, term: 30, points: 0,
   rent: 0, incOn: 0, u1: 0, u2: 0, u3: 0, u4: 0, oinc: 0, rg: 2,
   tax: 0, taxPer: 'yr', ins: 0, insPer: 'yr', rep: 5, capex: 5, vac: 5, mgmt: 0, elec: 0, gas: 0, water: 0, hoa: 0, garb: 0, oexp: 0, eg: 2, sell: 6,
-  wArv: 0, wArvOwn: 0, wRep: 0, wRule: 70, wFee: 10000, wAsk: 0, wFull: 0, wHoldMo: 4, wHoldPm: 0, wBuyPct: 2, wSellPct: 8, wProfPct: 15, compMode: 'close', comps: [], rcEst: 0, rcLow: 0, rcHigh: 0, lsP: 0, lsD: '', lsHist: [], lsFor: '', autoFor: '', compsFor: '',
+  wArv: 0, wArvOwn: 0, wRep: 0, wRule: 70, wFee: 10000, wAsk: 0, wFull: 0, wHoldMo: 4, wHoldPm: 0, wBuyPct: 2, wSellPct: 8, wProfPct: 15, compMode: 'close', comps: [], rcEst: 0, rcLow: 0, rcHigh: 0, lsP: 0, lsD: '', lsHist: [], lsFor: '', autoFor: '', compsFor: '', la: 0, lo: 0,
 };
 const RE_TEXT = new Set(['addr', 'compsFor', 'notes', 'photo', 'taxPer', 'insPer', 'compMode', 'lsD', 'lsFor', 'autoFor']);
 let reIn = JSON.parse(JSON.stringify(RE_DEF)), reDeals = [], reTab = 'rental';
@@ -1023,7 +1029,7 @@ const reStd = o => Object.assign(o, {wRule: ruleClamp(o.wRule), points: 0, incOn
 function reLoad(v) {
   const o = JSON.parse(JSON.stringify(RE_DEF));
   if (v && typeof v === 'object') Object.keys(RE_DEF).forEach(k => {
-    if (k === 'comps') { if (Array.isArray(v.comps)) o.comps = v.comps.filter(c => c && typeof c === 'object').slice(0, 40).map(c => ({a: String(c.a || '').slice(0, 80), bd: +c.bd || 0, ba: +c.ba || 0, sf: +c.sf || 0, p: +c.p || 0, d: String(c.d || '').slice(0, 10), mi: +c.mi || 0, st: String(c.st || '').slice(0, 12), pt: String(c.pt || '').slice(0, 24), src: c.src === 'rc' ? 'rc' : '', ls: +c.ls || 0, lsd: String(c.lsd || '').slice(0, 10), lsn: c.lsn ? 1 : 0})); }
+    if (k === 'comps') { if (Array.isArray(v.comps)) o.comps = v.comps.filter(c => c && typeof c === 'object').slice(0, 60).map(c => ({a: String(c.a || '').slice(0, 80), yr: +c.yr || 0, la: +c.la || 0, lo: +c.lo || 0, cond: c.cond === 'r' || c.cond === 'd' ? c.cond : '', bd: +c.bd || 0, ba: +c.ba || 0, sf: +c.sf || 0, p: +c.p || 0, d: String(c.d || '').slice(0, 10), mi: +c.mi || 0, st: String(c.st || '').slice(0, 12), pt: String(c.pt || '').slice(0, 24), src: c.src === 'rc' ? 'rc' : '', ls: +c.ls || 0, lsd: String(c.lsd || '').slice(0, 10), lsn: c.lsn ? 1 : 0})); }
     else if (k === 'lsHist') { if (Array.isArray(v.lsHist)) o.lsHist = v.lsHist.filter(h => Array.isArray(h) && typeof h[0] === 'string' && Number.isFinite(+h[1])).slice(0, 12).map(h => [h[0].slice(0, 10), +h[1]]); }
     else if (RE_TEXT.has(k)) { if (typeof v[k] === 'string') o[k] = v[k].slice(0, k === 'photo' ? 400000 : 400); }
     else if (Number.isFinite(+v[k])) o[k] = +v[k];
@@ -1314,6 +1320,75 @@ function whBotHtml(W) {
 function whRenderReport() {
   const W = wCalc();
   $('whHead').innerHTML = whHeadHtml(W); $('whDash').innerHTML = whDashHtml(W); $('whBot').innerHTML = whBotHtml(W);
+  whMapRender(W);
+}
+/* ---------- map: the lead and its top 3 graded comps (Leaflet; Map, Satellite or Terrain; pinch to zoom) ---------- */
+let whMap = null, whMapKey = '', whMapGen = 0, leafletP = null;
+function leafletLoad() {
+  if (window.L && window.L.map) return Promise.resolve(window.L);
+  if (leafletP) return leafletP;
+  return leafletP = new Promise(res => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(css);
+    const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
+    sc.onload = () => res(window.L && window.L.map ? window.L : null); sc.onerror = () => { leafletP = null; res(null); }; document.head.appendChild(sc);
+  });
+}
+async function whGeocode(addr) {  // older saves have no pin for the house: find it once from the address
+  try {
+    const r = await fetch('https://photon.komoot.io/api/?' + new URLSearchParams({q: addr, limit: '1', lang: 'en'})), d = await r.json(), f = d && d.features && d.features[0];
+    return f && f.geometry ? {la: f.geometry.coordinates[1], lo: f.geometry.coordinates[0]} : null;
+  } catch (e) { return null; }
+}
+function whTop3(W) {  // the 3 best-graded comps behind the ARV (or, with no ARV yet, the best that pass the rules)
+  return (W.use.length ? W.use : W.passList).slice().sort((p, q) => compScore(q).t - compScore(p).t).slice(0, 3);
+}
+function whMapTabs(name) { document.querySelectorAll('#whMapBox [data-ml]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ml === name))); }
+$('whMapBox').addEventListener('click', e => {  // Map / Satellite / Terrain
+  const b = e.target.closest && e.target.closest('[data-ml]'); if (!b || !whMap || !whMap._bases) return;
+  const B = whMap._bases; Object.values(B).forEach(l => { if (whMap.hasLayer(l)) whMap.removeLayer(l); }); B[b.dataset.ml].addTo(whMap);
+  whMapTabs(b.dataset.ml); try { localStorage.setItem('mapLayer', b.dataset.ml); } catch (er) {}
+});
+async function whMapRender(W) {
+  const box = $('whMapBox'), x = reIn, gen = ++whMapGen; if (!box) return;
+  const top = whTop3(W).filter(c => c.la && c.lo);
+  if (!x.addr.trim() || (!top.length && !x.la)) { box.innerHTML = ''; if (whMap) { whMap.remove(); whMap = null; } whMapKey = ''; return; }
+  if (!x.la) { const g = await whGeocode(x.addr); if (gen !== whMapGen) return; if (g && !x.la) { x.la = g.la; x.lo = g.lo; reSave(); } }
+  const key = JSON.stringify([x.la, x.lo, top.map(c => [c.a, compScore(c).t, c.p])]);
+  if (key === whMapKey && (!whMap || box.contains(whMap.getContainer())) && box.querySelector('#whMapEl')) { if (!whMap) return; setTimeout(() => whMap && whMap.invalidateSize(), 150); return; }
+  whMapKey = key; if (whMap) { whMap.remove(); whMap = null; }
+  box.innerHTML = `<div class="panel" style="margin-top:14px"><h2 class="re-h">Map · lead and top ${top.length} comp${top.length === 1 ? '' : 's'}</h2>
+    <div class="wh-maptabs" role="group" aria-label="Map view">${['Map', 'Satellite', 'Terrain'].map(n => `<button type="button" data-ml="${n}" aria-pressed="false">${n}</button>`).join('')}</div>
+    <div id="whMapEl" class="wh-map" role="region" aria-label="Map of the lead and its top comps"></div>
+    <p class="wh-leg"><span><i style="background:#f5c542"></i>This house ★</span><span><i style="background:#3ecf8e"></i>Comp graded A or B</span><span><i style="background:#f5c542"></i>C</span><span><i style="background:#ef6461"></i>D</span><span>Tap a pin for details · pinch to zoom</span></p></div>`;
+  const L = await leafletLoad();
+  if (gen !== whMapGen && whMapKey !== key) return;  // a newer, different render took over while the library loaded
+  if (whMap || !$('whMapEl') || $('whMapEl')._leaflet_id) return;
+  if (!L) { const el = $('whMapEl'); if (el) el.outerHTML = '<p class="small mute" style="margin:8px 0 0">The map could not load. Check your connection.</p>'; whMapKey = ''; return; }
+  const m = n => esc(money(Math.round(n / 100) * 100)), facts = o => [o.bd && o.bd + ' bd', o.ba && o.ba + ' ba', o.sf && o.sf.toLocaleString() + ' sq ft'].filter(Boolean).join(' · ');
+  const street = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap contributors'});
+  const sat = L.layerGroup([
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom: 19, attribution: 'Imagery © Esri, Maxar, Earthstar Geographics'}),
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {maxZoom: 19})]);
+  const terrain = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {maxZoom: 17, attribution: '© OpenStreetMap contributors, SRTM · © OpenTopoMap (CC-BY-SA)'});
+  const bases = {Map: street, Satellite: sat, Terrain: terrain};
+  let pick = 'Map'; try { const v = localStorage.getItem('mapLayer'); if (bases[v]) pick = v; } catch (e) {}
+  whMap = L.map('whMapEl', {zoomControl: true, scrollWheelZoom: false, layers: [bases[pick]]});
+  whMap._bases = bases; whMapTabs(pick);
+  const pts = [];
+  if (x.la) {
+    const me = {bd: x.beds, ba: x.baths, sf: x.sqft};
+    L.marker([x.la, x.lo], {icon: L.divIcon({className: '', html: '<div class="mk mk-lead"><b>★</b></div>', iconSize: [36, 36], iconAnchor: [18, 36], popupAnchor: [0, -34]}), zIndexOffset: 1000, title: 'This house'})
+      .bindPopup(`<b>${esc(x.addr.split(',')[0])}</b><br>The lead${facts(me) ? '<br>' + esc(facts(me)) : ''}${W.arv ? `<br>ARV <b>${m(W.arv)}</b>` : ''}`).addTo(whMap);
+    pts.push([x.la, x.lo]);
+  }
+  top.forEach((c, i) => {
+    const S = compScore(c), aj = W.adj.get(c);
+    L.marker([c.la, c.lo], {icon: L.divIcon({className: '', html: `<div class="mk mk-${S.g}"><b>${i + 1}</b></div>`, iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28]}), title: `${i + 1}. ${c.a}`})
+      .bindPopup(`<b>${i + 1}. ${esc(String(c.a).split(',')[0])}</b> · grade <b>${S.g}</b> (${S.t}/100)<br>Sold <b>${m(c.p)}</b>${c.d ? ' · ' + esc(shortDate(c.d)) : ''}<br>${esc([facts(c), c.mi ? c.mi + ' mi away' : ''].filter(Boolean).join(' · '))}${aj ? `<br>Adjusted to this house: <b>${m(aj)}</b>` : ''}${c.cond === 'r' ? '<br>Marked Renovated' : ''}`).addTo(whMap);
+    pts.push([c.la, c.lo]);
+  });
+  if (pts.length > 1) whMap.fitBounds(pts, {padding: [40, 40], maxZoom: 17}); else whMap.setView(pts[0], 16);
+  setTimeout(() => whMap && whMap.invalidateSize(), 200);
 }
 $('whReport').addEventListener('input', onSlide);
 $('whBot').addEventListener('click', e => {  // Renovated / Dated on the report
@@ -1864,7 +1939,7 @@ function reNewHouse() {
   if (!was || !now || was === now) return;
   x.comps = []; x.rcEst = x.rcLow = x.rcHigh = 0; x.autoFor = ''; x.compsFor = '';
   x.beds = x.baths = x.sqft = 0; x.year = 0; x.lsP = 0; x.lsD = ''; x.lsHist = []; x.lsFor = '';
-  x.wArv = 0; x.wArvOwn = 0; x.wAsk = 0; x.wRep = 0;  // these belong to the last house, never this one
+  x.wArv = 0; x.wArvOwn = 0; x.wAsk = 0; x.wRep = 0; x.la = x.lo = 0;  // these belong to the last house, never this one
   if (typeof reCur !== 'undefined' && reCur) { try { localStorage.setItem('reCur', ''); } catch (e) {} reCur = ''; }  // a different house is a new saved entry
   const f = $('whForm'); if (f) ['beds', 'baths', 'sqft'].forEach(k => { const e = f.querySelector(`[data-k="${k}"]`); if (e) e.value = ''; });
   rcMsg = '';
@@ -1900,7 +1975,7 @@ function rcCachePut(a, d) {
 function rcSlim(d) {  // keep only what the app uses
   const sp = d.subjectProperty || {}, pick = (o, ks) => Object.fromEntries(ks.filter(k => o[k] != null).map(k => [k, o[k]]));
   return {price: d.price, priceRangeLow: d.priceRangeLow, priceRangeHigh: d.priceRangeHigh,
-    subjectProperty: pick(sp, ['formattedAddress', 'addressLine1', 'bedrooms', 'bathrooms', 'squareFootage', 'yearBuilt', 'lastSalePrice', 'lastSaleDate']),
+    subjectProperty: pick(sp, ['latitude', 'longitude', 'formattedAddress', 'addressLine1', 'bedrooms', 'bathrooms', 'squareFootage', 'yearBuilt', 'lastSalePrice', 'lastSaleDate']),
     comparables: (Array.isArray(d.comparables) ? d.comparables : []).slice(0, 25).map(c => pick(c || {}, ['formattedAddress', 'addressLine1', 'propertyType', 'bedrooms', 'bathrooms', 'squareFootage', 'price', 'removedDate', 'lastSeenDate', 'listedDate', 'distance', 'status']))};
 }
 // Did RentCast find this exact house (same house number and street)? If not, it valued some other spot nearby.
@@ -1925,12 +2000,13 @@ function rcSoldSlim(sp, recs) {  // keep, from the whole search area, the 60 nea
   const a = comps.filter(close).slice(0, 60), b = comps.filter(r => !close(r) && like(r)).slice(0, 30), c = comps.filter(r => !like(r)).slice(0, 10);
   comps.length = 0; comps.push(...[...a, ...b, ...c].sort((p, q) => p.distance - q.distance));
   const priced = recs.filter(r => r && +r.lastSalePrice > 0).length;
-  return {sold: 1, raw: recs.length, priced, subjectProperty: pick(sp, ['formattedAddress', 'addressLine1', 'bedrooms', 'bathrooms', 'squareFootage', 'yearBuilt', 'lastSalePrice', 'lastSaleDate']), comparables: comps};
+  return {sold: 1, raw: recs.length, priced, subjectProperty: pick(sp, ['latitude', 'longitude', 'formattedAddress', 'addressLine1', 'bedrooms', 'bathrooms', 'squareFootage', 'yearBuilt', 'lastSalePrice', 'lastSaleDate']), comparables: comps};
 }
 function rcApply(d, addr) {
   const x = reIn, sp = d.subjectProperty || {}, same = rcFoundSame(sp, addr), got = [];
   if (same) [['bedrooms', 'beds', 'bd'], ['bathrooms', 'baths', 'ba'], ['squareFootage', 'sqft', 'sq ft'], ['yearBuilt', 'year', 'built']].forEach(([a, b, l]) => {
     if (+sp[a] > 0) { x[b] = +sp[a]; got.push(b === 'sqft' ? (+sp[a]).toLocaleString() + ' ' + l : b === 'year' ? l + ' ' + sp[a] : sp[a] + ' ' + l); } });
+  if (same && +sp.latitude) { x.la = +sp.latitude; x.lo = +sp.longitude; }
   x.rcEst = same ? +d.price || 0 : 0; x.rcLow = same ? +d.priceRangeLow || 0 : 0; x.rcHigh = same ? +d.priceRangeHigh || 0 : 0;
   const found = (d.comparables || []).filter(c => c && +c.price > 0).map(c => ({
     a: String(c.formattedAddress || c.addressLine1 || '').slice(0, 80), bd: +c.bedrooms || 0, ba: +c.bathrooms || 0, sf: +c.squareFootage || 0, p: +c.price,

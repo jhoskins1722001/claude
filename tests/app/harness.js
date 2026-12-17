@@ -68,6 +68,14 @@ const FAKE_SUPABASE = `window.supabase = {createClient() {
       signOut: async () => (localStorage.removeItem('olympus-auth'), {error: null})}};
 }};`;
 
+const TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkqH9cDwAEjQHDcXgjvQAAAABJRU5ErkJggg==', 'base64');
+function leafletFile(name) {  // leaflet.min.js / leaflet.min.css -> the package's leaflet.js / leaflet.css
+  const want = name.replace('.min', '');
+  const dirs = [process.env.LEAFLET_DIR]; try { dirs.push(require('node:path').dirname(require.resolve('leaflet/dist/leaflet.js'))); } catch (e) {}
+  for (const d of dirs) if (d && fs.existsSync(`${d}/${want}`)) return `${d}/${want}`;
+  return null;
+}
+
 async function launch() { return chromium.launch(); }
 
 // A phone with the deal analyzer open on the wholesale tab. `store` seeds localStorage once.
@@ -77,6 +85,12 @@ async function phone(browser, url, {store = {}, cloud = null, rentcast = null} =
     localStorage.setItem('site', 're'); localStorage.setItem('reTab', 'wholesale');
     for (const [k, v] of Object.entries(s)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } } catch (e) {} }, store);
   await ctx.route('https://photon.komoot.io/**', r => r.fulfill({status: 200, contentType: 'application/json', body: '{"features":[]}'}));
+  // the map library from node_modules (or LEAFLET_DIR) and blank map tiles, so tests never touch the internet
+  await ctx.route('https://cdnjs.cloudflare.com/ajax/libs/leaflet/**', r => {
+    const f = r.request().url().split('/').pop(), file = leafletFile(f);
+    return file ? r.fulfill({status: 200, contentType: f.endsWith('.css') ? 'text/css' : 'text/javascript', body: fs.readFileSync(file)}) : r.fulfill({status: 404, body: ''});
+  });
+  await ctx.route(/tile\.openstreetmap\.org|arcgisonline\.com|opentopomap\.org/, r => r.fulfill({status: 200, contentType: 'image/png', body: TILE}));
   await ctx.route('https://cdn.jsdelivr.net/npm/@supabase/**', r => r.fulfill({status: 200, contentType: 'text/javascript', body: FAKE_SUPABASE}));
   if (cloud) await ctx.exposeFunction('__cloud', (op, arg) => {
     if (op === 'select') return cloud.rows.slice();
