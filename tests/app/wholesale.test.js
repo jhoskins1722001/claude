@@ -137,19 +137,22 @@ test('analyze saves the house; it can be reopened and deleted', async () => {
   await p.context().close();
 });
 
-test('cloud saves: sign in with a code, sync both ways, deletes follow you', async () => {
-  const cloud = {rows: []};
-  const p1 = await phone(browser, url, {cloud, store: {reDeals: [{name: '433 Lakebow Ct', v: {addr: '433 Lakebow Ct, Lexington, KY 40515'}}, {name: '100 Main St', v: {addr: '100 Main St, Lexington, KY'}}]}});
-  await p1.fill('#clMail', 'me@example.com'); await p1.click('#clSend'); await p1.waitForTimeout(200);
-  await p1.fill('#clCode', '000000'); await p1.click('#clVerify'); await p1.waitForTimeout(200);
-  assert.match(await p1.textContent('#cloudBox'), /didn’t work/);
-  await p1.fill('#clCode', '123456'); await p1.click('#clVerify'); await p1.waitForTimeout(600);
+test('cloud saves: sign in once with a password, houses and the RentCast key follow you, deletes too', async () => {
+  const cloud = {rows: [], meta: {}};
+  const signIn = async (p, pw = 'secret1') => { await p.fill('#clMail', 'me@example.com'); await p.fill('#clPass', pw); await p.click('#clIn'); await p.waitForTimeout(600); };
+  const p1 = await phone(browser, url, {cloud, store: {rcKey: 'phoneOneRentcastKey123', reDeals: [{name: '433 Lakebow Ct', v: {addr: '433 Lakebow Ct, Lexington, KY 40515'}}, {name: '100 Main St', v: {addr: '100 Main St, Lexington, KY'}}]}});
+  await signIn(p1, 'wrong12');
+  assert.match(await p1.textContent('#cloudBox'), /Wrong email or password/);
+  await signIn(p1);
   assert.match(await p1.textContent('#cloudBox'), /Synced/);
   assert.equal(cloud.rows.length, 2, 'houses already on the phone are uploaded');
+  assert.equal(cloud.meta.rc_key, 'phoneOneRentcastKey123', 'the RentCast key is kept in the account');
   const p2 = await phone(browser, url, {cloud});
-  await p2.fill('#clMail', 'me@example.com'); await p2.click('#clSend'); await p2.waitForTimeout(200);
-  await p2.fill('#clCode', '123456'); await p2.click('#clVerify'); await p2.waitForTimeout(600);
-  assert.equal(await p2.$$eval('#reDeals li .dl-open', l => l.length), 2, 'a second phone gets them');
+  await signIn(p2);
+  assert.equal(await p2.$$eval('#reDeals li .dl-open', l => l.length), 2, 'a second phone gets the houses');
+  assert.equal(await p2.evaluate(() => localStorage.getItem('rcKey')), 'phoneOneRentcastKey123', 'and the RentCast key, without typing it');
+  await p2.reload(); await p2.waitForTimeout(900);
+  assert.match(await p2.textContent('#cloudBox'), /Synced/, 'still signed in after a reload or update');
   await p2.click('#reDeals li:last-child .dl-x'); await p2.waitForTimeout(400);
   assert.equal(cloud.rows.length, 1);
   await p1.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p1.waitForTimeout(600);

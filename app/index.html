@@ -791,7 +791,7 @@ footer{font-size:12px;line-height:1.5;opacity:.85}
       <button class="ghost press" id="recheckTier" type="button" style="margin-top:8px" hidden>I upgraded. Check my plan again</button>
     </div>
     <div class="setrow"><span>API keys<small id="keyStat">RentCast · not set</small></span><button class="ghost press" type="button" id="keyBtn" aria-expanded="false" aria-controls="keyPane">Edit</button></div>
-    <div id="keyPane" hidden style="padding:0 0 12px"><div class="re-saverow"><input id="rcKeyIn" type="password" autocomplete="off" placeholder="RentCast API key" aria-label="RentCast API key"><button class="press rp" type="button" id="rcKeySave">Save</button></div><p class="mute small" id="keyMsg" style="margin:6px 0 0">Kept on this device only. <button type="button" class="linkbtn" id="rcKeyDel" hidden>Remove key</button></p>
+    <div id="keyPane" hidden style="padding:0 0 12px"><div class="re-saverow"><input id="rcKeyIn" type="password" autocomplete="off" placeholder="RentCast API key" aria-label="RentCast API key"><button class="press rp" type="button" id="rcKeySave">Save</button></div><p class="mute small" id="keyMsg" style="margin:6px 0 0">Kept on this device, and in your account when signed in. <button type="button" class="linkbtn" id="rcKeyDel" hidden>Remove key</button></p>
       <div class="rc-lim"><label>Stop at<input id="rcLimIn" inputmode="numeric" aria-label="Stop after this many lookups"></label><label>Used so far<input id="rcUsedIn" inputmode="numeric" aria-label="Lookups used this period"></label><label>Resets on day<input id="rcDayIn" inputmode="numeric" aria-label="Day of the month the allowance resets"></label><button class="ghost press" type="button" id="rcLimSave">Save</button></div>
       <p class="mute small" style="margin:6px 0 0">The app stops all RentCast lookups at this number. Every lookup counts, even a failed one. Lookups made on another phone or computer aren't counted here, so match "Used so far" to your RentCast dashboard (API → Usage) and keep a small buffer.</p></div>
     <div class="setrow"><span>App version<small id="verStat">–</small></span><button class="ghost press" type="button" id="verBtn">Check for update</button></div>
@@ -1578,9 +1578,11 @@ function dlUpsert(name, quiet) {  // save the open inputs: updates the open deal
 /* ---------- cloud saves (Supabase): every saved house is kept in your account, on any device ----------
    The project address and public key are put into the page when the site is built (GitHub secrets
    SUPABASE_URL and SUPABASE_ANON_KEY). Each signed-in person can only read and change their own rows
-   (row level security on the deals table). The RentCast key never leaves this device. */
+   (row level security on the deals table). Sign-in is email + password, once per device: the session
+   stays until Sign out. The RentCast key rides along in the account (user metadata, private to that
+   user), so a new device only needs the sign-in. */
 const CL = {url: (document.querySelector('meta[name=sb-url]') || {}).content || '', key: (document.querySelector('meta[name=sb-key]') || {}).content || ''};
-let sb = null, clUser = null, clState = '', clMsg = '', clEmail = '', clBusy = false;
+let sb = null, clUser = null, clState = '', clMsg = '', clBusy = false;
 let clDel = []; try { clDel = JSON.parse(localStorage.getItem('clDel') || '[]') || []; } catch (e) {}
 const clSaveDel = () => { try { localStorage.setItem('clDel', JSON.stringify(clDel.slice(-200))); } catch (e) {} };
 function clLoad() {
@@ -1636,28 +1638,24 @@ function clRender() {
     return;
   }
   if (foot) foot.textContent = 'Saved on this device only. Figures are estimates, not investment advice.';
-  box.innerHTML = clEmail
-    ? `<b>Enter the 6-digit code</b> <span class="mute">sent to ${esc(clEmail)}</span>
-       <div class="cl-row"><input id="clCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456" aria-label="Sign-in code"><button class="press rp" type="button" id="clVerify">Sign in</button></div>
-       <p class="small mute" style="margin:6px 0 0"><button class="linkbtn" type="button" id="clBack">Use a different email</button></p>${clMsg ? `<p class="small bad" style="margin:6px 0 0">${esc(clMsg)}</p>` : ''}`
-    : `<b>Save to your account</b> <span class="mute">so your houses are on every device and survive reinstalls.</span>
-       <div class="cl-row"><input id="clMail" type="email" inputmode="email" autocomplete="email" placeholder="you@email.com" aria-label="Email"><button class="press rp" type="button" id="clSend">Send code</button></div>${clMsg ? `<p class="small bad" style="margin:6px 0 0">${esc(clMsg)}</p>` : ''}`;
+  box.innerHTML = `<b>Sign in once</b> <span class="mute">and your houses and RentCast key are on every device. You stay signed in.</span>
+       <div class="cl-row"><input id="clMail" type="email" inputmode="email" autocomplete="username" placeholder="you@email.com" aria-label="Email"></div>
+       <div class="cl-row"><input id="clPass" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password"><button class="press rp" type="button" id="clIn">Sign in</button></div>
+       <p class="small mute" style="margin:6px 0 0">First time? <button class="linkbtn" type="button" id="clNew">Create account</button> with that email and password.</p>${clMsg ? `<p class="small ${clState === 'info' ? 'mute' : 'bad'}" style="margin:6px 0 0">${esc(clMsg)}</p>` : ''}`;
 }
 $('dealsPanel').addEventListener('click', async e => {
   const t = e.target; if (!t.id || !/^cl/.test(t.id)) return;
-  if (t.id === 'clSend') {
-    const em = ($('clMail').value || '').trim(); if (!/^\S+@\S+\.\S+$/.test(em)) { clMsg = 'Enter your email address.'; clRender(); return; }
-    t.disabled = true; t.textContent = 'Sending…'; await clLoad();
-    if (!sb) { clMsg = "Couldn't load the sign-in. Check your connection."; clRender(); return; }
-    const {error} = await sb.auth.signInWithOtp({email: em, options: {shouldCreateUser: true}});
-    clMsg = error ? (error.message || 'Could not send the code.') : ''; if (!error) clEmail = em; clRender();
-  } else if (t.id === 'clVerify') {
-    const code = ($('clCode').value || '').replace(/\D/g, ''); if (code.length < 6) { clMsg = 'Enter the code from the email.'; clRender(); return; }
-    t.disabled = true; t.textContent = 'Signing in…';
-    const {data, error} = await sb.auth.verifyOtp({email: clEmail, token: code, type: 'email'});
-    if (error || !data || !data.user) { clMsg = 'That code didn’t work. Check it, or send a new one.'; clRender(); return; }
-    clUser = data.user; clEmail = ''; clMsg = ''; clRender(); clSync();
-  } else if (t.id === 'clBack') { clEmail = ''; clMsg = ''; clRender(); }
+  if (t.id === 'clIn' || t.id === 'clNew') {
+    const em = ($('clMail').value || '').trim(), pw = $('clPass').value || '';
+    if (!/^\S+@\S+\.\S+$/.test(em)) { clState = ''; clMsg = 'Enter your email address.'; clRender(); return; }
+    if (pw.length < 6) { clState = ''; clMsg = 'Passwords are at least 6 characters.'; clRender(); return; }
+    t.disabled = true; await clLoad();
+    if (!sb) { clState = ''; clMsg = "Couldn't load the sign-in. Check your connection."; clRender(); return; }
+    const {data, error} = t.id === 'clIn' ? await sb.auth.signInWithPassword({email: em, password: pw}) : await sb.auth.signUp({email: em, password: pw});
+    if (error) { clState = ''; clMsg = t.id === 'clIn' ? 'Wrong email or password. New here? Tap Create account.' : (/registered|exists/i.test(error.message || '') ? 'That email already has an account. Tap Sign in.' : (error.message || 'Could not create the account.')); clRender(); return; }
+    if (!data || !data.session) { clState = 'info'; clMsg = 'Account made. Open the confirmation email once, then come back and tap Sign in.'; clRender(); return; }
+    clUser = data.session.user; clState = ''; clMsg = ''; clRender(); clSync(); clKeySync();
+  }
   else if (t.id === 'clOut') { if (sb) await sb.auth.signOut(); clUser = null; clState = ''; clRender(); }
 });
 async function clStart() {
@@ -1667,9 +1665,19 @@ async function clStart() {
   if (!has) return;  // never signed in on this device: don't load anything until asked
   await clLoad(); if (!sb) return;
   const {data} = await sb.auth.getSession(); clUser = data && data.session ? data.session.user : null;
-  clRender(); if (clUser) clSync();
+  clRender(); if (clUser) { clSync(); clKeySync(); }
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && clUser) clSync(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && clUser) { clSync(); clKeySync(); } });
+// RentCast key in the account: whatever the account holds wins ('' means it was removed); an account without one gets this device's key
+async function clKeySync() {
+  if (!sb || !clUser) return;
+  try {
+    const {data} = await sb.auth.getUser(); const meta = (data && data.user && data.user.user_metadata) || {};
+    if (typeof meta.rc_key === 'string') { if (meta.rc_key !== rcKey) { rcKey = meta.rc_key; try { rcKey ? localStorage.setItem('rcKey', rcKey) : localStorage.removeItem('rcKey'); } catch (e) {} rcMsg = ''; keyStat(); reUpdate(); } }
+    else if (rcKey) await sb.auth.updateUser({data: {rc_key: rcKey}});
+  } catch (e) {}
+}
+const clKeyPush = () => { if (sb && clUser) sb.auth.updateUser({data: {rc_key: rcKey}}).catch(() => {}); };
 
 let dlT = 0;
 function dlAutosave() {  // edits to an open saved deal are kept without pressing Save
@@ -1995,9 +2003,9 @@ $('rcKeySave').addEventListener('click', () => {
   const v = ($('rcKeyIn').value || '').trim();
   if (!/^[A-Za-z0-9_-]{16,128}$/.test(v)) { keyStat('That does not look like a RentCast key. '); return; }
   rcKey = v; rcMsg = ''; $('rcKeyIn').value = ''; try { localStorage.setItem('rcKey', v); } catch (er) {}
-  keyStat('Saved. '); reUpdate();
+  keyStat('Saved. '); reUpdate(); clKeyPush();
 });
-$('rcKeyDel').addEventListener('click', () => { rcKey = ''; rcMsg = ''; try { localStorage.removeItem('rcKey'); } catch (er) {} keyStat('Removed. '); reUpdate(); });
+$('rcKeyDel').addEventListener('click', () => { rcKey = ''; rcMsg = ''; try { localStorage.removeItem('rcKey'); } catch (er) {} keyStat('Removed. '); reUpdate(); clKeyPush(); });
 keyStat();
 
 /* Listing links (free, open in a new tab) and last-sale lookups (RentCast property records, 1 lookup each). */

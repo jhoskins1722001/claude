@@ -60,8 +60,10 @@ const FAKE_SUPABASE = `window.supabase = {createClient() {
       upsert: rows => window.__cloud('upsert', JSON.stringify([].concat(rows))).then(() => ({error: null})),
       delete: () => ({eq: (k, v) => window.__cloud('delete', v).then(() => ({error: null}))})}; return api; },
     auth: {
-      signInWithOtp: async () => ({error: null}),
-      verifyOtp: async ({token}) => token === '123456' ? (localStorage.setItem('olympus-auth', '1'), {data: {user}, error: null}) : {data: {}, error: {message: 'bad'}},
+      signInWithPassword: async ({password}) => password === 'secret1' ? (localStorage.setItem('olympus-auth', '1'), {data: {session: {user}}, error: null}) : {data: {}, error: {message: 'Invalid login credentials'}},
+      signUp: async () => (localStorage.setItem('olympus-auth', '1'), {data: {session: {user}}, error: null}),
+      getUser: async () => ({data: {user: Object.assign({}, user, {user_metadata: window.__meta ? await window.__meta('get') : {}})}}),
+      updateUser: async ({data}) => (window.__meta && await window.__meta('set', JSON.stringify(data)), {error: null}),
       getSession: async () => ({data: {session: localStorage.getItem('olympus-auth') ? {user} : null}}),
       signOut: async () => (localStorage.removeItem('olympus-auth'), {error: null})}};
 }};`;
@@ -81,6 +83,7 @@ async function phone(browser, url, {store = {}, cloud = null, rentcast = null} =
     if (op === 'upsert') { for (const r of JSON.parse(arg)) { cloud.rows = cloud.rows.filter(x => x.id !== r.id); cloud.rows.push(r); } return true; }
     if (op === 'delete') { cloud.rows = cloud.rows.filter(x => x.id !== arg); return true; }
   });
+  if (cloud) await ctx.exposeFunction('__meta', (op, arg) => { cloud.meta = cloud.meta || {}; if (op === 'set') Object.assign(cloud.meta, JSON.parse(arg)); return Object.assign({}, cloud.meta); });
   const calls = rentcast ? await fakeRentcast(ctx, rentcast) : [];
   const page = await ctx.newPage(); page.errors = [];
   page.on('pageerror', e => page.errors.push(e.message)); page.on('dialog', d => d.accept());
