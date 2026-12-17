@@ -69,8 +69,7 @@ const FAKE_SUPABASE = `window.supabase = {createClient() {
 }};`;
 
 const TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkqH9cDwAEjQHDcXgjvQAAAABJRU5ErkJggg==', 'base64');
-function leafletFile(name) {  // leaflet.min.js / leaflet.min.css -> the package's leaflet.js / leaflet.css
-  const want = name.replace('.min', '');
+function leafletFile(want) {  // leaflet.js / leaflet.css from the installed package
   const dirs = [process.env.LEAFLET_DIR]; try { dirs.push(require('node:path').dirname(require.resolve('leaflet/dist/leaflet.js'))); } catch (e) {}
   for (const d of dirs) if (d && fs.existsSync(`${d}/${want}`)) return `${d}/${want}`;
   return null;
@@ -86,7 +85,7 @@ async function phone(browser, url, {store = {}, cloud = null, rentcast = null} =
     for (const [k, v] of Object.entries(s)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } } catch (e) {} }, store);
   await ctx.route('https://photon.komoot.io/**', r => r.fulfill({status: 200, contentType: 'application/json', body: '{"features":[]}'}));
   // the map library from node_modules (or LEAFLET_DIR) and blank map tiles, so tests never touch the internet
-  await ctx.route('https://cdnjs.cloudflare.com/ajax/libs/leaflet/**', r => {
+  await ctx.route(/https:\/\/(unpkg\.com\/leaflet@1\.9\.4\/dist|cdnjs\.cloudflare\.com\/ajax\/libs\/leaflet\/1\.9\.4)\/leaflet\.(js|css)$/, r => {
     const f = r.request().url().split('/').pop(), file = leafletFile(f);
     return file ? r.fulfill({status: 200, contentType: f.endsWith('.css') ? 'text/css' : 'text/javascript', body: fs.readFileSync(file)}) : r.fulfill({status: 404, body: ''});
   });

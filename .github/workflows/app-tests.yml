@@ -6,6 +6,10 @@ on:
     branches: [claude/serene-mccarthy-yvn0aa]
     paths: ["app/**", "scripts/build_site.py", "stockbot/**", "tests/**", ".github/workflows/app-tests.yml"]
 
+permissions:
+  contents: read
+  actions: write   # to start the site build as soon as the tests pass
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -28,3 +32,8 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.49.1 leaflet@1.9.4
           npx playwright install --with-deps chromium
           node --test tests/app/wholesale.test.js
+      - name: Publish now (don't wait for the next market-data refresh)
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST repos/${{ github.repository }}/actions/workflows/refresh.yml/dispatches -f ref=main
