@@ -21,7 +21,7 @@
 <meta name="apple-mobile-web-app-title" content="Olympus">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>html,body{margin:0}:root{padding:env(safe-area-inset-top,0) 0 0}img{max-width:100%}[hidden]{display:none!important}</style>
-<meta name="build" content="20261216231539">
+<meta name="build" content="20261217141322">
 </head>
 <body>
 <title>Olympus Markets</title>
@@ -1391,7 +1391,8 @@ function solve(A, b) {  // Gaussian elimination, A is n×n
 function arvFit(pool) {
   const mp = median(pool.map(c => c.p)) || 0, mppsf = median(pool.filter(c => c.sf > 0).map(c => c.p / c.sf)) || 0;
   const D = {sf: .5 * mppsf, bd: .015 * mp, ba: .025 * mp, mo: .003 * mp, yr: .001 * mp};
-  const L = {sf: [.25 * mppsf, .9 * mppsf], bd: [0, .04 * mp], ba: [0, .05 * mp], mo: [-.005 * mp, .012 * mp], yr: [0, .004 * mp]};
+  // limits from real markets: an extra sq ft is worth well under the average $/sq ft, and prices rarely move more than ~7% a year
+  const L = {sf: [.25 * mppsf, .75 * mppsf], bd: [0, .04 * mp], ba: [0, .05 * mp], mo: [-.004 * mp, .006 * mp], yr: [0, .004 * mp]};
   const rows = pool.filter(c => c.sf > 0 && c.bd > 0 && c.ba > 0);
   if (rows.length < 10 || !mp) return {k: D, fitted: false, mp, mppsf};
   const useYr = rows.filter(c => c.yr > 0).length >= rows.length * .8, R = useYr ? rows.filter(c => c.yr > 0) : rows;
@@ -1805,7 +1806,7 @@ async function rcGet(path, params, signal) {
   return {r, d};
 }
 /* Two RentCast requests per lead: the property record (beds, baths, size, location), then every recorded sale
-   within 1.5 miles over 2 years, with real sale prices. It runs once when a full address is entered, is saved on this
+   within 1 mile over 2 years (3 miles if too few similar homes sold), with real sale prices. It runs once when a full address is entered, is saved on this
    device, and is never repeated for the same address unless you ask. */
 /* The comps, value and beds/baths/size belong to one house. When the address turns into a different house
    (another house number or street), they are cleared at once, so a new lead never borrows the last lead's comps. */
@@ -1818,6 +1819,24 @@ function reNewHouse() {
   if (typeof reCur !== 'undefined' && reCur) { try { localStorage.setItem('reCur', ''); } catch (e) {} reCur = ''; }  // a different house is a new saved entry
   const f = $('whForm'); if (f) ['beds', 'baths', 'sqft'].forEach(k => { const e = f.querySelector(`[data-k="${k}"]`); if (e) e.value = ''; });
   rcMsg = '';
+}
+/* A house's comps must be its own recorded sales. Houses saved before the fixes can hold another house's comps
+   or old listing comps: those are cleared and, with a RentCast key, looked up again for this house (once; the
+   result is saved with the house and cached, so going back to it costs nothing). */
+function compsOwn(x) {
+  const me = houseOf(x.addr); if (!me) return true;
+  const rc = (x.comps || []).filter(c => c.src === 'rc');
+  if (!rc.length) return true;
+  if (x.compsFor && houseOf(x.compsFor) !== me) return false;             // looked up for a different house
+  if (!x.compsFor) return false;                                          // saved before comps were tagged to their house
+  return rc.every(c => /sold/i.test(c.st || ''));                         // old listing ("Off market") comps
+}
+function compsCheck() {
+  const x = reIn;
+  if (compsOwn(x)) return;
+  x.comps = (x.comps || []).filter(c => c.src !== 'rc'); x.rcEst = x.rcLow = x.rcHigh = 0; x.autoFor = ''; x.compsFor = '';
+  if (reTab === 'wholesale' && rcKey && rcComplete(x.addr)) setTimeout(() => rcLookup(x.addr, false), 50);
+  else rcMsg = rcKey ? '' : '';
 }
 function rcKeyOf(a) { return String(a || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
 const rcComplete = a => /\b\d{5}(-\d{4})?\s*$/.test(a) || (a.match(/,/g) || []).length >= 2;
@@ -1878,7 +1897,7 @@ async function rcLookup(raw, force) {
   if (!rcKey || !addr || rcBusy) return;
   if (!force && x.autoFor === rcKeyOf(addr)) return;          // this lead already has its lookup
   if (!rcComplete(addr)) { if (force) { rcMsg = 'Enter the full address: Street, City, State, Zip.'; renderRE(true); } return; }
-  const cached = !force && rcCacheGet(addr);
+  let cached = !force && rcCacheGet(addr); if (cached && !(cached.d && cached.d.sold)) cached = null;
   if (cached) { rcMsg = rcResultMsg(rcApply(cached.d, addr), addr, true); reSave(); renderRE(true); return; }
   if (rcLeft() < 2) { rcMsg = RC_STOP(); renderRE(true); return; }
   if (!rcAllow(2)) return;
@@ -1896,8 +1915,15 @@ async function rcLookup(raw, force) {
       // wrong or missing house: stop before spending the second lookup
       rcMsg = rcResultMsg({same: false, sa: sp ? sp.formattedAddress || sp.addressLine1 || '' : ''}, addr, false);
     } else {
-      // request 2: every recorded sale within 1.5 miles in the last 2 years (real sale prices from public records)
-      const B = await rcGet('properties', {latitude: sp.latitude, longitude: sp.longitude, radius: 1.5, saleDateRange: 730, limit: 500}, ctl.signal);
+      // request 2: every recorded sale within 1 mile in the last 2 years (real sale prices from public records).
+      // RentCast returns at most 500 records; within 1 mile that is nearly always all of them (a 1.5-mile search
+      // in Lexington hit the cap and silently dropped some of the closest sales).
+      const area = r => rcGet('properties', {latitude: sp.latitude, longitude: sp.longitude, radius: r, saleDateRange: 730, limit: 500}, ctl.signal);
+      let B = await area(1);
+      // only when fewer than 3 similar homes sold within a mile: look further out (1 more lookup)
+      const similar = recs => recs.filter(r => r && +r.lastSalePrice >= 25000 && +r.squareFootage > 0 && +sp.squareFootage > 0
+        && Math.abs(r.squareFootage - sp.squareFootage) / sp.squareFootage <= .25 && (!sp.bedrooms || !r.bedrooms || Math.abs(r.bedrooms - sp.bedrooms) <= 1)).length;
+      if (B.r.ok && Array.isArray(B.d) && similar(B.d) < 3 && rcLeft() >= 1) { const W = await area(3); if (W.r.ok && Array.isArray(W.d)) B = W; }
       if (!B.r.ok) rcMsg = fail(B.r, B.d);
       else { const keep = rcSoldSlim(sp, Array.isArray(B.d) ? B.d : []); rcCachePut(addr, keep); rcMsg = rcResultMsg(rcApply(keep, addr), addr, false); }
     }
@@ -2054,12 +2080,13 @@ $('reDeals').addEventListener('click', e => {
   clearTimeout(dlT);
   if (reCur && reCur !== d.id && reDeals.some(x => x.id === reCur)) dlUpsert(null, true);  // keep the deal you are leaving
   reIn = reLoad(d.v); reTab = d.tab; try { localStorage.setItem('reTab', reTab); } catch (e) {}
-  dlSetCur(d.id); reSave();
+  dlSetCur(d.id); compsCheck(); reSave();
   if (location.hash !== '#realestate') location.hash = '#realestate'; else renderRE(true);
   window.scrollTo({top: 0, behavior: 'smooth'});
 });
 addEventListener('hashchange', applyRoute);
 clStart();
+if (!compsOwn(reIn)) { compsCheck(); reSave(); renderRE(true); }  // the open house's comps on launch
 
 /* ---------- charts ---------- */
 // Sparkline: scales with CSS, no JS on resize.
