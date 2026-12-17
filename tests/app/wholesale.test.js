@@ -34,6 +34,15 @@ test('a lookup uses recorded sales only: 2 requests, real sale prices, junk filt
   await p.context().close();
 });
 
+test('a 1-mile search first; 3 miles only when fewer than 3 similar homes sold nearby', async () => {
+  const p = await phone(browser, url, {store: {rcKey: 'k'}, rentcast: {houses: {lakebow: LAKEBOW}, sales: n => n === 1 ? [sale('1 Big House Rd', 5, 4, 4200, 900000, 60, 0.002)] : AREA()}});
+  await lookUp(p, '433 Lakebow Ct, Lexington, KY 40515');
+  assert.equal(p.calls.length, 3, 'house, 1-mile search, then the wider search');
+  assert.match(p.calls[1], /radius=1&/); assert.match(p.calls[2], /radius=3&/);
+  assert.ok((await saved(p)).comps.some(c => /Squires/.test(c.a)), 'comps come from the wider search');
+  await p.context().close();
+});
+
 test('a misspelled address stops after 1 request and fills nothing', async () => {
   const p = await phone(browser, url, {store: {rcKey: 'k'}, rentcast: {houses: {lakebowl: {...LAKEBOW, formattedAddress: '3151 Raven Creek Dr, Lexington, KY 40515'}}}});
   await lookUp(p, '433 Lakebowl Ct, Lexington, KY 40515');
