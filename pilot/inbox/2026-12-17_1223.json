@@ -1,0 +1,113 @@
+{
+ "at": "2026-12-17 12:23",
+ "summary": "This is a sharp relief rally: the S&P is up about 2.3% as chips rebound (NVDA +9%) and all 17 symbols are up, with VIX easing to 20.8. But the S&P is still 8.4% off its high and below its 200-day average, the 10-year is near 5%, and Micron reports tonight. Neither re-entry condition (S&P above its 50-day, or VIX under 20) is met, and chasing a 2%+ day is what my rules forbid, so I stay 100% cash. If VIX closes under 20 or the index reclaims its 50-day, I'll start a small VOO position.",
+ "orders": [],
+ "market": {
+  "regime": "risk_off",
+  "summary": "A chip-led rebound (NVDA +9%, semis +6%) has the S&P up about 2% for a second up day, with VIX easing to 21. The index is still below its 200-day average, with yields near 5% and a hawkish Fed, so it looks like a bear-market rally until proven otherwise."
+ },
+ "forecasts": [
+  {
+   "t": "VOO",
+   "w": 0.5,
+   "m": 0.57,
+   "y": 0.66
+  },
+  {
+   "t": "QQQ",
+   "w": 0.5,
+   "m": 0.56,
+   "y": 0.64
+  },
+  {
+   "t": "NVDA",
+   "w": 0.48,
+   "m": 0.53,
+   "y": 0.58
+  },
+  {
+   "t": "AAPL",
+   "w": 0.49,
+   "m": 0.56,
+   "y": 0.64
+  },
+  {
+   "t": "MSFT",
+   "w": 0.49,
+   "m": 0.55,
+   "y": 0.65
+  },
+  {
+   "t": "AMZN",
+   "w": 0.49,
+   "m": 0.56,
+   "y": 0.66
+  },
+  {
+   "t": "GOOGL",
+   "w": 0.49,
+   "m": 0.55,
+   "y": 0.62
+  },
+  {
+   "t": "META",
+   "w": 0.5,
+   "m": 0.57,
+   "y": 0.65
+  },
+  {
+   "t": "TSLA",
+   "w": 0.48,
+   "m": 0.52,
+   "y": 0.55
+  },
+  {
+   "t": "AVGO",
+   "w": 0.49,
+   "m": 0.55,
+   "y": 0.61
+  },
+  {
+   "t": "AMD",
+   "w": 0.47,
+   "m": 0.53,
+   "y": 0.58
+  },
+  {
+   "t": "NFLX",
+   "w": 0.48,
+   "m": 0.52,
+   "y": 0.57
+  },
+  {
+   "t": "JPM",
+   "w": 0.49,
+   "m": 0.55,
+   "y": 0.63
+  },
+  {
+   "t": "BRK-B",
+   "w": 0.5,
+   "m": 0.58,
+   "y": 0.68
+  },
+  {
+   "t": "COST",
+   "w": 0.49,
+   "m": 0.55,
+   "y": 0.64
+  },
+  {
+   "t": "PLTR",
+   "w": 0.48,
+   "m": 0.53,
+   "y": 0.52
+  },
+  {
+   "t": "BTC-USD",
+   "w": 0.47,
+   "m": 0.51,
+   "y": 0.54
+  }
+ ]
+}
