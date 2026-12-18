@@ -41,17 +41,20 @@ alter table public.rentcast_usage enable row level security;
 drop policy if exists "Users read their own lookup count" on public.rentcast_usage;
 create policy "Users read their own lookup count" on public.rentcast_usage
   for select using (owner = auth.uid());
--- Takes one lookup if the user is under the limit: returns the new count, or -1 when the limit is reached.
--- Only the server function (service role) may call it.
-create or replace function public.rentcast_take(p_owner uuid, p_limit integer) returns integer
+-- Takes one lookup if the user is under their monthly limit and everyone together is under the total:
+-- returns the user's new count, -1 when their limit is reached, -2 when the total is. Only the server function may call it.
+drop function if exists public.rentcast_take(uuid, integer);
+create or replace function public.rentcast_take(p_owner uuid, p_limit integer, p_total integer default 1000000) returns integer
   language plpgsql security definer set search_path = public as $$
-declare v integer;
+declare v integer; p text := to_char(now() at time zone 'utc', 'YYYY-MM');
 begin
-  insert into public.rentcast_usage (owner, period, n) values (p_owner, to_char(now() at time zone 'utc', 'YYYY-MM'), 1)
+  perform pg_advisory_xact_lock(hashtext('rentcast_take'));   -- one lookup counted at a time, so the total can't be overshot
+  if (select coalesce(sum(n), 0) from public.rentcast_usage where period = p) >= p_total then return -2; end if;
+  insert into public.rentcast_usage (owner, period, n) values (p_owner, p, 1)
   on conflict (owner, period) do update set n = public.rentcast_usage.n + 1 where public.rentcast_usage.n < p_limit
   returning n into v;
   if v is null or v > p_limit then return -1; end if;
   return v;
 end $$;
-revoke all on function public.rentcast_take(uuid, integer) from public, anon, authenticated;
-grant execute on function public.rentcast_take(uuid, integer) to service_role;
+revoke all on function public.rentcast_take(uuid, integer, integer) from public, anon, authenticated;
+grant execute on function public.rentcast_take(uuid, integer, integer) to service_role;

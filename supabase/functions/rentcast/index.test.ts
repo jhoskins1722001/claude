@@ -9,8 +9,8 @@ Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "service");
 Deno.env.set("RC_MONTHLY_LIMIT", "2");
 
 // one fake for everything the function talks to; `seen` records RentCast calls and the key sent
-function fakeWorld({ user = true, rentcast = 200 } = {}) {
-  let used = 0;
+function fakeWorld({ user = true, rentcast = 200, everyone = 0 } = {}) {
+  let used = 0, all = everyone;
   const seen: { url: string; key: string | null }[] = [];
   globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
     const req = input instanceof Request ? input : new Request(input, init);
@@ -19,8 +19,10 @@ function fakeWorld({ user = true, rentcast = 200 } = {}) {
       return user ? Response.json({ id: "11111111-1111-1111-1111-111111111111", aud: "authenticated" }) : new Response('{"msg":"bad jwt"}', { status: 401 });
     }
     if (u.includes("/rest/v1/rpc/rentcast_take")) {
-      const { p_limit } = await req.json();
-      return Response.json(used < p_limit ? ++used : -1);
+      const { p_limit, p_total } = await req.json();
+      if (all >= p_total) return Response.json(-2);
+      if (used >= p_limit) return Response.json(-1);
+      all++; return Response.json(++used);
     }
     if (u.startsWith("https://api.rentcast.io/")) {
       seen.push({ url: u, key: req.headers.get("X-Api-Key") });
@@ -89,4 +91,18 @@ Deno.test("a refused server key is hidden from users and logged for the owner", 
   assertEquals(r.status, 502);
   assertMatch((await r.json()).message, /temporarily unavailable/);
   assert(logged.includes("403"));
+});
+
+Deno.test("the total cap for all users protects the owner's RentCast plan", async () => {
+  Deno.env.set("RENTCAST_API_KEY", "server-secret");
+  Deno.env.set("RC_TOTAL_LIMIT", "45");
+  const seen = fakeWorld({ everyone: 45 });
+  const err = console.error; let logged = ""; console.error = (...a: unknown[]) => { logged = a.join(" "); };
+  const r = await call("path=properties&address=433 Lakebow Ct");
+  console.error = err;
+  assertEquals(r.status, 429);
+  assertMatch((await r.json()).message, /paused for the rest of the month/);
+  assertEquals(seen.length, 0);
+  assert(logged.includes("RC_TOTAL_LIMIT"));
+  Deno.env.delete("RC_TOTAL_LIMIT");
 });

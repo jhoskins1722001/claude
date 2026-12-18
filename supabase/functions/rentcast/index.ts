@@ -5,7 +5,9 @@
 //
 // Server secrets (Supabase dashboard -> Edge Functions -> Secrets, or the "Deploy server functions" workflow):
 //   RENTCAST_API_KEY   your RentCast key (required)
-//   RC_MONTHLY_LIMIT   lookups each user gets per calendar month (default 20)
+//   RC_MONTHLY_LIMIT   RentCast requests each user gets per calendar month (default 20; one address is 2-3)
+//   RC_TOTAL_LIMIT     RentCast requests for all users together per month (default 45): keep it under your
+//                      RentCast plan's allowance so users can never run up overage charges
 // SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase automatically.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -56,6 +58,7 @@ export async function handle(req: Request): Promise<Response> {
   const key = Deno.env.get("RENTCAST_API_KEY");
   if (!key) return reply(503, { message: "Comps lookups aren't set up on the server yet." });
   const limit = Math.max(0, Number(Deno.env.get("RC_MONTHLY_LIMIT") ?? "20") || 0);
+  const total = Math.max(0, Number(Deno.env.get("RC_TOTAL_LIMIT") ?? "45") || 0);
   const url = Deno.env.get("SUPABASE_URL")!;
 
   const auth = req.headers.get("authorization") ?? "";
@@ -70,9 +73,13 @@ export async function handle(req: Request): Promise<Response> {
 
   // count first, then call RentCast: every request RentCast receives may be billed
   const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const { data: used, error } = await admin.rpc("rentcast_take", { p_owner: user.id, p_limit: limit });
+  const { data: used, error } = await admin.rpc("rentcast_take", { p_owner: user.id, p_limit: limit, p_total: total });
   if (error) return reply(500, { message: "The lookup counter is unavailable. Try again shortly." });
   const counts = { "x-lookups-limit": String(limit), "x-lookups-used": String(used < 0 ? limit : used) };
+  if (used === -2) {
+    console.error(`RentCast total monthly cap reached (${total}); raise RC_TOTAL_LIMIT after upgrading the RentCast plan`);
+    return reply(429, { message: "Comps lookups are paused for the rest of the month. Try again on the 1st." }, counts);
+  }
   if (used < 0) {
     return reply(429, { message: `Monthly lookup limit reached (${limit} of ${limit}). It resets on the 1st.` }, counts);
   }
