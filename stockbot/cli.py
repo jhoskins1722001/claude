@@ -92,14 +92,7 @@ def _strategy_lab(base, out, longs) -> None:
         (out / "lab.json").write_text(old_text)
         return
     try:
-        intra = {}
-        for t in longs:
-            if t == "BTC-USD":
-                continue
-            try:
-                intra[t] = data.fetch_intraday(t)
-            except data.DataError:
-                pass
+        intra = data.fetch_many(data.fetch_intraday, [t for t in longs if t != "BTC-USD"])
         res = lab.build(longs, intra, today)
         (out / "lab.json").write_text(snapshot.dumps(res))
         s = res.get("summary") or {}
@@ -139,37 +132,24 @@ def cmd_snapshot(a) -> int:
     tickers = [t.strip().upper() for t in a.watch.split(",") if t.strip()]
     tickers += [t.strip().upper() for t in (a.extra or "").split(",") if t.strip() and t.strip().upper() not in tickers]
     histories, longs, failed = {}, {}, []
+    valid = [t for t in tickers if t.replace("-", "").replace(".", "").isalnum() and len(t) <= 10]
+    got = data.fetch_many(lambda t: data.completed_sessions(data.fetch_history(t, period="max")), valid)
     for t in tickers:
-        if not t.replace("-", "").replace(".", "").isalnum() or len(t) > 10:
+        if t not in got:
             failed.append(t)
             continue
-        try:
-            full = data.completed_sessions(data.fetch_history(t, period="max"))
-            longs[t] = full
-            histories[t] = full[full.index > full.index[-1] - pd.DateOffset(years=10)]
-        except data.DataError:
-            failed.append(t)
+        full = got[t]
+        longs[t] = full
+        histories[t] = full[full.index > full.index[-1] - pd.DateOffset(years=10)]
     watch = snapshot.build_watch(histories, snapshot.DEFAULT_WATCH, failed)
     (out / "watch.json").write_text(snapshot.dumps(watch))
     (out / "long.json").write_text(snapshot.dumps(snapshot.build_long(longs)))
     _strategy_lab(Path(a.base), out, longs)
 
-    hourly = {}
-    for t in [a.etf.upper(), a.stock.upper(), *histories]:
-        if t in hourly:
-            continue
-        try:
-            hourly[t] = data.fetch_hourly(t)
-        except data.DataError:
-            pass
+    hourly = data.fetch_many(data.fetch_hourly, [a.etf.upper(), a.stock.upper(), *histories])
     (out / "week.json").write_text(snapshot.dumps(snapshot.build_week(hourly)))
 
-    minutes = {}
-    for t in hourly:
-        try:
-            minutes[t] = data.fetch_minutes(t)
-        except data.DataError:
-            pass
+    minutes = data.fetch_many(data.fetch_minutes, list(hourly))
     (out / "minute.json").write_text(snapshot.dumps(snapshot.build_minutes(minutes)))
 
     # Evidence-based odds, the ML forecasts, swing setups, options read and the bot's track record.
@@ -193,12 +173,7 @@ def cmd_snapshot(a) -> int:
     sp = None
     try:
         idx = data.fetch_history("^GSPC", period="10y")
-        extra = {}
-        for t in ["^VIX", "RSP", "SPY", *report.SECTORS]:
-            try:
-                extra[t] = data.fetch_history(t, period="1y")
-            except data.DataError:
-                pass
+        extra = data.fetch_many(lambda t: data.fetch_history(t, period="1y"), ["^VIX", "RSP", "SPY", *report.SECTORS])
         sp = report.sp500_analysis(idx, extra.get("^VIX"), extra.get("RSP"), extra.get("SPY"),
                                    {t: extra[t] for t in report.SECTORS if t in extra})
     except data.DataError as exc:

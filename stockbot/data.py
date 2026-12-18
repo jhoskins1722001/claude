@@ -107,6 +107,28 @@ def fetch_intraday(ticker: str, period: str = "60d", interval: str = "5m") -> pd
     return df[(hm >= "09:30") & (hm < "16:00")]
 
 
+def fetch_many(fn, tickers, workers: int = 6) -> dict:
+    """Run fn(ticker) for many tickers at once instead of one after another.
+
+    Each download mostly waits on the network, so a few at a time cuts a refresh from minutes to
+    seconds. Returns {ticker: result} in the order given; tickers whose download raised DataError
+    are left out, as the one-at-a-time loops did.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+
+    tickers = list(dict.fromkeys(tickers))
+
+    def one(t):
+        try:
+            return fn(t)
+        except DataError:
+            return None
+
+    with ThreadPoolExecutor(max_workers=max(1, min(workers, len(tickers) or 1))) as pool:
+        results = list(pool.map(one, tickers))
+    return {t: r for t, r in zip(tickers, results) if r is not None}
+
+
 def completed_sessions(df: pd.DataFrame, now: "datetime | None" = None) -> pd.DataFrame:
     """Drop today's row while the US session is still running, so scans only use finished days."""
     from zoneinfo import ZoneInfo

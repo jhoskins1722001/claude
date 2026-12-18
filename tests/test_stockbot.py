@@ -660,3 +660,41 @@ def test_broker_mirrors_claude_within_hard_limits(tmp_path):
     assert abs(float(nv["qty"]) * 150 - 150) < 1  # 15% of the lowered $1,000 cap
     assert broker.Alpaca("k", "s", live=False).base == broker.PAPER_URL
     assert broker.Alpaca("k", "s", live=True).base == broker.LIVE_URL
+
+
+def test_fetch_many_runs_in_parallel_keeps_order_and_skips_failures():
+    import threading
+    import time
+
+    from stockbot import data
+
+    active, peak, lock = [0], [0], threading.Lock()
+
+    def fake(t):
+        with lock:
+            active[0] += 1
+            peak[0] = max(peak[0], active[0])
+        time.sleep(0.05)
+        with lock:
+            active[0] -= 1
+        if t == "BAD":
+            raise data.DataError("no data")
+        return t.lower()
+
+    start = time.time()
+    out = data.fetch_many(fake, ["VOO", "BAD", "NVDA", "VOO", "AAPL", "MSFT", "QQQ", "AMD"], workers=6)
+    assert list(out) == ["VOO", "NVDA", "AAPL", "MSFT", "QQQ", "AMD"]  # order kept, duplicate and failure dropped
+    assert out["NVDA"] == "nvda"
+    assert peak[0] > 1 and time.time() - start < 0.3  # really ran at the same time
+
+
+def test_fetch_many_lets_unexpected_errors_through():
+    import pytest
+
+    from stockbot import data
+
+    def boom(t):
+        raise ValueError("bug")
+
+    with pytest.raises(ValueError):
+        data.fetch_many(boom, ["VOO"])
