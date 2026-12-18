@@ -74,6 +74,9 @@ def main() -> None:
     if sb_url.startswith("https://") and sb_key and "service_role" not in sb_key and not sb_key.startswith("sb_secret_"):
         esc = lambda v: v.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
         head = head.replace("</head>", f'<meta name="sb-url" content="{esc(sb_url.rstrip("/"))}">\n<meta name="sb-key" content="{esc(sb_key)}">\n</head>', 1)
+        # comps through the app's own RentCast key (supabase/functions/rentcast), once that function is deployed
+        if os.environ.get("RC_SERVER", "").strip() == "1":
+            head = head.replace("</head>", '<meta name="rc-server" content="1">\n</head>', 1)
     # The app's version changes only when the app itself changes, not on every data refresh: the page is
     # byte-for-byte the same between market-data updates, so phones don't reload and caches stay consistent.
     # The app compares this with version.json when it comes back to the screen and reloads for a newer one.

@@ -4,7 +4,7 @@ name: App tests
 on:
   push:
     branches: [claude/serene-mccarthy-yvn0aa]
-    paths: ["app/**", "scripts/build_site.py", "stockbot/**", "tests/**", ".github/workflows/app-tests.yml"]
+    paths: ["app/**", "scripts/build_site.py", "stockbot/**", "tests/**", "supabase/**", ".github/workflows/app-tests.yml"]
 
 permissions:
   contents: read
@@ -31,7 +31,12 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.49.1 leaflet@1.9.4
           npx playwright install --with-deps chromium
-          node --test tests/app/wholesale.test.js
+          node --test tests/app/wholesale.test.js tests/app/server.test.js
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Server function tests (fake Supabase and RentCast, no keys used)
+        run: RC_TEST=1 deno test --allow-env --allow-net supabase/functions/rentcast/index.test.ts
       - name: Publish now (don't wait for the next market-data refresh)
         if: github.event_name == 'push'
         env:

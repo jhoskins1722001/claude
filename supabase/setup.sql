@@ -29,3 +29,29 @@ drop policy if exists "Anyone can request a ticker" on public.watch_requests;
 create policy "Anyone can request a ticker" on public.watch_requests for insert with check (true);
 drop policy if exists "Anyone can read requested tickers" on public.watch_requests;
 create policy "Anyone can read requested tickers" on public.watch_requests for select using (true);
+
+-- 3. Comps lookups through the app's own RentCast key (supabase/functions/rentcast): counted per user per month
+create table if not exists public.rentcast_usage (
+  owner uuid not null references auth.users on delete cascade,
+  period text not null,             -- 'YYYY-MM' (UTC)
+  n integer not null default 0,
+  primary key (owner, period)
+);
+alter table public.rentcast_usage enable row level security;
+drop policy if exists "Users read their own lookup count" on public.rentcast_usage;
+create policy "Users read their own lookup count" on public.rentcast_usage
+  for select using (owner = auth.uid());
+-- Takes one lookup if the user is under the limit: returns the new count, or -1 when the limit is reached.
+-- Only the server function (service role) may call it.
+create or replace function public.rentcast_take(p_owner uuid, p_limit integer) returns integer
+  language plpgsql security definer set search_path = public as $$
+declare v integer;
+begin
+  insert into public.rentcast_usage (owner, period, n) values (p_owner, to_char(now() at time zone 'utc', 'YYYY-MM'), 1)
+  on conflict (owner, period) do update set n = public.rentcast_usage.n + 1 where public.rentcast_usage.n < p_limit
+  returning n into v;
+  if v is null or v > p_limit then return -1; end if;
+  return v;
+end $$;
+revoke all on function public.rentcast_take(uuid, integer) from public, anon, authenticated;
+grant execute on function public.rentcast_take(uuid, integer) to service_role;

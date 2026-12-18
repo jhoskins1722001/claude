@@ -1734,7 +1734,7 @@ function dlUpsert(name, quiet) {  // save the open inputs: updates the open deal
 const CL = {url: (document.querySelector('meta[name=sb-url]') || {}).content || '', key: (document.querySelector('meta[name=sb-key]') || {}).content || ''};
 let sb = null, clUser = null, clState = '', clMsg = '', clBusy = false, clSetup = false;
 // the one-time Supabase setup (same as supabase/setup.sql): shown with a Copy button when the project has no tables yet
-const CL_SQL = "-- Olympus app: one-time Supabase setup. Paste all of this into the SQL Editor and press Run.\n-- Safe to run again: it skips anything that already exists.\n\n-- 1. Saved houses (each signed-in person can only see and change their own rows)\ncreate table if not exists public.deals (\n  owner uuid not null default auth.uid() references auth.users on delete cascade,\n  id text not null,\n  name text not null,\n  tab text not null default 'wholesale',\n  address text,\n  data jsonb not null,\n  summary jsonb,\n  created_at timestamptz not null default now(),\n  updated_at timestamptz not null default now(),\n  primary key (owner, id)\n);\nalter table public.deals enable row level security;\ndrop policy if exists \"Users manage their own deals\" on public.deals;\ncreate policy \"Users manage their own deals\" on public.deals\n  for all using (owner = auth.uid()) with check (owner = auth.uid());\n\n-- 2. Tickers added in the app's watchlist, so the next refresh scans them (ticker symbols only, nothing personal)\ncreate table if not exists public.watch_requests (\n  ticker text primary key check (ticker ~ '^[A-Z0-9][A-Z0-9.\\-^=]{0,11}$'),\n  at timestamptz not null default now()\n);\nalter table public.watch_requests enable row level security;\ndrop policy if exists \"Anyone can request a ticker\" on public.watch_requests;\ncreate policy \"Anyone can request a ticker\" on public.watch_requests for insert with check (true);\ndrop policy if exists \"Anyone can read requested tickers\" on public.watch_requests;\ncreate policy \"Anyone can read requested tickers\" on public.watch_requests for select using (true);\n";
+const CL_SQL = "-- Olympus app: one-time Supabase setup. Paste all of this into the SQL Editor and press Run.\n-- Safe to run again: it skips anything that already exists.\n\n-- 1. Saved houses (each signed-in person can only see and change their own rows)\ncreate table if not exists public.deals (\n  owner uuid not null default auth.uid() references auth.users on delete cascade,\n  id text not null,\n  name text not null,\n  tab text not null default 'wholesale',\n  address text,\n  data jsonb not null,\n  summary jsonb,\n  created_at timestamptz not null default now(),\n  updated_at timestamptz not null default now(),\n  primary key (owner, id)\n);\nalter table public.deals enable row level security;\ndrop policy if exists \"Users manage their own deals\" on public.deals;\ncreate policy \"Users manage their own deals\" on public.deals\n  for all using (owner = auth.uid()) with check (owner = auth.uid());\n\n-- 2. Tickers added in the app's watchlist, so the next refresh scans them (ticker symbols only, nothing personal)\ncreate table if not exists public.watch_requests (\n  ticker text primary key check (ticker ~ '^[A-Z0-9][A-Z0-9.\\-^=]{0,11}$'),\n  at timestamptz not null default now()\n);\nalter table public.watch_requests enable row level security;\ndrop policy if exists \"Anyone can request a ticker\" on public.watch_requests;\ncreate policy \"Anyone can request a ticker\" on public.watch_requests for insert with check (true);\ndrop policy if exists \"Anyone can read requested tickers\" on public.watch_requests;\ncreate policy \"Anyone can read requested tickers\" on public.watch_requests for select using (true);\n\n-- 3. Comps lookups through the app's own RentCast key (supabase/functions/rentcast): counted per user per month\ncreate table if not exists public.rentcast_usage (\n  owner uuid not null references auth.users on delete cascade,\n  period text not null,             -- 'YYYY-MM' (UTC)\n  n integer not null default 0,\n  primary key (owner, period)\n);\nalter table public.rentcast_usage enable row level security;\ndrop policy if exists \"Users read their own lookup count\" on public.rentcast_usage;\ncreate policy \"Users read their own lookup count\" on public.rentcast_usage\n  for select using (owner = auth.uid());\n-- Takes one lookup if the user is under the limit: returns the new count, or -1 when the limit is reached.\n-- Only the server function (service role) may call it.\ncreate or replace function public.rentcast_take(p_owner uuid, p_limit integer) returns integer\n  language plpgsql security definer set search_path = public as $$\ndeclare v integer;\nbegin\n  insert into public.rentcast_usage (owner, period, n) values (p_owner, to_char(now() at time zone 'utc', 'YYYY-MM'), 1)\n  on conflict (owner, period) do update set n = public.rentcast_usage.n + 1 where public.rentcast_usage.n < p_limit\n  returning n into v;\n  if v is null or v > p_limit then return -1; end if;\n  return v;\nend $$;\nrevoke all on function public.rentcast_take(uuid, integer) from public, anon, authenticated;\ngrant execute on function public.rentcast_take(uuid, integer) to service_role;\n";
 let clDel = []; try { clDel = JSON.parse(localStorage.getItem('clDel') || '[]') || []; } catch (e) {}
 const clSaveDel = () => { try { localStorage.setItem('clDel', JSON.stringify(clDel.slice(-200))); } catch (e) {} };
 function clLoad() {
@@ -1780,7 +1780,10 @@ async function clSync() {  // two-way: newest copy of each house wins; houses on
     clMsg = clSetup ? "You're signed in, but your Supabase project has no storage yet. Houses are kept on this phone until it's set up:" : "Couldn't reach your account right now; houses are kept on this phone and will sync later."; }
   clBusy = false; dlResnap(); reSave(); renderDeals(); clRender();
 }
+let clRcWas = null;
 function clRender() {
+  // signing in or out switches server comps on or off: refresh the comps panel and Settings
+  try { if (RC_SRV && clRcWas !== !!clUser) { clRcWas = !!clUser; keyStat(); renderRE(true); } } catch (e) {}
   const box = $('cloudBox'); if (!box) return;
   if (!CL.url || !CL.key) { box.hidden = true; return; }
   box.hidden = false;
@@ -1890,6 +1893,12 @@ $('whComps').addEventListener('click', e => {
 
 /* RentCast comps lookup: runs in this browser with the viewer's own key, kept on this device only. */
 let rcKey = '', rcMsg = '', rcBusy = false;
+/* Comps through the app's own RentCast key (supabase/functions/rentcast), when the site was built with RC_SERVER=1:
+   signed-in users with no key of their own look up comps there, and the server keeps the monthly count. */
+const RC_SRV = !!(document.querySelector('meta[name=rc-server]') || {}).content && !!CL.url;
+let rcSrv = {n: null, lim: null};
+const rcViaServer = () => !rcKey && RC_SRV && !!clUser;
+const rcOn = () => !!rcKey || rcViaServer();
 const RC403 = 'RentCast refused this key (403): it was recognized but is not allowed to make this lookup. Usually the API plan is not active: sign in at app.rentcast.io, open API Dashboard, make sure a plan (the free Developer plan works) is active with billing details added, then create a new key and paste it in Settings.';
 try { rcKey = localStorage.getItem('rcKey') || ''; } catch (e) {}
 /* RentCast lookups: counted on this device per billing period, with a hard stop so the plan's free allowance is never passed.
@@ -1906,28 +1915,36 @@ function rcPeriod() {  // start of the current billing period: the reset day of 
 function rcCount() { try { const c = JSON.parse(localStorage.getItem('rcCount') || 'null'), m = rcPeriod().key;
   if (c && c.m === new Date().toISOString().slice(0, 7)) return {m, n: c.n};  // count saved by the older month-only version
   return c && c.m === m ? c : {m, n: 0}; } catch (e) { return {m: '', n: 0}; } }
-function rcLeft() { return Math.max(0, rcSet().lim - rcCount().n); }
-const rcResets = () => rcPeriod().next.toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
+function rcLeft() { if (rcViaServer()) return rcSrv.lim == null ? 99 : Math.max(0, rcSrv.lim - rcSrv.n); return Math.max(0, rcSet().lim - rcCount().n); }
+const rcResets = () => (rcViaServer() ? new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1) : rcPeriod().next).toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
 function rcAllow(need = 2) {  // true if `need` more lookups may be made; asks first when only a few are left
   const left = rcLeft();
   if (left < need) return false;
   if (left <= 4) return confirm(`Only ${left} RentCast lookups left before your limit (resets ${rcResets()}). Use ${need} now?`);
   return true;
 }
-const RC_STOP = () => `RentCast limit reached: ${rcCount().n} of ${rcSet().lim} lookups used. No more lookups until ${rcResets()} (change the limit in Settings → API keys).`;
+const RC_STOP = () => rcViaServer() ? `Monthly lookup limit reached: ${rcSrv.n} of ${rcSrv.lim} used. More on ${rcResets()}.` : `RentCast limit reached: ${rcCount().n} of ${rcSet().lim} lookups used. No more lookups until ${rcResets()} (change the limit in Settings → API keys).`;
 function rcHtml() {
-  const x = reIn, n = rcCount().n, lim = rcSet().lim, out = rcLeft() < 2;
-  if (!rcKey) return `<p class="mute small" style="margin:0 0 10px">Auto comps: <button type="button" class="linkbtn" id="rcOpenSet">add a RentCast key in Settings</button></p>`;
+  const x = reIn, srv = rcViaServer(), n = srv ? rcSrv.n : rcCount().n, lim = srv ? rcSrv.lim : rcSet().lim, out = rcLeft() < 2;
+  if (!rcOn()) return `<p class="mute small" style="margin:0 0 10px">Auto comps: <button type="button" class="linkbtn" id="rcOpenSet">${RC_SRV ? 'sign in in Settings' : 'add a RentCast key in Settings'}</button>${RC_SRV ? ' to look up comps, no key needed' : ''}</p>`;
   const done = x.autoFor && x.autoFor === rcKeyOf(x.addr);
   return `<div class="rc">${done && !rcBusy ? `<p class="small mute" style="margin:0 0 8px">✓ Looked up <button type="button" class="linkbtn" id="rcAgain"${out ? ' disabled' : ''}>Look up again (2 more)</button></p>`
     : `<button class="press rp re-go" type="button" id="rcFind"${rcBusy || out ? ' disabled' : ''}>${rcBusy ? 'Looking up…' : out ? 'Monthly lookup limit reached' : 'Look up this address (2 lookups)'}</button>`}
     ${x.rcEst ? `<div class="tiles" style="margin-top:0"><div><span>RentCast value</span><b>${esc(money(x.rcEst))}</b></div><div><span>Range</span><b style="font-size:14px">${esc(money(x.rcLow))}–${esc(money(x.rcHigh))}</b></div></div><button class="ghost press" type="button" id="rcUse" style="margin:0 0 8px">Use ${esc(money(x.rcEst))} as ARV</button>` : ''}
     ${rcMsg ? `<p class="small ${/^(Found|Loaded)/.test(rcMsg) ? 'mute' : 'down'}" style="margin:0 0 6px">${esc(rcMsg)}</p>` : ''}
-    <p class="small ${lim - n <= 3 ? 'down' : 'mute'}" style="margin:0 0 10px">${n} of ${lim} lookups used · resets ${esc(rcResets())}</p></div>`;
+    ${lim == null ? '' : `<p class="small ${lim - n <= 3 ? 'down' : 'mute'}" style="margin:0 0 10px">${n} of ${lim} lookups used · resets ${esc(rcResets())}</p>`}</div>`;
 }
 // RentCast wants "433 Lakebowl Ct, Lexington, KY 40515" with real spaces: encode as %20, never "+"
 const rcQ = o => Object.entries(o).filter(([, v]) => v !== '' && v != null && v !== 0).map(([k, v]) => k + '=' + encodeURIComponent(String(v).trim().replace(/\s+/g, ' '))).join('&');
 async function rcGet(path, params, signal) {
+  if (rcViaServer()) {
+    let tok = ''; try { const {data} = await sb.auth.getSession(); tok = (data && data.session && data.session.access_token) || ''; } catch (e) {}
+    const r = await fetch(CL.url.replace(/\/$/, '') + '/functions/v1/rentcast?' + rcQ(Object.assign({path}, params)), {headers: {Authorization: 'Bearer ' + (tok || CL.key), apikey: CL.key, Accept: 'application/json'}, signal});
+    const used = r.headers.get('x-lookups-used'), lim = r.headers.get('x-lookups-limit');
+    if (lim != null && used != null) rcSrv = {n: +used, lim: +lim};
+    let d = null; try { d = await r.json(); } catch (e) {}
+    return {r, d};
+  }
   const r = await fetch('https://api.rentcast.io/v1/' + path + '?' + rcQ(params), {headers: {'X-Api-Key': rcKey, Accept: 'application/json'}, signal});
   const c = rcCount(); c.n++; try { localStorage.setItem('rcCount', JSON.stringify(c)); } catch (e) {}
   let d = null; try { d = await r.json(); } catch (e) {}
@@ -1964,7 +1981,7 @@ function compsCheck() {
   const x = reIn;
   if (compsOwn(x)) return;
   x.comps = (x.comps || []).filter(c => c.src !== 'rc'); x.rcEst = x.rcLow = x.rcHigh = 0; x.autoFor = ''; x.compsFor = '';
-  if (reTab === 'wholesale' && rcKey && rcComplete(x.addr)) setTimeout(() => rcLookup(x.addr, false), 50);
+  if (reTab === 'wholesale' && rcOn() && rcComplete(x.addr)) setTimeout(() => rcLookup(x.addr, false), 50);
   else rcMsg = rcKey ? '' : '';
 }
 function rcKeyOf(a) { return String(a || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
@@ -2026,7 +2043,7 @@ function rcResultMsg(R, addr, cached) {
 }
 async function rcLookup(raw, force) {
   const x = reIn, addr = String(raw == null ? x.addr : raw).trim().replace(/\s+/g, ' ');
-  if (!rcKey || !addr || rcBusy) return;
+  if (!rcOn() || !addr || rcBusy) return;
   if (!force && x.autoFor === rcKeyOf(addr)) return;          // this lead already has its lookup
   if (!rcComplete(addr)) { if (force) { rcMsg = 'Enter the full address: Street, City, State, Zip.'; renderRE(true); } return; }
   let cached = !force && rcCacheGet(addr); if (cached && !(cached.d && cached.d.sold)) cached = null;
@@ -2034,7 +2051,7 @@ async function rcLookup(raw, force) {
   if (rcLeft() < 2) { rcMsg = RC_STOP(); renderRE(true); return; }
   if (!rcAllow(2)) return;
   rcBusy = true; rcMsg = ''; x.autoFor = rcKeyOf(addr); renderRE(true);
-  const fail = (r, d) => r.status === 401 ? 'RentCast rejected the key. Check it in your RentCast dashboard.' : r.status === 403 ? RC403 + (d && d.message ? ` (RentCast says: ${d.message})` : '') : r.status === 429 ? 'RentCast limit reached for now. Try later or upgrade the plan.'
+  const fail = (r, d) => rcViaServer() && [401, 429, 502, 503, 504].includes(r.status) ? (r.status === 429 ? RC_STOP() : (d && d.message) || `Comps error ${r.status}`) : r.status === 401 ? 'RentCast rejected the key. Check it in your RentCast dashboard.' : r.status === 403 ? RC403 + (d && d.message ? ` (RentCast says: ${d.message})` : '') : r.status === 429 ? 'RentCast limit reached for now. Try later or upgrade the plan.'
     : r.status === 404 ? 'RentCast has no record of this address. Check the street spelling (pick it from the suggestions as you type) and the format: Street, City, State, Zip.'
     : r.status === 400 ? `RentCast couldn't use this request${d && d.message ? ': ' + d.message : ''}. Check the street spelling (pick it from the suggestions as you type) and the format: Street, City, State, Zip.` : `RentCast error ${r.status}${d && d.message ? ': ' + d.message : ''}`;
   try {
@@ -2064,7 +2081,7 @@ async function rcLookup(raw, force) {
   rcBusy = false; reSave(); renderRE(true);
 }
 function rcNote() {  // status under the address on both tabs
-  const x = reIn; if (!rcKey || !x.addr.trim()) return '';
+  const x = reIn; if (!rcOn() || !x.addr.trim()) return '';
   if (rcBusy) return `<p class="small mute" style="margin:8px 0 0">Looking up this address and its recorded sales… (2 lookups)</p>`;
   return x.autoFor === rcKeyOf(x.addr) && rcMsg ? `<p class="small ${/^(Found|Loaded)/.test(rcMsg) ? 'mute' : 'down'}" style="margin:8px 0 0">${esc(rcMsg)}</p>` : '';
 }
@@ -2134,7 +2151,7 @@ document.addEventListener('pointerdown', e => {
 document.addEventListener('focusout', e => { if (e.target === acInput) setTimeout(acClose, 150); });
 /* Settings → API keys: discreet home for the RentCast key (this device only). */
 function keyStat(msg) {
-  $('keyStat').textContent = 'RentCast · ' + (rcKey ? `saved · ${rcCount().n} of ${rcSet().lim} lookups used` : 'not set');
+  $('keyStat').textContent = 'RentCast · ' + (rcKey ? `saved · ${rcCount().n} of ${rcSet().lim} lookups used` : rcViaServer() ? 'included with your account' + (rcSrv.lim != null ? ` · ${rcSrv.n} of ${rcSrv.lim} used this month` : '') : RC_SRV ? 'sign in to use comps, no key needed' : 'not set');
   const st = rcSet(); $('rcLimIn').value = st.lim; $('rcUsedIn').value = rcCount().n; $('rcDayIn').value = st.day;
   $('rcKeyDel').hidden = !rcKey; $('rcKeyIn').placeholder = rcKey ? '••••••••  (paste to replace)' : 'RentCast API key';
   $('keyMsg').firstChild.textContent = msg || 'Kept on this device only. ';
@@ -2183,7 +2200,7 @@ function lastSaleHtml() {
     : ''}${rcNote()}</div>`;
 }
 document.addEventListener('click', async e => {
-  const b = e.target.closest && e.target.closest('[data-ls]'); if (!b || !rcKey || b.disabled) return;
+  const b = e.target.closest && e.target.closest('[data-ls]'); if (!b || !rcOn() || b.disabled) return;
   b.disabled = true; b.textContent = 'Looking up…';
   try {
     if (b.dataset.ls === 'subject') {
