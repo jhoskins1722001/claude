@@ -1,7 +1,7 @@
 # Refreshes the Olympus Stockbot website with new market data.
 # Every 15 minutes on weekdays during US market hours (9:30 AM-4:30 PM Eastern) GitHub runs the
 # full bot; outside those hours it runs hourly and refreshes Bitcoin only (stocks stop at the close).
-# Each run rebuilds site/, publishes it on GitHub Pages, and pushes it to the branch.
+# Each run rebuilds site/, publishes it on GitHub Pages, and saves it to the data branch (latest copy only).
 name: Refresh Olympus Stockbot
 
 on:
@@ -30,6 +30,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: claude/serene-mccarthy-yvn0aa
+
+      # The bot's data (practice accounts, history, the last published site) lives on the "data" branch,
+      # which keeps only the latest copy, so the code branch's history stays code only.
+      - name: Load the last published data
+        run: |
+          if git fetch -q --depth=1 origin data; then
+            rm -rf site && git archive FETCH_HEAD site | tar -x
+            echo "Loaded site/ from the data branch ($(git log -1 --format=%cd FETCH_HEAD))"
+          elif [ -d site/data ]; then
+            echo "No data branch yet: starting from site/ on the code branch"
+          else
+            echo "::error::No data branch and no site/data: refusing to start the practice accounts from scratch"; exit 1
+          fi
 
       - name: Check market hours
         id: gate
@@ -80,18 +93,23 @@ jobs:
           ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
         run: python -m stockbot broker --base site/data
 
-      # Saves the new data to the branch first, so a failed Pages deploy never loses it
+      # Saves the new data first, so a failed Pages deploy never loses it
       # (the practice accounts read their last state from here).
-      - name: Publish
+      - name: Save the data
         if: steps.gate.outputs.run == 'true'
         run: |
           git config user.name "olympus-stockbot"
           git config user.email "olympus-stockbot@users.noreply.github.com"
-          git add site
-          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
-          git commit -q -m "Refresh market data"
-          git pull -q --rebase -X theirs origin claude/serene-mccarthy-yvn0aa
-          git push -q origin HEAD:claude/serene-mccarthy-yvn0aa
+          # one commit holding only site/, replacing the last one: the data branch never grows a history
+          export GIT_INDEX_FILE="$RUNNER_TEMP/data-index"
+          rm -f "$GIT_INDEX_FILE"
+          git add -f site
+          tree=$(git write-tree)
+          if git fetch -q --depth=1 origin data && [ "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$tree" ]; then
+            echo "No changes"; exit 0
+          fi
+          commit=$(git commit-tree "$tree" -m "Market data $(date -u +%Y-%m-%dT%H:%MZ)")
+          git push -q -f origin "$commit:refs/heads/data"
 
       # Publishes the new site on GitHub Pages (https://jhoskins1722001.github.io/claude/).
       - uses: actions/upload-pages-artifact@v3

@@ -1,5 +1,5 @@
 # Runs the Strategy lab's main strategies on the S&P 500 as it was at each date since 2014
-# (scripts/broad_backtest.py on the bot branch) and saves site/data/lab_broad.json / .md there.
+# (scripts/broad_backtest.py on the bot branch) and saves site/data/lab_broad.json / .md to the data branch.
 # Manual only: Actions tab -> "Broad-list backtest" -> Run workflow.
 name: Broad-list backtest
 
@@ -22,6 +22,19 @@ jobs:
         with:
           ref: claude/serene-mccarthy-yvn0aa
 
+      # The bot's data (practice accounts, history, the last published site) lives on the "data" branch,
+      # which keeps only the latest copy, so the code branch's history stays code only.
+      - name: Load the last published data
+        run: |
+          if git fetch -q --depth=1 origin data; then
+            rm -rf site && git archive FETCH_HEAD site | tar -x
+            echo "Loaded site/ from the data branch ($(git log -1 --format=%cd FETCH_HEAD))"
+          elif [ -d site/data ]; then
+            echo "No data branch yet: starting from site/ on the code branch"
+          else
+            echo "::error::No data branch and no site/data: refusing to start the practice accounts from scratch"; exit 1
+          fi
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -33,12 +46,17 @@ jobs:
           python scripts/broad_backtest.py site/data
           cat site/data/lab_broad.md >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Save the results to the branch
+      - name: Save the results
         run: |
           git config user.name "olympus-stockbot"
           git config user.email "olympus-stockbot@users.noreply.github.com"
-          git add site/data/lab_broad.json site/data/lab_broad.md
-          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
-          git commit -q -m "Broad-list backtest results"
-          git pull -q --rebase -X theirs origin claude/serene-mccarthy-yvn0aa
-          git push -q origin HEAD:claude/serene-mccarthy-yvn0aa
+          # one commit holding only site/, replacing the last one: the data branch never grows a history
+          export GIT_INDEX_FILE="$RUNNER_TEMP/data-index"
+          rm -f "$GIT_INDEX_FILE"
+          git add -f site
+          tree=$(git write-tree)
+          if git fetch -q --depth=1 origin data && [ "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$tree" ]; then
+            echo "No changes"; exit 0
+          fi
+          commit=$(git commit-tree "$tree" -m "Broad-list backtest $(date -u +%Y-%m-%dT%H:%MZ)")
+          git push -q -f origin "$commit:refs/heads/data"
