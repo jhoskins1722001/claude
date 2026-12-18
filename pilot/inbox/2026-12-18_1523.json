@@ -1,0 +1,29 @@
+{
+ "at": "2026-12-18 15:23",
+ "summary": "My re-entry condition is effectively met: VIX is 17.3 late in the session, versus my line of 20, and the S&P is up 3.3% this week and 6.6% off its high, with a broad rally and all 17 symbols up. Today's VOO gain is +1.4%, below my 2% no-chase line. As planned, I'm starting a small VOO position (7%) sized to a modest edge, because the index is still below its 200-day average and yields are near 5%.",
+ "orders": [
+  {
+   "side": "buy",
+   "t": "VOO",
+   "weight": 0.07,
+   "p_up": 0.57,
+   "horizon_days": 21,
+   "stop": 0.06,
+   "target": 0.06,
+   "thesis": "Re-entry after the risk-off period: VIX has fallen from 26 to about 17, the S&P has rebounded 3% in a week from April lows with broad participation, and late-December seasonality is mildly favorable. p_up of 0.57 is only slightly above the base rate because the index is still below its 200-day average and the Fed is hiking. Wrong if VIX closes above 22, or the S&P closes back below 7,000 (this week's breakdown zone); I'll exit at that session rather than wait for the 6% stop. Rules applied: re-enter only after a VIX close under 20 or a 50-day reclaim, no chasing 2%+ days, a small first entry, and a written invalidation.",
+   "seen_px": 670.2
+  }
+ ],
+ "market": {
+  "regime": "neutral",
+  "summary": "Volatility has collapsed (VIX about 17) and the S&P is up 3% this week in a broad rebound despite Micron's light guidance. The index is still below its 200-day average with yields near 5%, so the regime is neutral and improving rather than clearly risk-on."
+ },
+ "forecasts": [
+  {
+   "t": "VOO",
+   "w": 0.53,
+   "m": 0.58,
+   "y": 0.66
+  }
+ ]
+}
