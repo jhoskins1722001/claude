@@ -1,0 +1,46 @@
+# Deploys the RentCast server function (supabase/functions/rentcast on the bot branch) to Supabase and sets its secrets.
+# Manual only: Actions tab -> "Deploy server functions" -> Run workflow. Run it again after changing the key or the limit.
+#
+# One-time setup in GitHub: Settings -> Secrets and variables -> Actions
+#   Secrets:   SUPABASE_ACCESS_TOKEN  (supabase.com -> Account -> Access tokens)
+#              RENTCAST_API_KEY       (your RentCast key; it stays on the server, users never see it)
+#   Variables: RC_MONTHLY_LIMIT       (lookups per user per month, default 20)
+#              SUPABASE_PROJECT_REF   (only if it isn't akjwyoxadvxrhhhuqofc)
+#              RC_SERVER = 1          (set this after the first successful deploy: the app then offers comps to signed-in users)
+name: Deploy server functions
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: claude/serene-mccarthy-yvn0aa
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Set the secrets and deploy
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          RENTCAST_API_KEY: ${{ secrets.RENTCAST_API_KEY }}
+          RC_MONTHLY_LIMIT: ${{ vars.RC_MONTHLY_LIMIT || '20' }}
+          PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF || 'akjwyoxadvxrhhhuqofc' }}
+        run: |
+          [ -n "$SUPABASE_ACCESS_TOKEN" ] || { echo "::error::Add the SUPABASE_ACCESS_TOKEN repository secret first"; exit 1; }
+          [ -n "$RENTCAST_API_KEY" ] || { echo "::error::Add the RENTCAST_API_KEY repository secret first"; exit 1; }
+          # secrets go through a private file, never the command line
+          umask 077; env_file="$RUNNER_TEMP/fn.env"
+          printf 'RENTCAST_API_KEY=%s\nRC_MONTHLY_LIMIT=%s\n' "$RENTCAST_API_KEY" "$RC_MONTHLY_LIMIT" > "$env_file"
+          supabase secrets set --project-ref "$PROJECT_REF" --env-file "$env_file"
+          rm -f "$env_file"
+          supabase functions deploy rentcast --project-ref "$PROJECT_REF"
+          echo "Deployed. Next: run the SQL in supabase/setup.sql once (section 3), then set the RC_SERVER variable to 1." >> "$GITHUB_STEP_SUMMARY"

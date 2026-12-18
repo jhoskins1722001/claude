@@ -64,6 +64,8 @@ jobs:
           # (published in the page by design; row level security keeps each user's rows private).
           SUPABASE_URL: ${{ secrets.SUPABASE_URL || vars.SUPABASE_URL || 'https://akjwyoxadvxrhhhuqofc.supabase.co' }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || vars.SUPABASE_ANON_KEY || 'sb_publishable_-efpTSWGaUW3RrwmvaK1dA_4pCbWcEM' }}
+          # 1 once the RentCast server function is deployed (Deploy server functions workflow): signed-in users get comps
+          RC_SERVER: ${{ vars.RC_SERVER }}
         run: |
           pip install -q -r requirements.txt
           mkdir -p data/snapshot
