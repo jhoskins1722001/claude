@@ -42,7 +42,7 @@ jobs:
           # secrets go through a private file, never the command line
           umask 077; env_file="$RUNNER_TEMP/fn.env"
           printf 'RENTCAST_API_KEY=%s\nRC_MONTHLY_LIMIT=%s\nRC_TOTAL_LIMIT=%s\n' "$RENTCAST_API_KEY" "$RC_MONTHLY_LIMIT" "$RC_TOTAL_LIMIT" > "$env_file"
-          supabase secrets set --project-ref "$PROJECT_REF" --env-file "$env_file"
+          supabase secrets set --project-ref "$PROJECT_REF" --env-file "$env_file" --yes
           rm -f "$env_file"
-          supabase functions deploy rentcast --project-ref "$PROJECT_REF"
+          supabase functions deploy rentcast --project-ref "$PROJECT_REF" --use-api --yes
           echo "Deployed. Next: run the SQL in supabase/setup.sql once (section 3), then set the RC_SERVER variable to 1." >> "$GITHUB_STEP_SUMMARY"
