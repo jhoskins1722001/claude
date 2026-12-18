@@ -1434,14 +1434,6 @@ const compHome = c => !/land|lot/i.test(c.pt || '') && !(c.src === 'rc' && !c.bd
 const compSold = c => c.src !== 'rc' || /sold/i.test(c.st || '') || (/inactive|off/i.test(c.st || '') && !reIn.comps.some(o => o.src === 'rc' && /sold/i.test(o.st || '')));
 // A detail missing on either side (0 = not reported, common in public data) never rules a comp out.
 // Size: within 25%; `loose` drops the size test (used when fewer than 3 comps are that close in size).
-function compMatch(c, loose) {
-  const x = reIn;
-  if (!x.beds && !x.baths && !x.sqft) return true;
-  const near = (a, b, d) => !a || !b || Math.abs(a - b) <= d;
-  if (x.compMode === 'exact') return near(c.bd, x.beds, 0) && near(c.ba, x.baths, 0);
-  const sfOk = loose || !(x.sqft && c.sf) || Math.abs(c.sf - x.sqft) / x.sqft <= .25;
-  return near(c.bd, x.beds, 1) && near(c.ba, x.baths, 1) && sfOk;
-}
 // Street of an address, normalized: "432 Lakebow Court, Lexington" -> "lakebow ct"
 const ST_ABBR = {street: 'st', avenue: 'ave', road: 'rd', drive: 'dr', court: 'ct', lane: 'ln', boulevard: 'blvd', circle: 'cir',
   place: 'pl', terrace: 'ter', parkway: 'pkwy', trail: 'trl', highway: 'hwy', north: 'n', south: 's', east: 'e', west: 'w'};
@@ -1452,23 +1444,6 @@ function streetOf(a) {
   return w.map(t => ST_ABBR[t] || t).join(' ');
 }
 // 2 = same street AND same bed/bath count, 1 = one of the two, 0 = neither. A bath count missing on either side doesn't break a match.
-function compTier(c) {
-  const x = reIn, st = streetOf(x.addr);
-  const sameSt = !!st && streetOf(c.a) === st;
-  const sameBB = !!x.beds && c.bd === x.beds && (!x.baths || !c.ba || c.ba === x.baths);
-  return (sameSt ? 1 : 0) + (sameBB ? 1 : 0);
-}
-function compTag(c) {  // why a comp counts (or not), shown under its address
-  const x = reIn, W = wCalc();
-  if (!compSold(c)) return '';
-  if (!W.use.includes(c)) return c.mi > COMP_MAX_MI ? `<em class="down">Over ${COMP_MAX_MI} mile away</em>` : '';
-  const t = [];
-  if (streetOf(x.addr) && streetOf(c.a) === streetOf(x.addr)) t.push('Same street');
-  if (x.beds && c.bd) t.push(c.bd === x.beds && (!x.baths || !c.ba || c.ba === x.baths) ? 'Same bd/ba' : 'Similar bd/ba');
-  if (x.sqft && c.sf) { const d = Math.round((c.sf - x.sqft) / x.sqft * 100); t.push(d === 0 ? 'Same size' : `${d > 0 ? '+' : ''}${d}% size`); }
-  if (c.mi > COMP_MAX_MI) t.push(`${c.mi} mi (nearest available)`);
-  return t.length ? `<em class="ink">${t.join(' · ')}</em>` : '';
-}
 const compAge = c => c.d ? (Date.now() - new Date(c.d.slice(0, 10) + 'T12:00:00')) / 2629800000 : 0;  // months; undated = recent
 const COMP_MAX_MI = 1;  // preferred radius; widened to the nearest real comps when fewer than 3 qualify inside it
 /* ARV model. Every nearby sale teaches what a square foot, a bedroom, a bathroom, a newer build year and a month
@@ -1536,7 +1511,6 @@ function arvTest(pool, k) {  // predict each nearby sale from the 5 most similar
    Beds/baths: same count = 25. Location: same street or within a quarter mile = 25.
    Size: within 5% = 25. Sold: in the last 3 months = 25. A detail missing on either side gets half points.
    A 85+ · B 70+ · C 55+ · D under 55. */
-const CS_LAB = {bb: 'Beds/baths', loc: 'Location', sf: 'Size', rec: 'Sold'};
 function compScore(c) {
   const x = reIn, f = {};
   const dB = x.beds && c.bd ? Math.abs(c.bd - x.beds) : null, dA = x.baths && c.ba ? Math.abs(c.ba - x.baths) : null;
@@ -1716,8 +1690,6 @@ function reUpdate() {
 }
 /* ---------- saved deals: every lead kept and organized by status ---------- */
 const DL_ST = [['new', 'New'], ['contacted', 'Contacted'], ['offer', 'Offer made'], ['contract', 'Under contract'], ['assigned', 'Assigned'], ['dead', 'Dead']];
-const dlStName = k => (DL_ST.find(s => s[0] === k) || DL_ST[0])[1];
-let dlFilter = 'all', dlQuery = '';
 const dlId = () => 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const dlAddrKey = a => String(a || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 function dlFix(d) {  // older saves were just {name, v}
@@ -1868,15 +1840,6 @@ function dlAutosave() {  // edits to an open saved deal are kept without pressin
   const id = reCur; clearTimeout(dlT);
   dlT = setTimeout(() => { if (reCur === id && reDeals.some(x => x.id === id)) { dlUpsert(null, true); renderDeals(); } }, 800);
 }
-function dlLine(d) {
-  const s = d.s || {}, k = n => n >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'M' : '$' + Math.round(n / 1000) + 'k';
-  if (d.tab === 'wholesale') {
-    const bits = [s.arv ? 'ARV ' + k(s.arv) : '', s.offer ? 'Max offer ' + k(s.offer) : '', s.ask ? 'Asking ' + k(s.ask) : ''].filter(Boolean);
-    const gap = s.ask && s.offer ? s.offer - s.ask : null;
-    return bits.join(' · ') + (gap === null ? '' : ` · <span class="${gap >= 0 ? 'up' : 'down'}">${gap >= 0 ? 'works' : k(-gap) + ' apart'}</span>`);
-  }
-  return [s.price ? 'Price ' + k(s.price) : '', s.rent ? 'Rent $' + Math.round(s.rent).toLocaleString() + '/mo' : '', s.cf || s.cf === 0 ? `<span class="${s.cf >= 0 ? 'up' : 'down'}">Cash flow ${s.cf < 0 ? '−' : ''}$${Math.abs(s.cf).toLocaleString()}/mo</span>` : ''].filter(Boolean).join(' · ');
-}
 function renderDeals() {
   const k = n => '$' + Math.round(n).toLocaleString();
   $('reDeals').innerHTML = reDeals.map(d => {
@@ -2013,12 +1976,6 @@ function rcCachePut(a, d) {
     const o = {}; Object.keys(c).sort((x, y) => c[y].t - c[x].t).slice(0, 60).forEach(k => { o[k] = c[k]; });
     localStorage.setItem('rcCache', JSON.stringify(o));
   } catch (e) {}
-}
-function rcSlim(d) {  // keep only what the app uses
-  const sp = d.subjectProperty || {}, pick = (o, ks) => Object.fromEntries(ks.filter(k => o[k] != null).map(k => [k, o[k]]));
-  return {price: d.price, priceRangeLow: d.priceRangeLow, priceRangeHigh: d.priceRangeHigh,
-    subjectProperty: pick(sp, ['latitude', 'longitude', 'formattedAddress', 'addressLine1', 'bedrooms', 'bathrooms', 'squareFootage', 'yearBuilt', 'lastSalePrice', 'lastSaleDate']),
-    comparables: (Array.isArray(d.comparables) ? d.comparables : []).slice(0, 25).map(c => pick(c || {}, ['formattedAddress', 'addressLine1', 'propertyType', 'bedrooms', 'bathrooms', 'squareFootage', 'price', 'removedDate', 'lastSeenDate', 'listedDate', 'distance', 'status']))};
 }
 // Did RentCast find this exact house (same house number and street)? If not, it valued some other spot nearby.
 function rcFoundSame(sp, addr) {
@@ -2691,7 +2648,6 @@ $('sStar').addEventListener('click', async () => { const t = currentStock; if (!
 const fmtWhen = d => d.length > 10 ? new Date(d.replace(' ', 'T')).toLocaleString(undefined, {weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) + ' ET' : new Date(d + 'T12:00:00').toLocaleDateString(undefined, {month: 'short', day: 'numeric', year: 'numeric'});
 const RANGE_WORD = {MIN: 'Today', '5D': 'Past week', '1M': 'Past month', '3M': 'Past 3 months', '1Y': 'Past year', '5Y': 'Past 5 years'};
 const chgTxt = (a, b) => { const g = b - a, k = b / a - 1; const kp = Math.abs(k * 100); return `${g >= 0 ? '+' : '−'}${usd(Math.abs(g))} (${k >= 0 ? '+' : '−'}${kp >= 1000 ? Math.round(kp).toLocaleString() : kp.toFixed(2)}%)`; };
-let sHeadKeep = null;
 // Robinhood-style header: price, change over the chosen range, and the range; while dragging, the point under the finger.
 function stockHead(i, bars, base, r) {
   const el = $('sPx'), ch = $('sChg'), wh = $('sWhen');
