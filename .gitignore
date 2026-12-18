@@ -5,3 +5,5 @@ __pycache__/
 /data/
 downloads/
 node_modules/
+# The published site and the bot's data live on the "data" branch (latest copy only), not here
+/site/

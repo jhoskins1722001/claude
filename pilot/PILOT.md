@@ -17,6 +17,7 @@ touch the brokerage yourself; just treat every buy, stop and sell as if it were 
 1. **Get current.**
    ```bash
    git fetch -q origin claude/serene-mccarthy-yvn0aa && git checkout -q -B claude/serene-mccarthy-yvn0aa FETCH_HEAD
+   git fetch -q --depth=1 origin data && rm -rf site && git archive FETCH_HEAD site | tar -x   # latest market data
    pip install -q -r requirements.txt
    python -m stockbot pilot brief
    ```
