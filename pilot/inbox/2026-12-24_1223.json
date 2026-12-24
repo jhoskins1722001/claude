@@ -1,0 +1,113 @@
+{
+ "at": "2026-12-24 12:23",
+ "summary": "This is a Christmas Eve half-session (stocks close at 1 PM) and the bot is still frozen at Dec 18, with no refresh run succeeding since. From the news, the S&P closed Wednesday +0.8% at about 7,378 on a US-China trade-truce extension and a chip rebound, despite core PCE at a 3-year high of 3.4% and the 10-year near 5%. I hold the 7% VOO position, now about 10% above its invalidation level, and add nothing in a thin half-day with the bot unable to fill.",
+ "orders": [],
+ "market": {
+  "regime": "neutral",
+  "summary": "The S&P is grinding higher into year-end (about 7,378, 5.6% off its high) on the US-China truce extension and a chip rebound. Hot core PCE (3.4%) and a 10-year near 5% keep Fed hike risk alive, and the index is still below its 200-day average."
+ },
+ "forecasts": [
+  {
+   "t": "VOO",
+   "w": 0.56,
+   "m": 0.59,
+   "y": 0.66
+  },
+  {
+   "t": "QQQ",
+   "w": 0.55,
+   "m": 0.58,
+   "y": 0.64
+  },
+  {
+   "t": "NVDA",
+   "w": 0.51,
+   "m": 0.54,
+   "y": 0.57
+  },
+  {
+   "t": "AAPL",
+   "w": 0.55,
+   "m": 0.58,
+   "y": 0.64
+  },
+  {
+   "t": "MSFT",
+   "w": 0.54,
+   "m": 0.57,
+   "y": 0.65
+  },
+  {
+   "t": "AMZN",
+   "w": 0.55,
+   "m": 0.58,
+   "y": 0.66
+  },
+  {
+   "t": "GOOGL",
+   "w": 0.54,
+   "m": 0.57,
+   "y": 0.62
+  },
+  {
+   "t": "META",
+   "w": 0.55,
+   "m": 0.58,
+   "y": 0.65
+  },
+  {
+   "t": "TSLA",
+   "w": 0.53,
+   "m": 0.55,
+   "y": 0.55
+  },
+  {
+   "t": "AVGO",
+   "w": 0.52,
+   "m": 0.56,
+   "y": 0.6
+  },
+  {
+   "t": "AMD",
+   "w": 0.51,
+   "m": 0.54,
+   "y": 0.57
+  },
+  {
+   "t": "NFLX",
+   "w": 0.53,
+   "m": 0.54,
+   "y": 0.57
+  },
+  {
+   "t": "JPM",
+   "w": 0.54,
+   "m": 0.57,
+   "y": 0.63
+  },
+  {
+   "t": "BRK-B",
+   "w": 0.55,
+   "m": 0.59,
+   "y": 0.68
+  },
+  {
+   "t": "COST",
+   "w": 0.54,
+   "m": 0.58,
+   "y": 0.64
+  },
+  {
+   "t": "PLTR",
+   "w": 0.52,
+   "m": 0.54,
+   "y": 0.52
+  },
+  {
+   "t": "BTC-USD",
+   "w": 0.5,
+   "m": 0.53,
+   "y": 0.54
+  }
+ ]
+}
