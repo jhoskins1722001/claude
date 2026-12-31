@@ -1,0 +1,113 @@
+{
+ "at": "2026-12-31 12:23",
+ "summary": "The bot is still frozen at Dec 18, with no refresh run succeeding for 13 days. From the news, the S&P fell 0.84% Wednesday to 7,331 on hawkish Fed minutes ('almost all' see more hikes, some open to 50bp; about 85% odds of a Jan 27 hike), and futures were -0.4% this morning, which puts the S&P back near my VOO entry level of about 7,300. VOO is roughly flat, still well above its invalidation (S&P below 7,000 or VIX above 22), so I hold the 7% position, add nothing on New Year's Eve without live data, and nudge forecasts 1 point lower on the hawkish Fed.",
+ "orders": [],
+ "market": {
+  "regime": "neutral",
+  "summary": "Hawkish Fed minutes (more hikes into 2027, some open to 50bp) erased the Santa rally: three straight losses take the S&P to about 7,330, 6% off its high. VIX is still modest, so the market is neutral with a hawkish tilt."
+ },
+ "forecasts": [
+  {
+   "t": "VOO",
+   "w": 0.55,
+   "m": 0.58,
+   "y": 0.66
+  },
+  {
+   "t": "QQQ",
+   "w": 0.54,
+   "m": 0.57,
+   "y": 0.64
+  },
+  {
+   "t": "NVDA",
+   "w": 0.5,
+   "m": 0.53,
+   "y": 0.57
+  },
+  {
+   "t": "AAPL",
+   "w": 0.54,
+   "m": 0.57,
+   "y": 0.64
+  },
+  {
+   "t": "MSFT",
+   "w": 0.53,
+   "m": 0.56,
+   "y": 0.65
+  },
+  {
+   "t": "AMZN",
+   "w": 0.54,
+   "m": 0.57,
+   "y": 0.66
+  },
+  {
+   "t": "GOOGL",
+   "w": 0.53,
+   "m": 0.56,
+   "y": 0.62
+  },
+  {
+   "t": "META",
+   "w": 0.54,
+   "m": 0.57,
+   "y": 0.65
+  },
+  {
+   "t": "TSLA",
+   "w": 0.52,
+   "m": 0.54,
+   "y": 0.55
+  },
+  {
+   "t": "AVGO",
+   "w": 0.51,
+   "m": 0.55,
+   "y": 0.6
+  },
+  {
+   "t": "AMD",
+   "w": 0.5,
+   "m": 0.53,
+   "y": 0.57
+  },
+  {
+   "t": "NFLX",
+   "w": 0.52,
+   "m": 0.53,
+   "y": 0.57
+  },
+  {
+   "t": "JPM",
+   "w": 0.53,
+   "m": 0.56,
+   "y": 0.63
+  },
+  {
+   "t": "BRK-B",
+   "w": 0.54,
+   "m": 0.58,
+   "y": 0.68
+  },
+  {
+   "t": "COST",
+   "w": 0.53,
+   "m": 0.57,
+   "y": 0.64
+  },
+  {
+   "t": "PLTR",
+   "w": 0.51,
+   "m": 0.53,
+   "y": 0.52
+  },
+  {
+   "t": "BTC-USD",
+   "w": 0.49,
+   "m": 0.52,
+   "y": 0.54
+  }
+ ]
+}
