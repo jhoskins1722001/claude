@@ -1,0 +1,113 @@
+{
+ "at": "2027-01-01 12:23",
+ "summary": "US markets are closed for New Year's Day (the briefing wrongly says OPEN; its data is frozen at Dec 18 because no refresh run has succeeded since). Under the holiday rule only BTC-USD could trade, and it is still in a downtrend with no edge, so I place no orders, hold the 7% VOO position, and carry Dec 31's forecasts forward unchanged.",
+ "orders": [],
+ "market": {
+  "regime": "neutral",
+  "summary": "Hawkish Fed minutes (more hikes into 2027, some open to 50bp) erased the Santa rally: three straight losses take the S&P to about 7,330, 6% off its high. VIX is still modest, so the market is neutral with a hawkish tilt."
+ },
+ "forecasts": [
+  {
+   "t": "VOO",
+   "w": 0.55,
+   "m": 0.58,
+   "y": 0.66
+  },
+  {
+   "t": "QQQ",
+   "w": 0.54,
+   "m": 0.57,
+   "y": 0.64
+  },
+  {
+   "t": "NVDA",
+   "w": 0.5,
+   "m": 0.53,
+   "y": 0.57
+  },
+  {
+   "t": "AAPL",
+   "w": 0.54,
+   "m": 0.57,
+   "y": 0.64
+  },
+  {
+   "t": "MSFT",
+   "w": 0.53,
+   "m": 0.56,
+   "y": 0.65
+  },
+  {
+   "t": "AMZN",
+   "w": 0.54,
+   "m": 0.57,
+   "y": 0.66
+  },
+  {
+   "t": "GOOGL",
+   "w": 0.53,
+   "m": 0.56,
+   "y": 0.62
+  },
+  {
+   "t": "META",
+   "w": 0.54,
+   "m": 0.57,
+   "y": 0.65
+  },
+  {
+   "t": "TSLA",
+   "w": 0.52,
+   "m": 0.54,
+   "y": 0.55
+  },
+  {
+   "t": "AVGO",
+   "w": 0.51,
+   "m": 0.55,
+   "y": 0.6
+  },
+  {
+   "t": "AMD",
+   "w": 0.5,
+   "m": 0.53,
+   "y": 0.57
+  },
+  {
+   "t": "NFLX",
+   "w": 0.52,
+   "m": 0.53,
+   "y": 0.57
+  },
+  {
+   "t": "JPM",
+   "w": 0.53,
+   "m": 0.56,
+   "y": 0.63
+  },
+  {
+   "t": "BRK-B",
+   "w": 0.54,
+   "m": 0.58,
+   "y": 0.68
+  },
+  {
+   "t": "COST",
+   "w": 0.53,
+   "m": 0.57,
+   "y": 0.64
+  },
+  {
+   "t": "PLTR",
+   "w": 0.51,
+   "m": 0.53,
+   "y": 0.52
+  },
+  {
+   "t": "BTC-USD",
+   "w": 0.49,
+   "m": 0.52,
+   "y": 0.54
+  }
+ ]
+}
